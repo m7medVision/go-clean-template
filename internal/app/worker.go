@@ -69,15 +69,20 @@ func newRunner(d *deps) (*projection.Runner, error) {
 		return nil, err
 	}
 
-	subscribers := make([]repo.Subscriber, 0, len(ps)+len(handlers))
-	for _, p := range ps {
-		subscribers = append(subscribers, p)
-	}
-
 	store := projection.NewStore(d.pg, eventstore.NewReader(d.pg, newCodec()), d.l)
 
 	return projection.New(d.l, store, d.cfg.CQRS.ProjectionPollInterval, d.cfg.CQRS.ProjectionBatchSize,
-		append(subscribers, handlers...)...), nil
+		append(subscribersOf(ps), handlers...)...), nil
+}
+
+// subscribersOf is the projectors as the runner's subscribers.
+func subscribersOf(ps []projection.Projector) []repo.Subscriber {
+	subs := make([]repo.Subscriber, 0, len(ps))
+	for _, p := range ps {
+		subs = append(subs, p)
+	}
+
+	return subs
 }
 
 // RebuildProjection empties the read model of the projector called name and resets its checkpoint,

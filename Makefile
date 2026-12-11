@@ -160,6 +160,10 @@ run: deps ### run the app for API v1
 	CGO_ENABLED=0 go run -tags migrate ./cmd/app
 .PHONY: run
 
+seed: ### seed development data into PG_URL's database; running it twice adds nothing (start the stack first)
+	CGO_ENABLED=0 go run -tags migrate ./cmd/seed
+.PHONY: seed
+
 projection-rebuild: ### rebuild one projection's read model from the event store: make projection-rebuild name=task
 	@test -n "$(name)" || { echo 'usage: make projection-rebuild name=<projector>'; exit 2; }
 	go run ./cmd/worker -rebuild '$(name)'

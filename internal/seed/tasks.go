@@ -16,7 +16,7 @@ const (
 	_tasksPerUser = 12
 	// _oneTask is the page size that asks whether a user has any task at all.
 	_oneTask = 1
-	// _statuses is how many statuses a task can have: a third of the tasks end in each.
+	// _statuses is how many statuses a task can have: about a third of the tasks end in each.
 	_statuses = 3
 	// _coin is the two sides of the coin that decides whether a task gets attributes.
 	_coin = 2
@@ -70,9 +70,9 @@ func (d *dataset) tasksFor(ctx context.Context, env Env, userID string) error {
 	return nil
 }
 
-// moveAlong leaves a third of the tasks todo, moves a third to in_progress and a third to done, so
-// a list shows every status. A task reaches done through in_progress: the domain allows no other
-// way.
+// moveAlong leaves about a third of the tasks todo, moves about a third to in_progress and the
+// rest to done, so a list shows every status. A task reaches done through in_progress: the domain
+// allows no other way.
 func (d *dataset) moveAlong(ctx context.Context, env Env, userID, taskID string) error {
 	var steps []entity.TaskStatus
 
