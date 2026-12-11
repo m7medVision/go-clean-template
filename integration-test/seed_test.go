@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/goccy/go-json"
@@ -53,6 +55,12 @@ func seedConfig(t *testing.T) *config.Config {
 		if os.Getenv(name) == "" {
 			t.Setenv(name, value)
 		}
+	}
+
+	// make exports FEATURE_FLAGS_FILE relative to the repository root. This package's tests run
+	// in integration-test/, so a relative path is joined onto the repository root before Seed opens it.
+	if file := os.Getenv("FEATURE_FLAGS_FILE"); file != "" && !filepath.IsAbs(file) {
+		t.Setenv("FEATURE_FLAGS_FILE", filepath.Join(repoRoot(t), file))
 	}
 
 	cfg, err := config.NewConfig()
@@ -111,4 +119,16 @@ func requireSeededTasks(t *testing.T, token string) {
 	}
 
 	assert.Equal(t, int32(_seededTasks), listed.GetTotal(), "gRPC lists the demo account's tasks")
+}
+
+// repoRoot is the repository root, the parent of this package's directory.
+func repoRoot(t *testing.T) string {
+	t.Helper()
+
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller failed")
+	}
+
+	return filepath.Dir(filepath.Dir(file))
 }
