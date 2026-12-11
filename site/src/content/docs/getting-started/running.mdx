@@ -78,6 +78,17 @@ See [projections](/go-clean-template/concepts/projections/) for how this works.
 The app also refuses to start without Valkey (`VALKEY_URL`) or MongoDB (`MONGO_URL`), and the
 worker refuses to start without NATS (`NATS_URL`).
 
+## Seed data
+
+```sh
+make seed
+```
+
+`make seed` fills the database with development data: a demo account, whose credentials it prints,
+eight more users and twelve tasks each. It needs Postgres, Valkey and MongoDB running, applies the
+schema itself, and adds nothing when you run it again. See
+[seed development data](/go-clean-template/guides/seed-data/).
+
 ## Integration tests
 
 ```sh

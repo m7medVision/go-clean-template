@@ -1,0 +1,23 @@
+// Package {{.Name.Pkg}} builds the {{.Name.Words}} domain's creating commands with fake values, for seeders and
+// tests. It imports its domain's command package for the message types, the entity and pkg/factory, as a
+// controller does, and nothing else.
+package {{.Name.Pkg}}
+
+import (
+	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
+	"{{.Module}}/pkg/factory"
+)
+
+// {{.Name.Go}} builds a Create{{.Name.Go}} command with fake values. The command has no field to fake
+// yet: give the definition each field it gains, as internal/factory/task does.
+func {{.Name.Go}}(f *factory.Faker) *factory.Factory[command.Create{{.Name.Go}}, entity.Written] {
+	return factory.New(f, func(_ *factory.Faker) command.Create{{.Name.Go}} {
+		return command.Create{{.Name.Go}}{}
+	})
+}
+
+// OwnedBy makes the {{.Name.Words}} belong to userID.
+func OwnedBy(userID string) factory.State[command.Create{{.Name.Go}}] {
+	return func(_ *factory.Faker, c *command.Create{{.Name.Go}}) { c.UserID = userID }
+}

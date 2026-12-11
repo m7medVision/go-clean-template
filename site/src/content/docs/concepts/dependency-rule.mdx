@@ -16,10 +16,14 @@ flowchart LR
   app --> controller[internal/controller/*]
   app --> usecase[internal/usecase/*]
   app --> impl[internal/repo/&lt;impl&gt;]
+  app --> seed[internal/seed]
   controller --> usecase
   usecase --> ports[internal/repo/*.go]
   impl --> ports
   ports --> entity[internal/entity]
+  seed --> factory[internal/factory/*]
+  factory --> usecase
+  seed --> usecase
 ```
 
 ## What may import what
@@ -30,7 +34,10 @@ flowchart LR
 | `internal/usecase/<domain>`                   | `entity`, the port interfaces in `internal/repo`, `pkg/`                                                                                 | controllers, `internal/app`, a concrete repository (tests aside) |
 | `internal/repo/<impl>`                        | `entity`, the ports, `pkg/`                                                                                                              | use cases, controllers, `internal/app`                           |
 | `internal/controller/<transport>/v1/<domain>` | its domain's `command` and `query` packages (for the message types only), `entity`, its transport's shared packages, `authn`, `pkg/cqrs` | repositories, another domain folder, another transport           |
+| `internal/factory/<domain>`                   | its domain's `command` package (for the message types only), `entity`, `pkg/factory`                                                     | repositories, another domain folder, `internal/app`              |
+| `internal/seed`                               | `entity`, each domain's `command` and `query` packages (for the message types only), `internal/factory/*`, `pkg/cqrs`                    | a concrete repository, `internal/app`                            |
 | `pkg/<name>`                                  | the standard library and third-party packages                                                                                            | anything under `internal/`                                       |
+| `pkg/factory`                                 | the standard library, third-party packages, `pkg/cqrs`                                                                                   | anything under `internal/`                                       |
 | `internal/app`                                | everything                                                                                                                               | (nothing imports it except `cmd/`)                               |
 
 Two shared controller packages are the exceptions among controllers:

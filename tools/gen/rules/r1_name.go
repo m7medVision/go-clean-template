@@ -17,13 +17,14 @@ import (
 )
 
 // DomainFree checks the rest of R1 for a new domain: nothing in the repository uses its name yet.
-// That means no use-case or read-model folder, no entity, contract or module file, no table, no
+// That means no use-case, factory or read-model folder, no entity, contract or module file, no table, no
 // controller folder on any transport, no proto service, no GraphQL type and no package
 // (PackageNameFree). A controller folder can be a package the domains share, such as the REST
 // response package, which the domain's controllers would join. The pattern and keyword checks are names.Parse's.
 func DomainFree(ctx context.Context, r Repo, n *names.Name) error {
 	owned := []string{
 		"internal/usecase/" + n.Pkg,
+		"internal/factory/" + n.Pkg,
 		"internal/repo/persistent/" + n.Pkg,
 		"internal/entity/" + n.Snake + ".go",
 		"internal/entity/" + n.Snake + "_aggregate.go",

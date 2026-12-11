@@ -37,6 +37,8 @@ func domainLayers() []layer {
 			"internal/usecase/{{.Name.Pkg}}/*.tmpl",
 			"internal/usecase/{{.Name.Pkg}}/command/*.tmpl", "internal/usecase/{{.Name.Pkg}}/query/*.tmpl",
 		}},
+		// The factory that builds the create command with fake values, for seeders and tests.
+		{creates: []string{"internal/factory/{{.Name.Pkg}}/*.tmpl"}},
 		// The domain's module, which both binaries install: its handlers, projector and transports.
 		{creates: []string{"internal/app/*.tmpl"}, edits: editModules},
 		{transport: "rest", creates: []string{controllerTemplates("rest") + "/*.tmpl"}},

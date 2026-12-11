@@ -1,0 +1,39 @@
+package widget_test
+
+import (
+	"testing"
+
+	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/factory/widget"
+	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+	"github.com/m7medvision/go-clean-template/pkg/factory"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const _owner = "user-1"
+
+func TestWidgetBuildsTheCommandItsStatesDescribe(t *testing.T) {
+	t.Parallel()
+
+	cmd := widget.Widget(factory.NewFaker(1)).Make(widget.OwnedBy(_owner))
+
+	assert.Equal(t, _owner, cmd.UserID)
+}
+
+// The handler is the stub the generator wrote, so the factory's command is refused until the
+// handler is written: the first real implementation replaces this with a test of what the factory
+// sends.
+func TestWidgetSendsItsCommandOnTheBus(t *testing.T) {
+	t.Parallel()
+
+	cmds := cqrs.NewCommands()
+	cqrs.HandleCommand(cmds, command.CreateWidgetHandler{Store: memstore.New(entity.EventTypes())})
+
+	written, err := widget.Widget(factory.NewFaker(1)).Create(t.Context(), cmds, widget.OwnedBy(_owner))
+
+	require.ErrorIs(t, err, entity.ErrNotImplemented)
+	assert.Empty(t, written.ID)
+}

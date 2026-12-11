@@ -1,0 +1,23 @@
+// Package widget builds the widget domain's creating commands with fake values, for seeders and
+// tests. It imports its domain's command package for the message types, the entity and pkg/factory, as a
+// controller does, and nothing else.
+package widget
+
+import (
+	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
+	"github.com/m7medvision/go-clean-template/pkg/factory"
+)
+
+// Widget builds a CreateWidget command with fake values. The command has no field to fake
+// yet: give the definition each field it gains, as internal/factory/task does.
+func Widget(f *factory.Faker) *factory.Factory[command.CreateWidget, entity.Written] {
+	return factory.New(f, func(_ *factory.Faker) command.CreateWidget {
+		return command.CreateWidget{}
+	})
+}
+
+// OwnedBy makes the widget belong to userID.
+func OwnedBy(userID string) factory.State[command.CreateWidget] {
+	return func(_ *factory.Faker, c *command.CreateWidget) { c.UserID = userID }
+}

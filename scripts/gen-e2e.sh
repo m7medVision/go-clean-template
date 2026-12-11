@@ -92,6 +92,8 @@ make linter-golangci test
 # compose-up-integration-test runs it.
 f=integration-test/widget_test.go
 [ -f "$f" ] || { echo "gen-e2e: make new-domain wrote no $f" >&2; exit 1; }
+f=internal/factory/widget/widget.go
+[ -f "$f" ] || { echo "gen-e2e: make new-domain wrote no $f" >&2; exit 1; }
 echo "gen-e2e: go vet ./integration-test/..."
 go vet ./integration-test/...
 commit "new-domain widget"
