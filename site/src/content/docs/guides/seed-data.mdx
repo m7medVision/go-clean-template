@@ -1,0 +1,97 @@
+---
+title: Seed development data
+description: Fill a fresh database with realistic users and tasks through the app's own commands, with one command, as often as you like.
+sidebar:
+  order: 18
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import RepoCode from "../../../components/RepoCode.astro";
+
+A fresh stack has tables and nothing in them. `make seed` fills them: a demo account you can sign
+in with, eight more users, and twelve tasks each, in every status, about half with attributes.
+
+```sh
+make compose-up   # Postgres, Valkey, NATS, MongoDB and Mailpit
+make seed         # prints the demo account's credentials when it is done
+```
+
+The seed is idempotent. It finds each account by email and skips a user who already has a task, so
+running it again adds nothing. `go run -tags migrate ./cmd/seed -seed 42` builds a different, equally
+repeatable dataset.
+
+<Aside type="caution">
+  The seed writes to whatever `PG_URL` points at and has no guard. Run it against a development
+  database only.
+</Aside>
+
+## How it works
+
+Factories build commands, not rows. This service is event-sourced: a write goes command →
+aggregate → event store, and the read models are projections. So a factory builds the same message
+a transport would send and sends it on the command bus, and every rule the API enforces applies to
+seeded data.
+
+- `pkg/factory` holds the machinery: `Definition`, `State` and `Factory[M, R]`, which infers the
+  message and its result from the definition's return type.
+- `internal/factory/<domain>` holds one factory package per domain, importing only its own
+  domain's `command` package, `entity` and `pkg/factory`.
+- `internal/seed` holds the dataset: seeders that use the factories and find before they create.
+- `internal/app/seed.go` runs the seeders on the app's own buses, with the projectors beside them
+  and no event handlers, so nothing seeded is emailed or analysed.
+
+## Steps
+
+<Steps>
+
+1. **Write the domain's factory** in `internal/factory/<domain>/<domain>.go`: one constructor per
+   creating command, and a state for each thing a caller sets. The definition fills every field
+   with a fake value, so a caller states only what it cares about.
+
+   <RepoCode path="internal/factory/task/task.go" symbol="Task" />
+
+   <RepoCode path="internal/factory/task/task.go" symbol="OwnedBy" />
+
+   A factory is a function that takes the faker, not a package variable: the repo's linter forbids
+   package-level state.
+
+2. **Add a seeder** to the dataset in `internal/seed`, and list it in `All`. A seeder builds
+   messages with the factories, then sends them on the buses in `Env`, as a transport does.
+
+   <RepoCode path="internal/seed/seed.go" symbol="All" />
+
+   Make it idempotent: look the record up by its natural key before creating it. The users seeder
+   asks the user read model for the email first, and the tasks seeder skips a user who already has
+   a task.
+
+   <RepoCode path="internal/seed/users.go" symbol="findOrCreate" />
+
+3. **Run it.** `make seed` builds `cmd/seed` with the `migrate` tag, so it applies the schema
+   itself, and needs Postgres, Valkey and MongoDB running. It needs no worker: it runs the
+   projectors in its own process, which is what lets a seeder read what it just wrote.
+
+4. **Use the factory in a test.** An integration test sets up the state it needs in a line, with a
+   faker of its own:
+
+   ```go
+   written, err := taskfactory.Task(factory.NewFaker(1)).Create(ctx, env.Buses.Commands, taskfactory.OwnedBy(userID))
+   ```
+
+</Steps>
+
+## A new domain
+
+`make new-domain` writes `internal/factory/<domain>/<domain>.go` and its test beside the other
+per-domain files. The generated command has no field to fake yet, so the factory builds an empty
+one and `OwnedBy` names its owner; give the definition each field the command gains. See
+[add a domain](/go-clean-template/guides/add-domain/).
+
+## Rules
+
+- Factories and seeders write only by sending commands on the buses, never to the event store, a
+  read model or MongoDB directly.
+- A factory imports its own domain's commands, `entity` and `pkg/factory`, and nothing else.
+- Only `pkg/factory` imports gofakeit.
+- Seeders are idempotent: find by natural key, then create.
+- The faker is seeded, so a dataset is repeatable.
+- Seeding runs no event handler, so no welcome email and no analytics event follows it.
