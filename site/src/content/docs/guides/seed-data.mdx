@@ -68,7 +68,9 @@ seeded data.
 
 3. **Run it.** `make seed` builds `cmd/seed` with the `migrate` tag, so it applies the schema
    itself, and needs Postgres, Valkey and MongoDB running. It needs no worker: it runs the
-   projectors in its own process, which is what lets a seeder read what it just wrote.
+   projectors in its own process, which is what lets a seeder read what it just wrote. A database
+   whose read models are behind, because the worker was stopped while events were written, can
+   make it skip an account with a warning; run it again once the projections have caught up.
 
 4. **Use the factory in a test.** An integration test sets up the state it needs in a line, with a
    faker of its own:
