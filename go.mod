@@ -48,6 +48,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/skudra-go/ant v0.7.0
+	github.com/skudra-go/ant/contrib/otel v0.0.0-20261211190545-14b38aa8b7ec
 	github.com/stretchr/testify v1.12.1
 	github.com/thomaspoignant/go-feature-flag v1.59.1
 	github.com/valkey-io/valkey-go v1.0.80

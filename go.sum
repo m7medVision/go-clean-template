@@ -768,6 +768,8 @@ github.com/sivchari/containedctx v1.0.3 h1:x+etemjbsh2fB5ewm5FeLNi5bUjK0V8n0RB+W
 github.com/sivchari/containedctx v1.0.3/go.mod h1:c1RDvCbnJLtH4lLcYD/GqwiBSSf4F5Qk0xld2rBqzJ4=
 github.com/skudra-go/ant v0.7.0 h1:5vUfnbI3DzLsB5Ml3Y7r64GNqdmTeSMplVAWRVQFShU=
 github.com/skudra-go/ant v0.7.0/go.mod h1:8KJbkG7HITbaoFjRd3swqMmKoBIqPj1Nv//ZvsAK1pk=
+github.com/skudra-go/ant/contrib/otel v0.0.0-20261211190545-14b38aa8b7ec h1:j21Acb67Gr/d5JOn39zM9mpX9hMxr/7odanEMlPXmTU=
+github.com/skudra-go/ant/contrib/otel v0.0.0-20261211190545-14b38aa8b7ec/go.mod h1:xh7hJExZ5KpgIY1Df1yvrgeHONUpkS7by+kzavzyN04=
 github.com/sonatard/noctx v0.5.1 h1:wklWg9c9ZYugOAk7qG4yP4PBrlQsmSLPTvW1K4PRQMs=
 github.com/sonatard/noctx v0.5.1/go.mod h1:64XdbzFb18XL4LporKXp8poqZtPKbCrqQ402CV+kJas=
 github.com/sony/gobreaker v1.0.0 h1:feX5fGGXSl3dYd4aHZItw+FpHLvvoaqkawKjVNiFMNQ=

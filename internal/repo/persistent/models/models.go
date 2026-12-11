@@ -8,10 +8,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/shopspring/decimal"
 	"github.com/skudra-go/ant"
-
-	"github.com/m7medvision/go-clean-template/internal/entity"
 )
 
 const (
