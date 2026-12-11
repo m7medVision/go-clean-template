@@ -8,6 +8,8 @@ Next:
       internal/usecase/widget/query/list_widgets.go
   - Once a handler is written, drop http.StatusNotImplemented from its REST operation's Errors, in
     internal/controller/restapi/v1/widget/, and make openapi.
+  - Fill in internal/factory/widget/widget.go: Widget builds the create command with fake
+    values, and OwnedBy names its owner. Give the definition each field the command gains.
   - Add a bullet for widget to What you get in README.md.
   - Write widget before you generate another domain: until one of them has fields and bodies
     of its own, dupl finds two generated domains to be clones, and make linter-golangci fails.

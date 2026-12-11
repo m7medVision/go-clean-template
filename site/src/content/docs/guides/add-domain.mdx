@@ -44,6 +44,8 @@ For `widget` on all three transports, the generated tree (kept as goldens in
 - The contract `internal/repo/widget.go`, and `internal/repo/persistent/widget/` with the read
   model, projector and their tests.
 - `internal/usecase/widget/` with `command/`, `query/` and `register.go`.
+- `internal/factory/widget/widget.go`, the factory that builds the create command with fake values,
+  and its test.
 - `internal/app/widget.go`, the module that wires it.
 - The REST, gRPC (with `docs/proto/v1/widget.proto`) and GraphQL folders, with tests.
 - `integration-test/widget_test.go`.
@@ -57,9 +59,9 @@ Every operation answers 501 / `Unimplemented` / `NOT_IMPLEMENTED` until you writ
 
 Before writing anything, the generator checks five rules and stops at the first that fails:
 
-- **R1, the name is free.** It is a valid identifier and nothing uses it yet: no use-case or
-  read-model folder, entity, contract, module, table, controller folder, proto service, GraphQL type
-  or package of that name.
+- **R1, the name is free.** It is a valid identifier and nothing uses it yet: no use-case, factory
+  or read-model folder, entity, contract, module, table, controller folder, proto service, GraphQL
+  type or package of that name.
 - **R2, the targets fit.** No file it creates exists, every file it edits does, and a new REST
   route clashes with no route in `docs/openapi/v1.json`.
 - **R3, the tree is clean.** No tracked file has changes, and it neither edits an untracked file

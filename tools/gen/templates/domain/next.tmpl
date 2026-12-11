@@ -10,6 +10,8 @@ Next:
   - Once a handler is written, drop http.StatusNotImplemented from its REST operation's Errors, in
     internal/controller/restapi/v1/{{.Name.Pkg}}/, and make openapi.
 {{- end}}
+  - Fill in internal/factory/{{.Name.Pkg}}/{{.Name.Snake}}.go: {{.Name.Go}} builds the create command with fake
+    values, and OwnedBy names its owner. Give the definition each field the command gains.
   - Add a bullet for {{.Name.Words}} to What you get in README.md.
   - Write {{.Name.Words}} before you generate another domain: until one of them has fields and bodies
     of its own, dupl finds two generated domains to be clones, and make linter-golangci fails.
