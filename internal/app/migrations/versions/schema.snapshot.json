@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "0002_event_store_lock_and_outbox",
+  "latest": "0003_subscriber_locks",
   "tables": [
     {
       "name": "backfill_markers",
@@ -273,6 +273,21 @@
         "name": "snapshots_pkey",
         "columns": [
           "stream_id"
+        ]
+      }
+    },
+    {
+      "name": "subscriber_locks",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "subscriber_locks_pkey",
+        "columns": [
+          "name"
         ]
       }
     },

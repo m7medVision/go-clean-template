@@ -42,20 +42,31 @@ func RunWorker(ctx context.Context, cfg *config.Config) error {
 	sinks := analyticsSinks(cfg.Analytics)
 	d := &deps{cfg: cfg, pg: b.pg, db: b.db, l: b.l, broker: br, sinks: sinks, analytics: newAnalytics(br, sinks)}
 
-	runner, err := newRunner(d)
+	runner, store, names, err := newRunner(d)
 	if err != nil {
 		return fmt.Errorf("app - RunWorker - newRunner: %w", err)
 	}
 
-	buses := newBuses(b.pg, projectors(b.pg), cfg.CQRS.ConsistencyTimeout, b.metrics, b.l)
+	if err = projection.EnsureSubscriberLocks(ctx, d.db, names); err != nil {
+		return fmt.Errorf("app - RunWorker: %w", err)
+	}
+
+	buses := newBuses(b.db, projectors(b.db), cfg.CQRS.ConsistencyTimeout, b.metrics, b.l)
 
 	if err = registerQueues(d, buses, br); err != nil {
 		return fmt.Errorf("app - RunWorker - registerQueues: %w", err)
 	}
 
+	br.Handle(projection.WakeTopic, func(context.Context, []byte) error {
+		store.Wake()
+
+		return nil
+	})
+
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return br.Run(ctx) })
 	g.Go(func() error { return runner.Run(ctx) })
+	g.Go(func() error { return projection.Relay(ctx, d.db, br, b.l) })
 
 	if err = g.Wait(); err != nil {
 		return fmt.Errorf("app - RunWorker: %w", err)
@@ -64,16 +75,26 @@ func RunWorker(ctx context.Context, cfg *config.Config) error {
 	return nil
 }
 
-func newRunner(d *deps) (*projection.Runner, error) {
-	ps, handlers := projectors(d.pg), eventHandlers(d)
+func newRunner(d *deps) (*projection.Runner, *projection.DBStore, []string, error) {
+	ps, handlers := projectors(d.db), eventHandlers(d)
 	if err := projection.Check(ps, handlers, entity.EventTypes()); err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 
-	store := projection.NewStore(d.pg, eventstore.NewReader(d.db, newCodec()), d.l)
+	subs := append(subscribersOf(ps), handlers...)
+	store := projection.NewStore(d.db, eventstore.NewReader(d.db, newCodec()))
 
-	return projection.New(d.l, store, d.cfg.CQRS.ProjectionPollInterval, d.cfg.CQRS.ProjectionBatchSize,
-		append(subscribersOf(ps), handlers...)...), nil
+	return projection.New(d.l, store, d.cfg.CQRS.ProjectionPollInterval, d.cfg.CQRS.ProjectionBatchSize, subs...),
+		store, subscriberNames(subs), nil
+}
+
+func subscriberNames(subs []repo.Subscriber) []string {
+	names := make([]string, len(subs))
+	for i, s := range subs {
+		names[i] = s.Name()
+	}
+
+	return names
 }
 
 // subscribersOf is the projectors as the runner's subscribers.
@@ -89,19 +110,13 @@ func subscribersOf(ps []projection.Projector) []repo.Subscriber {
 // RebuildProjection empties the read model of the projector called name and resets its checkpoint,
 // for the worker that runs it to replay every event into it (make projection-rebuild).
 func RebuildProjection(ctx context.Context, cfg *config.Config, name string) error {
-	pg, err := openPool(ctx, cfg.PG)
-	if err != nil {
-		return fmt.Errorf("app - RebuildProjection: %w", err)
-	}
-	defer pg.Close()
-
 	db, err := antdb.Open(ctx, cfg.PG.URL, cfg.PG.PoolMax)
 	if err != nil {
 		return fmt.Errorf("app - RebuildProjection - antdb.Open: %w", err)
 	}
 	defer db.Close()
 
-	if err = projection.Rebuild(ctx, pg, db, name, projectors(pg), importers(db)); err != nil {
+	if err = projection.Rebuild(ctx, db, name, projectors(db), importers(db)); err != nil {
 		return fmt.Errorf("app - RebuildProjection: %w", err)
 	}
 

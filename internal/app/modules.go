@@ -39,7 +39,7 @@ type module struct {
 	// The worker runs these; the app builds the projectors too, to wait for them after a write.
 
 	// projector keeps the domain's read model.
-	projector func(pg *postgres.Postgres) projection.Projector
+	projector func(db *antdb.DB) projection.Projector
 	// eventHandlers are the side effects that follow its events.
 	eventHandlers func(d *deps) []repo.Subscriber
 	// queues registers the topics the domain consumes on r, and the handlers their messages send
@@ -91,12 +91,12 @@ func modules() []module {
 }
 
 // projectors lists every read model's projector: a write waits for them, and each can be rebuilt.
-func projectors(pg *postgres.Postgres) []projection.Projector {
+func projectors(db *antdb.DB) []projection.Projector {
 	var ps []projection.Projector
 
 	for _, m := range modules() {
 		if m.projector != nil {
-			ps = append(ps, m.projector(pg))
+			ps = append(ps, m.projector(db))
 		}
 	}
 

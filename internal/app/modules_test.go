@@ -121,7 +121,7 @@ func TestTheStoredNamesStayTheSame(t *testing.T) {
 
 	var subscribers, domains []string
 
-	for _, p := range projectors(d.pg) {
+	for _, p := range projectors(d.db) {
 		subscribers = append(subscribers, p.Name())
 	}
 
@@ -143,15 +143,18 @@ func TestTheModulesSubscribersRunTogether(t *testing.T) {
 
 	d := testDeps(nil)
 
-	_, err := newRunner(d)
+	runner, store, names, err := newRunner(d)
 	require.NoError(t, err)
+	require.NotNil(t, runner)
+	require.NotNil(t, store)
+	require.NotEmpty(t, names)
 }
 
 // A write waits for the projector of each event type it wrote: every type has one, its domain's.
 func TestAWriteWaitsForItsDomainsProjector(t *testing.T) {
 	t.Parallel()
 
-	byEvent := projectorsByEvent(projectors(testDeps(nil).pg))
+	byEvent := projectorsByEvent(projectors(testDeps(nil).db))
 
 	assert.Len(t, byEvent, len(entity.EventTypes()))
 	assert.Equal(t, []string{"task"}, byEvent[entity.TaskCreated{}.EventType()])

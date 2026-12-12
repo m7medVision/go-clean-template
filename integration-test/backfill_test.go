@@ -124,12 +124,11 @@ func TestBackfillMovesTheMarkersV03KeptAmongTheCheckpoints(t *testing.T) {
 // A rebuild empties the tables the importers read, so it waits until every import has run.
 func TestRebuildRefusesWhileAnImportIsPending(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
 	db := newAnt(t)
 	pending := &countingImporter{domain: "test-" + uuid.NewString()}
 
-	err := projection.Rebuild(ctx, pg, db, "task",
-		[]projection.Projector{persistTaskRepo.NewProjector(pg)}, []eventstore.Importer{pending})
+	err := projection.Rebuild(ctx, db, "task",
+		[]projection.Projector{persistTaskRepo.NewProjector(db)}, []eventstore.Importer{pending})
 
 	require.ErrorIs(t, err, eventstore.ErrImportPending)
 	assert.Contains(t, err.Error(), pending.domain)
@@ -154,7 +153,7 @@ func importAll(t *testing.T, pg *postgres.Postgres, db *antdb.DB) {
 	}
 
 	last := lastPosition(t, pg)
-	checkpoints := projection.NewCheckpoints(pg)
+	checkpoints := projection.NewCheckpoints(db)
 
 	require.Eventually(t, func() bool {
 		reached, err := checkpoints.Reached(ctx, []string{"task", "user", "exchange", "passkey"}, last)

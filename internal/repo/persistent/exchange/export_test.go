@@ -1,13 +1,10 @@
 package exchange
 
 import (
-	"context"
-
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
 )
 
 // ConversionAssignment is a row that still needs its stream's conversion ID stored.
@@ -29,7 +26,12 @@ func PlanExchanges(rows []*models.ExchangeHistory) ([]eventstore.Import, []Conve
 	return planned, out
 }
 
-// Project is what the projector writes through q for e.
-func Project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
-	return project(ctx, q, e)
+// ApplyExchange reports whether e is an event the projector applies.
+func ApplyExchange(e entity.Event) error {
+	switch e.(type) {
+	case entity.CurrencyConverted, entity.ConversionImported:
+		return nil
+	default:
+		return entity.ErrUnhandledEvent
+	}
 }

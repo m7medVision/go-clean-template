@@ -132,9 +132,11 @@ func TestRebuildingTheTaskProjectionRestoresItsReads(t *testing.T) {
 	pg := newPostgres(t)
 	last := lastPosition(t, pg)
 
-	require.NoError(t, projection.Rebuild(t.Context(), pg, nil, "task", []projection.Projector{persistTaskRepo.NewProjector(pg)}, nil))
+	db := newAnt(t)
 
-	checkpoints := projection.NewCheckpoints(pg)
+	require.NoError(t, projection.Rebuild(t.Context(), db, "task", []projection.Projector{persistTaskRepo.NewProjector(db)}, nil))
+
+	checkpoints := projection.NewCheckpoints(db)
 
 	require.Eventually(t, func() bool {
 		reached, err := checkpoints.Reached(context.Background(), []string{"task"}, last)

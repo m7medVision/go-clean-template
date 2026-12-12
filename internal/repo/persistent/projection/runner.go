@@ -26,8 +26,9 @@ var (
 	// errMoved is a checkpoint that was not where the runner read it: a rebuild reset it, or
 	// another runner moved it. The event's transaction rolls back and the runner reloads.
 	errMoved = errors.New("projection: checkpoint moved")
-	// errBusy is a subscriber another runner is handling right now.
-	errBusy = errors.New("projection: subscriber busy")
+	// ErrBusy is a subscriber another runner is handling right now. Taking the lock with NOWAIT
+	// aborts the transaction when the row is held, so the caller rolls it back and tries again.
+	ErrBusy = errors.New("projection: subscriber busy")
 )
 
 type Store interface {
@@ -193,7 +194,7 @@ func (r *Runner) createCheckpoint(ctx context.Context, s repo.Subscriber) error 
 // while it keeps failing there, so a stuck event is one GlitchTip issue, not one per poll. A
 // subscriber another runner holds is no failure.
 func (r *Runner) report(ctx context.Context, s repo.Subscriber, err error, last failure) failure {
-	if errors.Is(err, errBusy) {
+	if errors.Is(err, ErrBusy) {
 		return last
 	}
 
@@ -274,7 +275,7 @@ func (r *Runner) move(ctx context.Context, s repo.Subscriber, from, to int64, ha
 		}
 
 		if !locked {
-			return errBusy
+			return ErrBusy
 		}
 
 		if handle != nil {

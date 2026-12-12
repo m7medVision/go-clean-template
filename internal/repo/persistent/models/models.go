@@ -274,6 +274,21 @@ func (Outbox) Configure(b *ant.ModelBuilder[Outbox]) {
 	b.Column(&Outboxes.CreatedAt).Default("now()")
 }
 
+// SubscriberLock is the row a runner locks for the transaction that handles one subscriber. The
+// worker creates one row per subscriber. A missing row is a setup error; a row another transaction
+// holds means that runner is busy.
+type SubscriberLock struct {
+	Name string
+}
+
+// SubscriberLocks names the columns of SubscriberLock.
+var SubscriberLocks = ant.Fields[SubscriberLock]() //nolint:gochecknoglobals // ant identifies a column by the address of a probe's field, so a probe lives at package level.
+
+// Configure declares the table as the baseline does.
+func (SubscriberLock) Configure(b *ant.ModelBuilder[SubscriberLock]) {
+	b.Key(&SubscriberLocks.Name)
+}
+
 // AppDB is the application's database: one table per model.
 type AppDB struct {
 	ant.Context
@@ -286,6 +301,7 @@ type AppDB struct {
 	Outboxes               ant.Table[Outbox]
 	ProjectionCheckpoints  ant.Table[ProjectionCheckpoint]
 	Snapshots              ant.Table[Snapshot]
+	SubscriberLocks        ant.Table[SubscriberLock]
 	Tasks                  ant.Table[Task]
 	UserIdentities         ant.Table[UserIdentity]
 	Users                  ant.Table[User]
