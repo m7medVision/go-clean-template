@@ -27,8 +27,8 @@ func passkeyModule() module {
 			}
 
 			passkey.Register(b.Commands, b.Queries, &passkey.Deps{
-				Ceremony: c, Store: d.store, Users: persistUserRepo.NewReadModel(d.pg),
-				Passkeys: persistPasskeyRepo.NewReadModel(d.pg), Guard: persistPasskeyRepo.NewGuard(d.pg),
+				Ceremony: c, Store: d.store, Users: persistUserRepo.NewReadModel(d.db),
+				Passkeys: persistPasskeyRepo.NewReadModel(d.db), Guard: persistPasskeyRepo.NewGuard(d.db),
 				Sessions: session.New(d.tokens),
 			})
 

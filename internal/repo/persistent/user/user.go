@@ -9,52 +9,60 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads the users table. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.UserReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.UserReadModel {
+	return &Repo{db: db}
 }
 
 // ByID reads the user with id. An ID other than a UUID as the app writes them, in lower case,
 // names no user, so it is entity.ErrUserNotFound, not the error users.id would raise.
 func (r *Repo) ByID(ctx context.Context, id string) (entity.User, error) {
-	if parsed, err := uuid.Parse(id); err != nil || parsed.String() != id {
+	parsed, err := uuid.Parse(id)
+	if err != nil || parsed.String() != id {
 		return entity.User{}, entity.ErrUserNotFound
 	}
 
-	user, err := r.q(ctx).GetUserByID(ctx, id)
+	row, err := r.db.Context(ctx).Users.Find(ctx, parsed)
 	if err != nil {
-		return entity.User{}, mapGetError(err, "ByID - r.q(ctx).GetUserByID")
+		return entity.User{}, mapGetError(err, "ByID - Users.Find")
 	}
 
-	return entity.User(user), nil
+	return toEntity(row), nil
 }
 
 func (r *Repo) ByEmail(ctx context.Context, email string) (entity.User, error) {
-	user, err := r.q(ctx).GetUserByEmail(ctx, email)
+	row, err := r.db.Context(ctx).Users.Where(ant.Eq(&models.Users.Email, email)).First(ctx)
 	if err != nil {
-		return entity.User{}, mapGetError(err, "ByEmail - r.q(ctx).GetUserByEmail")
+		return entity.User{}, mapGetError(err, "ByEmail - Users.First")
 	}
 
-	return entity.User(user), nil
+	return toEntity(row), nil
+}
+
+func toEntity(u *models.User) entity.User {
+	return entity.User{
+		ID:           u.ID.String(),
+		Username:     u.Username,
+		Email:        u.Email,
+		PasswordHash: u.PasswordHash,
+		CreatedAt:    u.CreatedAt,
+		UpdatedAt:    u.UpdatedAt,
+	}
 }
 
 func mapGetError(err error, op string) error {
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, ant.ErrNotFound) {
 		return entity.ErrUserNotFound
 	}
 

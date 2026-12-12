@@ -9,6 +9,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/notify"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
@@ -49,7 +50,9 @@ type module struct {
 type deps struct {
 	cfg *config.Config
 	pg  *postgres.Postgres
-	l   *slog.Logger
+	// db is the ant handle the read models and the challenge guard read and write through.
+	db *antdb.DB
+	l  *slog.Logger
 	// store is the event store the command handlers write through. Only the app has one: the
 	// worker's handlers record no event.
 	store repo.EventStore

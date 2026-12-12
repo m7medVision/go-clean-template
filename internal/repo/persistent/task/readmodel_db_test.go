@@ -1,0 +1,156 @@
+package task_test
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The read model is exercised against a real database; the test skips itself without PG_URL.
+func readModel(t *testing.T) (context.Context, *antdb.DB, uuid.UUID) {
+	t.Helper()
+
+	url := os.Getenv("PG_URL")
+	if url == "" {
+		t.Skip("PG_URL is not set")
+	}
+
+	ctx := t.Context()
+
+	db, err := antdb.Open(ctx, url, 5)
+	require.NoError(t, err)
+
+	t.Cleanup(db.Close)
+	require.NoError(t, db.Context(ctx).EnsureCreated(ctx))
+
+	return ctx, db, uuid.New()
+}
+
+func store(t *testing.T, db *antdb.DB, userID uuid.UUID, status entity.TaskStatus, at time.Time) entity.Task {
+	t.Helper()
+
+	ctx := t.Context()
+	at = at.UTC().Truncate(time.Microsecond)
+
+	description := "description"
+	row := models.Task{
+		ID:          uuid.New(),
+		UserID:      userID,
+		Title:       "task-" + uuid.NewString(),
+		Description: &description,
+		Status:      status,
+		CreatedAt:   at,
+		UpdatedAt:   at,
+	}
+
+	require.NoError(t, db.Context(ctx).Tasks.Insert(ctx, &row))
+
+	return entity.Task{
+		ID:          row.ID.String(),
+		UserID:      userID.String(),
+		Title:       row.Title,
+		Description: description,
+		Status:      status,
+		CreatedAt:   at,
+		UpdatedAt:   at,
+	}
+}
+
+func TestGetReadsTheTask(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	want := store(t, db, userID, entity.TaskStatusTodo, time.Now().UTC())
+
+	got, err := task.NewReadModel(db).Get(ctx, want.ID)
+
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+}
+
+func TestGetOfATaskThatIsNotThereIsNotFound(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, _ := readModel(t)
+
+	_, err := task.NewReadModel(db).Get(ctx, uuid.NewString())
+
+	require.ErrorIs(t, err, entity.ErrTaskNotFound)
+}
+
+func TestListReadsTheUsersTasksNewestFirst(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	other := uuid.New()
+	at := time.Now().UTC()
+
+	older := store(t, db, userID, entity.TaskStatusTodo, at.Add(-time.Hour))
+	newer := store(t, db, userID, entity.TaskStatusDone, at)
+	store(t, db, other, entity.TaskStatusTodo, at)
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{})
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, got.Total)
+	assert.Equal(t, []entity.Task{newer, older}, got.Items)
+}
+
+func TestListReadsOnlyTheTasksOfTheStatus(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	store(t, db, userID, entity.TaskStatusTodo, at)
+	done := store(t, db, userID, entity.TaskStatusDone, at)
+
+	status := entity.TaskStatusDone
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), &status, entity.Page{})
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, got.Total)
+	assert.Equal(t, []entity.Task{done}, got.Items)
+}
+
+func TestListReadsOnePage(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	store(t, db, userID, entity.TaskStatusTodo, at.Add(-2*time.Hour))
+	middle := store(t, db, userID, entity.TaskStatusTodo, at.Add(-time.Hour))
+	store(t, db, userID, entity.TaskStatusTodo, at)
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{Limit: 1, Offset: 1})
+
+	require.NoError(t, err)
+	assert.Equal(t, 3, got.Total)
+	assert.Equal(t, []entity.Task{middle}, got.Items)
+}
+
+func TestListAllReadsEveryUsersTasks(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	store(t, db, userID, entity.TaskStatusTodo, at)
+	store(t, db, uuid.New(), entity.TaskStatusTodo, at)
+
+	got, err := task.NewReadModel(db).ListAll(ctx, nil, entity.Page{})
+
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, got.Total, 2)
+}

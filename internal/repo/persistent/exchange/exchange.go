@@ -9,61 +9,70 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads exchange_history. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.ExchangeReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.ExchangeReadModel {
+	return &Repo{db: db}
 }
 
 // Conversion reads the conversion with conversionID. An ID other than a UUID as the app writes
 // them, in lower case, names no conversion, so it is entity.ErrConversionNotFound, not the error
 // exchange_history.conversion_id would raise.
 func (r *Repo) Conversion(ctx context.Context, conversionID string) (entity.Conversion, error) {
-	if id, err := uuid.Parse(conversionID); err != nil || id.String() != conversionID {
+	id, err := uuid.Parse(conversionID)
+	if err != nil || id.String() != conversionID {
 		return entity.Conversion{}, entity.ErrConversionNotFound
 	}
 
-	row, err := r.q(ctx).GetConversion(ctx, &conversionID)
+	row, err := r.db.Context(ctx).ExchangeHistories.
+		Where(ant.Eq(&models.ExchangeHistories.ConversionID, &id)).
+		First(ctx)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ant.ErrNotFound) {
 			return entity.Conversion{}, entity.ErrConversionNotFound
 		}
 
-		return entity.Conversion{}, fmt.Errorf("ExchangeReadModel - Conversion - r.q(ctx).GetConversion: %w", err)
+		return entity.Conversion{}, fmt.Errorf("ExchangeReadModel - Conversion - ExchangeHistories.First: %w", err)
 	}
 
 	return entity.Conversion{
-		UserID: row.UserID, From: row.FromCurrency, To: row.ToCurrency, Amount: row.Amount, Rate: row.Rate,
-		Result: row.Result, RateDate: row.RateDate,
+		UserID: row.UserID.String(), From: row.FromCurrency, To: row.ToCurrency, Amount: row.Amount,
+		Rate: row.Rate, Result: row.Result, RateDate: row.RateDate,
 	}, nil
 }
 
 // History returns one page of the user's conversions, newest first, and their total count.
 func (r *Repo) History(ctx context.Context, userID string, page entity.Page) (entity.List[entity.Conversion], error) {
-	total, err := r.q(ctx).CountExchanges(ctx, userID)
+	id, err := uuid.Parse(userID)
 	if err != nil {
-		return entity.List[entity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - r.q(ctx).CountExchanges: %w", err)
+		return entity.List[entity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - uuid.Parse: %w", err)
 	}
 
-	rows, err := r.q(ctx).ListExchanges(ctx, queries.ListExchangesParams{
-		UserID: userID, Limit: int64(page.Size()), Offset: int64(page.Offset),
-	})
+	q := r.db.Context(ctx).ExchangeHistories.Where(ant.Eq(&models.ExchangeHistories.UserID, id))
+
+	total, err := q.Count(ctx)
 	if err != nil {
-		return entity.List[entity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - r.q(ctx).ListExchanges: %w", err)
+		return entity.List[entity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - Count: %w", err)
+	}
+
+	rows, err := q.
+		OrderByDesc(&models.ExchangeHistories.CreatedAt).
+		ThenByDesc(&models.ExchangeHistories.ID).
+		Limit(page.Size()).
+		Offset(page.Offset).
+		All(ctx)
+	if err != nil {
+		return entity.List[entity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - All: %w", err)
 	}
 
 	history := make([]entity.Conversion, 0, len(rows))

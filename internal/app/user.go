@@ -24,7 +24,7 @@ func userModule() module {
 	return module{
 		handlers: func(d *deps, b cqrs.Buses) error {
 			user.Register(b.Commands, b.Queries, user.Deps{
-				Store: d.store, Users: persistUserRepo.NewReadModel(d.pg), Sessions: session.New(d.tokens),
+				Store: d.store, Users: persistUserRepo.NewReadModel(d.db), Sessions: session.New(d.tokens),
 			})
 
 			return nil

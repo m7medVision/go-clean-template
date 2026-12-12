@@ -10,6 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/sso"
 	mailcommand "github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	oidcquery "github.com/m7medvision/go-clean-template/internal/usecase/oidc/query"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
@@ -47,6 +48,7 @@ func testDeps(tokens *jwt.Manager) *deps {
 			Mail: config.Mail{SMTPHost: "localhost", SMTPPort: 1025, From: "noreply@example.com"},
 		},
 		pg:     pg,
+		db:     &antdb.DB{},
 		store:  newEventStore(pg, 0),
 		l:      slog.New(slog.DiscardHandler),
 		tokens: tokens,
