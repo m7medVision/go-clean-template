@@ -18,6 +18,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/nats-io/nats.go"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
@@ -105,6 +106,15 @@ func startRunner(t *testing.T, db *antdb.DB, c *runCounter) func() {
 	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(events)).IncludingScratch())
 
 	require.NoError(t, projection.EnsureSubscriberLocks(context.Background(), db, []string{c.Name()}))
+
+	// The worker's relay may claim the outbox row first and publish it. That subject is the same
+	// wake, so a message on it wakes this runner too.
+	nc, err := nats.Connect(natsURL(t))
+	require.NoError(t, err)
+	t.Cleanup(nc.Close)
+
+	_, err = nc.Subscribe(projection.WakeTopic, func(*nats.Msg) { store.Wake() })
+	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)

@@ -13,10 +13,10 @@ import (
 )
 
 const (
-	// WakeTopic is the JetStream subject the relay publishes after a committed append. The message
-	// id is the outbox row's id, so a publish that is retried inside the broker's duplicate window
-	// is delivered once.
-	WakeTopic = "projection.wake"
+	// WakeTopic is the JetStream subject the relay publishes after a committed append. The broker
+	// also uses it as the stream name, which cannot contain a dot. The message id is the outbox
+	// row's id, so a publish that is retried inside the broker's duplicate window is delivered once.
+	WakeTopic = "projection-wake"
 
 	_relayBatch = 32
 	_relayIdle  = 50 * time.Millisecond
