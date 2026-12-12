@@ -3,8 +3,7 @@ Next:
     entity.ErrNotImplemented until you do: read the answer from h.{{.Name.Plural.Go}}. Its test says so,
     and goes red once you have: replace it with tests of what the query reads.
   - Add the read-model method it calls to {{.Name.Go}}ReadModel in internal/repo/{{.Name.Snake}}.go and to
-    internal/repo/persistent/{{.Name.Pkg}}/{{.Name.Snake}}.go, with its SQL in
-    internal/repo/persistent/queries/{{.Name.Snake}}.sql; then make sqlc and make mock.
+    internal/repo/persistent/{{.Name.Pkg}}/{{.Name.Snake}}.go; then make mock.
   - Add the fields of the answer to {{.Usecase.Name.Go}}Result in the handler's file
 {{- if or (.Has "grpc") (.Has "graphql")}}, then to{{end}}
 {{- if .Has "grpc"}}

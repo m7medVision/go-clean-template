@@ -9,8 +9,8 @@ import "github.com/m7medvision/go-clean-template/tools/gen/names"
 // ProtoDir holds the .proto files, which are one proto package, grpc.v1.
 const ProtoDir = "docs/proto/v1"
 
-// MigrationsDir holds the goose migrations; a new domain's table is one of them.
-const MigrationsDir = "internal/app/migrations"
+// ModelsDir holds one ant model per read-model table. A new domain adds its file here.
+const ModelsDir = "internal/repo/persistent/models"
 
 // _openAPI is the OpenAPI document make openapi exports from the REST API: every REST operation
 // the app registers.

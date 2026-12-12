@@ -39,8 +39,8 @@ For `widget` on all three transports, the generated tree (kept as goldens in
 `tools/gen/testdata/golden/domain/`) holds:
 
 - `internal/entity/widget.go`, `widget_aggregate.go`, `widget_events.go` and the aggregate test.
-- A migration `internal/app/migrations/<timestamp>_create_widgets.sql` and
-  `internal/repo/persistent/queries/widget.sql`.
+- The model `internal/repo/persistent/models/widget.go`: the table, its column probe, and
+  `Configure`. The migration that creates the table is a later `make migrate-new`.
 - The contract `internal/repo/widget.go`, and `internal/repo/persistent/widget/` with the read
   model, projector and their tests.
 - `internal/usecase/widget/` with `command/`, `query/` and `register.go`.
@@ -50,8 +50,10 @@ For `widget` on all three transports, the generated tree (kept as goldens in
 - The REST, gRPC (with `docs/proto/v1/widget.proto`) and GraphQL folders, with tests.
 - `integration-test/widget_test.go`.
 
-It also edits the lists a domain joins: `entity.EventTypes()`, `modules()` in
-`internal/app/modules.go`, and, with GraphQL, `internal/controller/graphql/resolver.go`.
+It also edits the lists a domain joins: `entity.EventTypes()`, the `AppDB` field in
+`internal/repo/persistent/models/models.go`, the rebuild's `emptyTable` in
+`internal/repo/persistent/projection/rebuild.go`, `modules()` in `internal/app/modules.go`,
+and, with GraphQL, `internal/controller/graphql/resolver.go`.
 
 Every operation answers 501 / `Unimplemented` / `NOT_IMPLEMENTED` until you write its handler.
 
@@ -84,10 +86,11 @@ a counterpart in `task` to copy from.
    validation functions in `<domain>.go`. A value unique across records is a claim, saved with the
    events, not a unique index.
 
-2. **Migration.** Add the columns to the generated migration; it has not been merged, so you may
-   still edit it. No foreign keys. See [Add a migration](/go-clean-template/guides/migration/).
+2. **Migration.** Add the columns to the model, then generate the migration; it has not been merged,
+   so you may still edit the SQL. No foreign keys. See [Add a migration](/go-clean-template/guides/migration/).
 
-3. **SQL.** Edit `queries/<domain>.sql`, then `make sqlc`.
+3. **Model.** Add the fields to `internal/repo/persistent/models/<domain>.go` and the `AppDB` field
+   the generator added.
 
 4. **Read model and projector.** Map the new columns in the read model and in each case of the
    projector's `project`, then `make mock` if the contract changed.

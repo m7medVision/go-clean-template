@@ -1,5 +1,3 @@
-// Package {{.Name.Pkg}} implements the {{.Name.Words}} read model on Postgres (the {{.Name.Plural.Snake}} table), and the
-// projector that writes it from the {{.Name.Words}} events.
 package {{.Name.Pkg}}
 
 import (
@@ -8,65 +6,79 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"{{.Module}}/internal/entity"
 	"{{.Module}}/internal/repo"
-	"{{.Module}}/internal/repo/persistent/queries"
-	"{{.Module}}/pkg/postgres"
+	"{{.Module}}/internal/repo/persistent/models"
+	"{{.Module}}/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads the {{.Name.Plural.Snake}} table. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.{{.Name.Go}}ReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.{{.Name.Go}}ReadModel {
+	return &Repo{db: db}
 }
 
 // Get reads the {{.Name.Words}} with {{.Name.Lower}}ID. An ID other than a UUID as the app writes them, in lower case,
 // names no {{.Name.Words}}, so it is entity.Err{{.Name.Go}}NotFound, as it is on the write side, not the error
 // {{.Name.Plural.Snake}}.id would raise.
 func (r *Repo) Get(ctx context.Context, {{.Name.Lower}}ID string) (entity.{{.Name.Go}}, error) {
-	if id, err := uuid.Parse({{.Name.Lower}}ID); err != nil || id.String() != {{.Name.Lower}}ID {
+	id, err := uuid.Parse({{.Name.Lower}}ID)
+	if err != nil || id.String() != {{.Name.Lower}}ID {
 		return entity.{{.Name.Go}}{}, entity.Err{{.Name.Go}}NotFound
 	}
 
-	row, err := r.q(ctx).Get{{.Name.Go}}(ctx, {{.Name.Lower}}ID)
+	row, err := r.db.Context(ctx).{{.Name.Plural.Go}}.Find(ctx, id)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ant.ErrNotFound) {
 			return entity.{{.Name.Go}}{}, entity.Err{{.Name.Go}}NotFound
 		}
 
-		return entity.{{.Name.Go}}{}, fmt.Errorf("{{.Name.Go}}ReadModel - Get - r.q(ctx).Get{{.Name.Go}}: %w", err)
+		return entity.{{.Name.Go}}{}, fmt.Errorf("{{.Name.Go}}ReadModel - Get - {{.Name.Plural.Go}}.Find: %w", err)
 	}
 
-	return entity.{{.Name.Go}}(row), nil
+	return toEntity(row), nil
 }
 
 func (r *Repo) List(ctx context.Context, userID string, page entity.Page) (entity.List[entity.{{.Name.Go}}], error) {
-	total, err := r.q(ctx).Count{{.Name.Plural.Go}}(ctx, userID)
+	id, err := uuid.Parse(userID)
 	if err != nil {
-		return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("{{.Name.Go}}ReadModel - List - r.q(ctx).Count{{.Name.Plural.Go}}: %w", err)
+		return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("{{.Name.Go}}ReadModel - List - uuid.Parse: %w", err)
 	}
 
-	rows, err := r.q(ctx).List{{.Name.Plural.Go}}(ctx, queries.List{{.Name.Plural.Go}}Params{
-		UserID: userID,
-		Limit:  int64(page.Size()),
-		Offset: int64(page.Offset),
-	})
+	q := r.db.Context(ctx).{{.Name.Plural.Go}}.Where(ant.Eq(&models.{{.Name.Plural.Go}}.UserID, id))
+
+	total, err := q.Count(ctx)
 	if err != nil {
-		return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("{{.Name.Go}}ReadModel - List - r.q(ctx).List{{.Name.Plural.Go}}: %w", err)
+		return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("{{.Name.Go}}ReadModel - List - Count: %w", err)
+	}
+
+	rows, err := q.
+		OrderByDesc(&models.{{.Name.Plural.Go}}.CreatedAt).
+		ThenByDesc(&models.{{.Name.Plural.Go}}.ID).
+		Limit(page.Size()).
+		Offset(page.Offset).
+		All(ctx)
+	if err != nil {
+		return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("{{.Name.Go}}ReadModel - List - All: %w", err)
 	}
 
 	{{.Name.Plural.Lower}} := make([]entity.{{.Name.Go}}, len(rows))
 	for i := range rows {
-		{{.Name.Plural.Lower}}[i] = entity.{{.Name.Go}}(rows[i])
+		{{.Name.Plural.Lower}}[i] = toEntity(rows[i])
 	}
 
 	return entity.List[entity.{{.Name.Go}}]{Items: {{.Name.Plural.Lower}}, Total: int(total)}, nil
+}
+
+func toEntity(row *models.{{.Name.Go}}) entity.{{.Name.Go}} {
+	return entity.{{.Name.Go}}{
+		ID:        row.ID.String(),
+		UserID:    row.UserID.String(),
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}
 }

@@ -17,7 +17,7 @@ seconds; one integration suite then proves the pieces fit.
 | Aggregates and rules      | `internal/entity`                            | nothing: plain values                               |
 | Command handlers          | `internal/usecase/<domain>/command`          | the in-memory event store, `internal/repo/memstore` |
 | Query handlers            | `internal/usecase/<domain>/query`            | gomock read models, `internal/repo/repomock`        |
-| Projectors                | `internal/repo/persistent/<domain>`          | a fake of sqlc's `Querier`                          |
+| Projectors                | `internal/repo/persistent/<domain>`          | the events the projector applies                    |
 | Event stores              | `internal/repo/eventstoretest`               | the shared contract suite, run by both stores       |
 | Transports                | `internal/controller/<transport>/…/<domain>` | fake handlers on real buses                         |
 | The whole mux and servers | `internal/app`                               | fake handlers, real routing and middleware          |
@@ -57,18 +57,15 @@ fixed rows, then checks the result and the ownership rule (`ReadableBy`). The mo
 each file in `internal/repo/repomock/` comes from the `go:generate` directive of the contract file
 it is named after. After changing a contract, run `make mock`.
 
-## Projectors with a fake Querier
+## Projectors
 
-A projector's `project` function takes the sqlc `Querier` interface, so its test hands it a fake
-that records the calls. The package exposes `project` to its external test through
-`export_test.go`:
+A projector's test checks that it applies every event it `Handles`, and rejects one from another
+domain. The package exposes that check through `export_test.go`:
 
 <RepoCode
   path="internal/repo/persistent/exchange/projector_test.go"
-  symbol="TestCurrencyConvertedInsertsAHistoryRow"
+  symbol="TestTheExchangeProjectorHasACaseForEveryEventItHandles"
 />
-
-Each projector also has a test that it has a case for every event it `Handles`.
 
 ## The event store contract suite
 

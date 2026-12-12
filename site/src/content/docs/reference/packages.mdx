@@ -16,7 +16,7 @@ dependency rule between these layers is described in
 | Package                   | Holds                                                                                                                                                                                                                 |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `internal/app`            | The one place everything is wired: a module per domain (`task.go`, `user.go`, …), `modules.go`, the buses (`buses.go`), the HTTP mux (`http.go`), the gRPC server (`grpc.go`), the backfill, and `Run` / `RunWorker`. |
-| `internal/app/migrations` | The goose SQL migrations, embedded into the binary (`migrations.FS`).                                                                                                                                                 |
+| `internal/app/migrations` | The forward SQL migrations generated from the models, embedded into the binary (`migrations.FS`).                                                                                                                     |
 
 ## internal/entity: the domain
 
@@ -68,7 +68,7 @@ dependency rule between these layers is described in
 | `internal/repo/eventcodec`            | What every event store shares: the codec (with upcasting), the snapshot rule, claims and metadata. Its `testdata/events/` holds the frozen event samples. |
 | `internal/repo/persistent/eventstore` | The Postgres event store (`events`, `snapshots`, `claims`), its reader, and the backfill.                                                                 |
 | `internal/repo/persistent/projection` | The projection runner the worker runs, `NewProjector`, checkpoints, rebuilds and the lag metric.                                                          |
-| `internal/repo/persistent/queries`    | **generated** (`make sqlc`): typed Go from the `.sql` query files beside it.                                                                              |
+| `internal/repo/persistent/models`     | The ant models: one struct, one probe and `Configure` per table. The schema is generated from them.                                                       |
 | `internal/repo/persistent/task`       | The task read model (`tasks`), its projector and importer.                                                                                                |
 | `internal/repo/persistent/user`       | The user read model (`users`, `user_identities`), its projector and importer.                                                                             |
 | `internal/repo/persistent/passkey`    | The passkey read model (`webauthn_credentials`), its projector and importer.                                                                              |
@@ -128,8 +128,8 @@ dependency rule between these layers is described in
 | Package               | Holds                                                                                   |
 | --------------------- | --------------------------------------------------------------------------------------- |
 | `pkg/cqrs`            | The command and query buses, their step pipeline, and the trace, log and metrics steps. |
-| `pkg/postgres`        | The pgx pool, transactions (`InTx`) and `Executor(ctx)`, traced by otelpgx.             |
-| `pkg/migrate`         | Applies the embedded goose migrations.                                                  |
+| `pkg/antdb`           | The ant connection, transactions (`InTx`) and the handle repositories share.            |
+| `pkg/migrate`         | Applies the embedded migrations and checks them against the models.                     |
 | `pkg/valkey`          | The Valkey client and `Cache`.                                                          |
 | `pkg/mongo`           | The MongoDB client and its command tracing.                                             |
 | `pkg/broker`          | NATS JetStream through Watermill: publish, consume, retries and the poison topic.       |

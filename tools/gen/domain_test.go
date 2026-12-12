@@ -31,9 +31,6 @@ import (
 // UPDATE_GOLDEN=1 rewrites them all.
 const _goldenDir = "testdata/golden/domain"
 
-// _goldenVersion names the golden domain's migration, so the goldens do not change with the clock.
-const _goldenVersion = "20260101000000"
-
 // someTransports are the sets of transports, short of every one, that have goldens of their own.
 func someTransports() [][]string {
 	return [][]string{{"rest"}, {"grpc", "graphql"}}
@@ -68,7 +65,7 @@ func planWidget(t *testing.T) *planner {
 func planOf(t *testing.T, r rules.Repo, n *names.Name, transports []string) *planner {
 	t.Helper()
 
-	pl, err := planDomain(r, n, transports, _goldenVersion)
+	pl, err := planDomain(r, n, transports)
 	require.NoError(t, err)
 
 	return pl
@@ -604,7 +601,7 @@ func TestModulePathReadsGoMod(t *testing.T) {
 func TestPlanningStopsWithoutTheModule(t *testing.T) {
 	t.Parallel()
 
-	_, err := planDomain(rules.Repo{FS: fstest.MapFS{}}, parseName(t, "widget"), nil, _goldenVersion)
+	_, err := planDomain(rules.Repo{FS: fstest.MapFS{}}, parseName(t, "widget"), nil)
 
 	require.ErrorIs(t, err, rules.ErrTargets)
 	assert.Contains(t, err.Error(), "there is no go.mod")
@@ -620,7 +617,7 @@ func TestPlanningKeepsAMissingFileAndAMissingAnchorForTheRules(t *testing.T) {
 
 	pl := planOf(t, rules.Repo{FS: fsys}, parseName(t, "widget"), nil)
 
-	require.Len(t, pl.errs, 2, "event.go lacks the anchor; modules.go is missing")
+	require.Len(t, pl.errs, 4, "event.go lacks the anchor; the model, the rebuild and modules.go are missing")
 	require.ErrorIs(t, errors.Join(pl.errs...), rules.ErrTargets, "modules.go is missing")
 	assert.Contains(t, errors.Join(pl.errs...).Error(), "slices.Concat")
 	assert.NotEmpty(t, pl.plan.Created(), "the files to create are still planned, for the dry run")
@@ -633,7 +630,7 @@ func TestNewDomainTwiceFailsR1TheSecondTimeAndWritesNothing(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, newDomain(t.Context(), &domainRequest{root: dir, name: "invoice", transports: rules.Transports()}, &out))
-	assert.Contains(t, out.String(), "created 61, edited 3")
+	assert.Contains(t, out.String(), "created 60, edited 5")
 
 	events, err := os.ReadFile(filepath.Join(dir, "internal", "entity", "event.go"))
 	require.NoError(t, err)

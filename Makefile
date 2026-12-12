@@ -217,6 +217,11 @@ docker-rm-volume: ### remove the Postgres volume (stops the stack)
 	$(BASE_STACK) down --volumes --remove-orphans
 .PHONY: docker-rm-volume
 
+vet: ### go vet, then antvet
+	go vet ./...
+	go vet -vettool="$$(go tool -n antvet)" ./...
+.PHONY: vet
+
 linter-golangci: ### check by golangci linter
 	golangci-lint run
 .PHONY: linter-golangci

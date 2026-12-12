@@ -42,13 +42,9 @@ func DomainFree(ctx context.Context, r Repo, n *names.Name) error {
 		}
 	}
 
-	migrations, err := r.glob(MigrationsDir + "/*_create_" + n.Plural.Snake + ".sql")
-	if err != nil {
-		return err
-	}
-
-	if len(migrations) > 0 {
-		return taken(n, migrations[0]+" exists")
+	model := ModelsDir + "/" + n.Snake + ".go"
+	if r.Exists(model) {
+		return taken(n, model+" exists")
 	}
 
 	if err := noneDeclares(r, n, ProtoDir+"/*.proto", edit.ParseProto, (*edit.Proto).Services, "service", n.Go+"Service"); err != nil {

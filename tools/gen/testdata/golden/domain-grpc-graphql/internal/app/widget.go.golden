@@ -16,7 +16,7 @@ import (
 func widgetModule() module {
 	return module{
 		handlers: func(d *deps, b cqrs.Buses) error {
-			widget.Register(b.Commands, b.Queries, widget.Deps{Store: d.store, Widgets: persistWidgetRepo.NewReadModel(d.pg)})
+			widget.Register(b.Commands, b.Queries, widget.Deps{Store: d.store, Widgets: persistWidgetRepo.NewReadModel(d.db)})
 
 			return nil
 		},

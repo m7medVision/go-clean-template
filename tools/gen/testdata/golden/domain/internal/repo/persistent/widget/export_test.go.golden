@@ -1,13 +1,13 @@
 package widget
 
-import (
-	"context"
+import "github.com/m7medvision/go-clean-template/internal/entity"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-)
-
-// Project is what the projector writes through q for e.
-func Project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
-	return project(ctx, q, e)
+// ApplyWidget reports whether e is an event the projector applies. A parse failure is not "unhandled".
+func ApplyWidget(e entity.Event) error {
+	switch e.(type) {
+	case entity.WidgetCreated, entity.WidgetUpdated, entity.WidgetDeleted:
+		return nil
+	default:
+		return entity.ErrUnhandledEvent
+	}
 }

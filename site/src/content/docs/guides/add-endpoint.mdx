@@ -43,7 +43,7 @@ need thought.
    give the second its own `path=`.
 
 4. Run it without `dry-run=1`. After writing, it runs the regenerators (`proto-v1`, `graphql`,
-   `sqlc`, `mock`, `openapi`, `web-api`, `web-graphql`, `format`) and `go build ./...`. They need
+   `mock`, `openapi`, `web-api`, `web-graphql`, `format`) and `go build ./...`. They need
    `protoc` and `vp` on `PATH` and `make web-deps` done. If any fails, run the undo it printed.
 
 </Steps>
@@ -76,7 +76,7 @@ the REST `_tag`, the GraphQL `Query` and `Mutation` types, and `<Domain>Service`
    a behavior method and an `Apply` case, and handle it in the projector. See
    [Record and change events](/go-clean-template/guides/events/).
 
-3. **For a query, the read-model method** and its SQL, then `make sqlc` and `make mock`, and the
+3. **For a query, the read-model method** on the model, then `make mock`, and the
    result's fields on each transport. See [Add a query](/go-clean-template/guides/queries/).
 
 4. **Rules on the message.** Add `Validate()` built from entity functions, `ActorID()` when it acts

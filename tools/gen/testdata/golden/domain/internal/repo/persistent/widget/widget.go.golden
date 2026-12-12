@@ -1,5 +1,3 @@
-// Package widget implements the widget read model on Postgres (the widgets table), and the
-// projector that writes it from the widget events.
 package widget
 
 import (
@@ -8,65 +6,79 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads the widgets table. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.WidgetReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.WidgetReadModel {
+	return &Repo{db: db}
 }
 
 // Get reads the widget with widgetID. An ID other than a UUID as the app writes them, in lower case,
 // names no widget, so it is entity.ErrWidgetNotFound, as it is on the write side, not the error
 // widgets.id would raise.
 func (r *Repo) Get(ctx context.Context, widgetID string) (entity.Widget, error) {
-	if id, err := uuid.Parse(widgetID); err != nil || id.String() != widgetID {
+	id, err := uuid.Parse(widgetID)
+	if err != nil || id.String() != widgetID {
 		return entity.Widget{}, entity.ErrWidgetNotFound
 	}
 
-	row, err := r.q(ctx).GetWidget(ctx, widgetID)
+	row, err := r.db.Context(ctx).Widgets.Find(ctx, id)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ant.ErrNotFound) {
 			return entity.Widget{}, entity.ErrWidgetNotFound
 		}
 
-		return entity.Widget{}, fmt.Errorf("WidgetReadModel - Get - r.q(ctx).GetWidget: %w", err)
+		return entity.Widget{}, fmt.Errorf("WidgetReadModel - Get - Widgets.Find: %w", err)
 	}
 
-	return entity.Widget(row), nil
+	return toEntity(row), nil
 }
 
 func (r *Repo) List(ctx context.Context, userID string, page entity.Page) (entity.List[entity.Widget], error) {
-	total, err := r.q(ctx).CountWidgets(ctx, userID)
+	id, err := uuid.Parse(userID)
 	if err != nil {
-		return entity.List[entity.Widget]{}, fmt.Errorf("WidgetReadModel - List - r.q(ctx).CountWidgets: %w", err)
+		return entity.List[entity.Widget]{}, fmt.Errorf("WidgetReadModel - List - uuid.Parse: %w", err)
 	}
 
-	rows, err := r.q(ctx).ListWidgets(ctx, queries.ListWidgetsParams{
-		UserID: userID,
-		Limit:  int64(page.Size()),
-		Offset: int64(page.Offset),
-	})
+	q := r.db.Context(ctx).Widgets.Where(ant.Eq(&models.Widgets.UserID, id))
+
+	total, err := q.Count(ctx)
 	if err != nil {
-		return entity.List[entity.Widget]{}, fmt.Errorf("WidgetReadModel - List - r.q(ctx).ListWidgets: %w", err)
+		return entity.List[entity.Widget]{}, fmt.Errorf("WidgetReadModel - List - Count: %w", err)
+	}
+
+	rows, err := q.
+		OrderByDesc(&models.Widgets.CreatedAt).
+		ThenByDesc(&models.Widgets.ID).
+		Limit(page.Size()).
+		Offset(page.Offset).
+		All(ctx)
+	if err != nil {
+		return entity.List[entity.Widget]{}, fmt.Errorf("WidgetReadModel - List - All: %w", err)
 	}
 
 	widgets := make([]entity.Widget, len(rows))
 	for i := range rows {
-		widgets[i] = entity.Widget(rows[i])
+		widgets[i] = toEntity(rows[i])
 	}
 
 	return entity.List[entity.Widget]{Items: widgets, Total: int(total)}, nil
+}
+
+func toEntity(row *models.Widget) entity.Widget {
+	return entity.Widget{
+		ID:        row.ID.String(),
+		UserID:    row.UserID.String(),
+		CreatedAt: row.CreatedAt,
+		UpdatedAt: row.UpdatedAt,
+	}
 }

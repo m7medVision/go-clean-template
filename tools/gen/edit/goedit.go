@@ -190,6 +190,44 @@ func (g *Go) AppendField(name, text string) (Insertion, error) {
 	return g.at(lineStart(g.src, closing), indent(text, lineIndent(g.src, closing)+"\t")), nil
 }
 
+// BeforeUniqueLine inserts text, indented like that line, on the line before the one line of fn
+// whose trimmed content is line.
+func (g *Go) BeforeUniqueLine(fn, line, text string) (Insertion, error) {
+	body, err := g.body(fn)
+	if err != nil {
+		return Insertion{}, err
+	}
+
+	from, to := g.offset(body.Lbrace), g.offset(body.Rbrace)
+
+	var hits []int
+
+	for i := from; i < to; {
+		end := strings.IndexByte(string(g.src[i:to]), '\n')
+		if end < 0 {
+			end = to
+		} else {
+			end = i + end
+		}
+
+		if strings.TrimSpace(string(g.src[i:end])) == line {
+			hits = append(hits, i)
+		}
+
+		if end == to {
+			break
+		}
+
+		i = end + 1
+	}
+
+	if len(hits) != 1 {
+		return Insertion{}, anchorError(g.path, "a line "+strconv.Quote(line)+" in "+fn, len(hits))
+	}
+
+	return g.at(hits[0], indent(text, lineIndent(g.src, hits[0]))), nil
+}
+
 // body is the body of the file's one function or method called fn.
 func (g *Go) body(fn string) (*ast.BlockStmt, error) {
 	var found []*ast.FuncDecl

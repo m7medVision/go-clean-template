@@ -1,0 +1,28 @@
+package models
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/skudra-go/ant"
+)
+
+// {{.Name.Go}} is one {{.Name.Words}} as the {{.Name.Plural.Snake}} table holds it. The projector is the only writer.
+type {{.Name.Go}} struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// {{.Name.Plural.Go}} names the columns of {{.Name.Go}}.
+var {{.Name.Plural.Go}} = ant.Fields[{{.Name.Go}}]() //nolint:gochecknoglobals // ant identifies a column by the address of a probe's field, so a probe lives at package level.
+
+// Configure declares the {{.Name.Plural.Snake}} table.
+func ({{.Name.Go}}) Configure(b *ant.ModelBuilder[{{.Name.Go}}]) {
+	b.Table("{{.Name.Plural.Snake}}")
+	b.NoTimestamps()
+	b.Column(&{{.Name.Plural.Go}}.CreatedAt).Default("now()")
+	b.Column(&{{.Name.Plural.Go}}.UpdatedAt).Default("now()")
+	b.Index(&{{.Name.Plural.Go}}.UserID).Name("idx_{{.Name.Plural.Snake}}_user_id")
+}

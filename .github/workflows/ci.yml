@@ -98,6 +98,9 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           args: --timeout=15m
+      - name: antvet
+        if: needs.changes.outputs.backend == 'true'
+        run: make vet
       - name: Vulnerability scan
         if: needs.changes.outputs.backend == 'true'
         run: |
@@ -133,7 +136,10 @@ jobs:
             ${{ steps.cache.outputs.prefix }}-
             go-test-${{ runner.os }}-
       - name: Unit Tests
-        run: make test
+        # .env.example names a database, and the Makefile exports that PG_URL. Nothing is
+        # listening here, so the database tests skip. schema-fresh and the integration job
+        # are what talk to Postgres.
+        run: make test PG_URL=
       # docs/openapi/v1.json is exported from the code, so a stale copy is drift.
       - name: OpenAPI document is current
         run: |

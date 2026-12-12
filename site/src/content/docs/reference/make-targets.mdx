@@ -10,8 +10,8 @@ import Make from "../../../generated/make.md";
 
 Drive everything through the `Makefile`. It loads `.env` (falling back to `.env.example`) and
 exports it into every target, and several targets add flags that matter: `make test` adds `-race`
-and scopes the packages, `make format` runs the repo's import grouping, `make sqlc` runs the sqlc
-version pinned in `go.mod`. Running the underlying tool directly runs it with different settings
+and scopes the packages, `make format` runs the repo's import grouping, `make vet` runs go vet
+and antvet from the version pinned in `go.mod`. Running the underlying tool directly runs it with different settings
 than CI. `make help` lists every target.
 
 ## Traps
@@ -31,7 +31,7 @@ than CI. `make help` lists every target.
   a tracked file has uncommitted changes: commit first. Untracked files may stay, as long as they are
   outside what the generator writes. Run either with `dry-run=1` first to see the plan.
 - **The generator runs the regenerators.** `make new-domain`, `make new-usecase` and `make gen-e2e`
-  run `proto-v1`, `graphql`, `sqlc`, `mock`, `openapi`, `web-api`, `web-graphql` and `format`, so they
+  run `proto-v1`, `graphql`, `mock`, `openapi`, `web-api`, `web-graphql` and `format`, so they
   need `protoc`, `vp` and `make web-deps` as those targets do.
 
 ## Before you push

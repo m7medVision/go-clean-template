@@ -108,17 +108,23 @@ func startRunner(t *testing.T, db *antdb.DB, c *runCounter) func() {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+	relayed := make(chan error, 1)
 
 	// An hour between polls: only the relayed outbox row can wake the runner in time.
-	go func() { _ = projection.Relay(ctx, db, wakePublisher{wake: store.Wake}, l) }()
+	go func() {
+		relayed <- projection.Relay(ctx, db, wakePublisher{wake: store.Wake}, l)
+	}()
 
 	runner := projection.New(l, store, time.Hour, projectionBatchSize, c)
 
-	go func() { done <- runner.Run(ctx) }()
+	go func() {
+		done <- runner.Run(ctx)
+	}()
 
 	return func() {
 		cancel()
 		require.NoError(t, <-done)
+		require.NoError(t, <-relayed)
 	}
 }
 

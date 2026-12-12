@@ -227,7 +227,7 @@ exposes only the history query, `exchangeHistory`.
 | Entity          | `internal/entity/exchange_test.go`, `exchange_aggregate_test.go` | nothing                                                              |
 | Command handler | `internal/usecase/exchange/command/convert_currency_test.go`     | `memstore` and a gomock rate client                                  |
 | Query handlers  | `internal/usecase/exchange/query/query_test.go`                  | a gomock read model                                                  |
-| Projector       | `internal/repo/persistent/exchange/projector_test.go`            | a fake sqlc `Querier`                                                |
+| Projector       | `internal/repo/persistent/exchange/projector_test.go`            | the events the projector applies                                     |
 | Rate client     | `internal/repo/webapi/exchange_openerapi_test.go`                | an `httptest` server replaying a recorded response, and a fake cache |
 | Whole stack     | `integration-test/exchange_test.go`                              | a stub serving the same recorded response                            |
 

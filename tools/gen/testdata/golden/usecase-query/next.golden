@@ -3,8 +3,7 @@ Next:
     entity.ErrNotImplemented until you do: read the answer from h.Widgets. Its test says so,
     and goes red once you have: replace it with tests of what the query reads.
   - Add the read-model method it calls to WidgetReadModel in internal/repo/widget.go and to
-    internal/repo/persistent/widget/widget.go, with its SQL in
-    internal/repo/persistent/queries/widget.sql; then make sqlc and make mock.
+    internal/repo/persistent/widget/widget.go; then make mock.
   - Add the fields of the answer to CountWidgetsResult in the handler's file, then to
     CountWidgetsResponse in docs/proto/v1/widget.proto and to
     CountWidgetsResult in internal/controller/graphql/schema/count_widgets.graphqls, in place
