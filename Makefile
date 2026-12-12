@@ -247,26 +247,25 @@ mock: ### run mockgen: one mock file per contract file, from its go:generate dir
 .PHONY: mock
 
 migrate-up: ### apply every pending migration to PG_URL's database
-	go run ./cmd/migrate -url '$(PG_URL)' up
+	go run ./cmd/migrate up
 .PHONY: migrate-up
 
-migrate-down: ### roll PG_URL's database back to version=<version> (0 empties it)
-	@test -n "$(version)" || { echo "usage: make migrate-down version=<version>"; exit 1; }
-	go run ./cmd/migrate -url '$(PG_URL)' down-to $(version)
-.PHONY: migrate-down
-
 migrate-status: ### list the migrations and whether PG_URL's database has them
-	go run ./cmd/migrate -url '$(PG_URL)' status
+	go run ./cmd/migrate status
 .PHONY: migrate-status
 
-migrate-new: ### write an empty migration, internal/app/migrations/<timestamp>_<name>.sql
+migrate-drift: ### compare PG_URL's database with the models
+	go run ./cmd/migrate drift
+.PHONY: migrate-drift
+
+migrate-new: ### write a migration for what changed in the models, internal/app/migrations/versions/<version>_<name>.up.sql
 	@test -n "$(name)" || { echo "usage: make migrate-new name=<name>"; exit 1; }
-	go run ./cmd/migrate create $(name)
+	go run ./cmd/migrate diff $(name)
 .PHONY: migrate-new
 
-schema-roundtrip: ### every migration up, down to zero and up again in a throwaway Postgres; no merged migration edited
-	./scripts/schema-roundtrip.sh $(BASE_REF)
-.PHONY: schema-roundtrip
+schema-fresh: ### every migration applies to an empty Postgres and the result matches the models; no merged migration edited
+	./scripts/schema-fresh.sh $(BASE_REF)
+.PHONY: schema-fresh
 
 bin-deps: ### install tools
 	go install tool

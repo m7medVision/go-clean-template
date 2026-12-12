@@ -72,7 +72,7 @@ jobs:
               - 'internal/app/migrations/**'
               - 'cmd/migrate/**'
               - 'pkg/migrate/**'
-              - 'scripts/schema-roundtrip.sh'
+              - 'scripts/schema-fresh.sh'
 
   lint:
     name: runner / lint
@@ -176,11 +176,11 @@ jobs:
           git status --porcelain
           test -z "$(git status --porcelain)"
 
-  # Every migration up, down to zero and up again, and no migration merged on
-  # the base branch edited: catches a Down that does not undo its Up. Pull
+  # Every migration applied to an empty database, which then matches the models
+  # (check and drift), and no migration merged on the base branch edited. Pull
   # requests only; the checkout is the PR merged into its base.
-  schema-roundtrip:
-    name: runner / schema / up and down
+  schema-fresh:
+    name: runner / schema / fresh apply
     needs: [changes, lint]
     if: >-
       github.event_name == 'pull_request' &&
@@ -202,11 +202,11 @@ jobs:
         with:
           version: 18.6.0
       # The runner's fresh postgres database is the throwaway target.
-      - name: Round trip
+      - name: Fresh apply
         env:
-          ROUNDTRIP_PG_URL: >-
+          FRESH_PG_URL: >-
             postgres://postgres@localhost:5432/postgres?sslmode=disable
-        run: make schema-roundtrip BASE_REF="origin/$BASE"
+        run: make schema-fresh BASE_REF="origin/$BASE"
 
   # Also the OpenAPI drift check: `make web-api` re-exports
   # docs/openapi/v1.json first.
@@ -543,7 +543,7 @@ jobs:
       - lint
       - unit-tests
       - sqlc-generated
-      - schema-roundtrip
+      - schema-fresh
       - web
       - integration-tests
       - gen-check

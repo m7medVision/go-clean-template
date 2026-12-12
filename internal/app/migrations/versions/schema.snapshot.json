@@ -1,0 +1,471 @@
+{
+  "format": 1,
+  "dialect": "postgres",
+  "latest": "0001_baseline",
+  "tables": [
+    {
+      "name": "backfill_markers",
+      "columns": [
+        {
+          "name": "domain",
+          "type": "text"
+        },
+        {
+          "name": "imported_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "backfill_markers_pkey",
+        "columns": [
+          "domain"
+        ]
+      }
+    },
+    {
+      "name": "claims",
+      "columns": [
+        {
+          "name": "scope",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "text"
+        },
+        {
+          "name": "owner_id",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "claims_pkey",
+        "columns": [
+          "scope",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "events",
+      "columns": [
+        {
+          "name": "position",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "stream_id",
+          "type": "text"
+        },
+        {
+          "name": "stream_version",
+          "type": "integer"
+        },
+        {
+          "name": "type",
+          "type": "text"
+        },
+        {
+          "name": "schema_version",
+          "type": "integer"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'"
+        },
+        {
+          "name": "recorded_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "events_pkey",
+        "columns": [
+          "position"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "events_stream_id_stream_version_key",
+          "parts": [
+            {
+              "column": "stream_id"
+            },
+            {
+              "column": "stream_version"
+            }
+          ],
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "exchange_history",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "conversion_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "from_currency",
+          "type": "char(3)"
+        },
+        {
+          "name": "to_currency",
+          "type": "char(3)"
+        },
+        {
+          "name": "amount",
+          "type": "numeric"
+        },
+        {
+          "name": "rate",
+          "type": "numeric"
+        },
+        {
+          "name": "result",
+          "type": "numeric"
+        },
+        {
+          "name": "rate_date",
+          "type": "date"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "exchange_history_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "exchange_history_conversion_id_key",
+          "parts": [
+            {
+              "column": "conversion_id"
+            }
+          ],
+          "unique": true
+        },
+        {
+          "name": "idx_exchange_history_user_id",
+          "parts": [
+            {
+              "column": "user_id"
+            },
+            {
+              "column": "created_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "projection_checkpoints",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "bigint",
+          "default": "0"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "projection_checkpoints_pkey",
+        "columns": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "snapshots",
+      "columns": [
+        {
+          "name": "stream_id",
+          "type": "text"
+        },
+        {
+          "name": "stream_version",
+          "type": "integer"
+        },
+        {
+          "name": "schema_version",
+          "type": "integer"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "taken_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "snapshots_pkey",
+        "columns": [
+          "stream_id"
+        ]
+      }
+    },
+    {
+      "name": "tasks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "default": "''"
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "default": "'todo'"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "tasks_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "idx_tasks_user_id",
+          "parts": [
+            {
+              "column": "user_id"
+            }
+          ]
+        },
+        {
+          "name": "idx_tasks_user_status",
+          "parts": [
+            {
+              "column": "user_id"
+            },
+            {
+              "column": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "user_identities",
+      "columns": [
+        {
+          "name": "issuer",
+          "type": "text"
+        },
+        {
+          "name": "subject",
+          "type": "text"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "user_identities_pkey",
+        "columns": [
+          "issuer",
+          "subject"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "idx_user_identities_user_id",
+          "parts": [
+            {
+              "column": "user_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "username",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "text"
+        },
+        {
+          "name": "password_hash",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "users_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "idx_users_email",
+          "parts": [
+            {
+              "column": "email"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "webauthn_credentials",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bytea"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "credential",
+          "type": "jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "name": "last_used_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "webauthn_credentials_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "idx_webauthn_credentials_user_id",
+          "parts": [
+            {
+              "column": "user_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "webauthn_used_challenges",
+      "columns": [
+        {
+          "name": "challenge_hash",
+          "type": "bytea"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "webauthn_used_challenges_pkey",
+        "columns": [
+          "challenge_hash"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "idx_webauthn_used_challenges_expires_at",
+          "parts": [
+            {
+              "column": "expires_at"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
