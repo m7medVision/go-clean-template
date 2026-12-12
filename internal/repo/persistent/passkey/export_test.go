@@ -5,12 +5,13 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
 )
 
-// Imports is what the importer returns for the rows q holds.
-func Imports(ctx context.Context, q queries.Querier) ([]eventstore.Import, error) {
-	return imports(ctx, q)
+// ImportsFrom is what the importer returns for these rows.
+func ImportsFrom(rows []*models.WebauthnCredential) []eventstore.Import {
+	return importsFrom(rows)
 }
 
 // Project is what the projector writes through q for e.

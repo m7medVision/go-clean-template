@@ -11,6 +11,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/prometheus/client_golang/prometheus"
@@ -55,8 +56,8 @@ func newCodec() *eventcodec.Codec {
 	return eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
 }
 
-func newEventStore(pg *postgres.Postgres, snapshotEvery int) repo.EventStore {
-	return eventstore.New(pg, newCodec(), snapshotEvery)
+func newEventStore(db *antdb.DB, snapshotEvery int) repo.EventStore {
+	return eventstore.New(db, newCodec(), snapshotEvery)
 }
 
 // projectorsByEvent names, for each event type, the projectors that handle it: what a write of that

@@ -244,6 +244,36 @@ func (WebauthnUsedChallenge) Configure(b *ant.ModelBuilder[WebauthnUsedChallenge
 	b.Index(&WebauthnUsedChallenges.ExpiresAt).Name("idx_webauthn_used_challenges_expires_at")
 }
 
+// EventStoreLock serializes appends: every append locks its single row until its transaction ends,
+// so positions commit in the order they are assigned.
+type EventStoreLock struct {
+	ID int32
+}
+
+// EventStoreLocks names the columns of EventStoreLock.
+var EventStoreLocks = ant.Fields[EventStoreLock]() //nolint:gochecknoglobals // ant identifies a column by the address of a probe's field, so a probe lives at package level.
+
+// Configure declares the table: the row's ID is the application's, not the database's.
+func (EventStoreLock) Configure(b *ant.ModelBuilder[EventStoreLock]) {
+	b.Key(&EventStoreLocks.ID).NotGenerated()
+}
+
+// Outbox holds one wake-up per committed append. The row is written in the append's transaction, so
+// it exists exactly when the events do; a relay publishes it and deletes it.
+type Outbox struct {
+	ID        int64
+	CreatedAt time.Time
+}
+
+// Outboxes names the columns of Outbox.
+var Outboxes = ant.Fields[Outbox]() //nolint:gochecknoglobals // ant identifies a column by the address of a probe's field, so a probe lives at package level.
+
+// Configure declares the table as the baseline does.
+func (Outbox) Configure(b *ant.ModelBuilder[Outbox]) {
+	b.Key(&Outboxes.ID)
+	b.Column(&Outboxes.CreatedAt).Default("now()")
+}
+
 // AppDB is the application's database: one table per model.
 type AppDB struct {
 	ant.Context
@@ -251,7 +281,9 @@ type AppDB struct {
 	BackfillMarkers        ant.Table[BackfillMarker]
 	Claims                 ant.Table[Claim]
 	Events                 ant.Table[Event]
+	EventStoreLocks        ant.Table[EventStoreLock]
 	ExchangeHistories      ant.Table[ExchangeHistory]
+	Outboxes               ant.Table[Outbox]
 	ProjectionCheckpoints  ant.Table[ProjectionCheckpoint]
 	Snapshots              ant.Table[Snapshot]
 	Tasks                  ant.Table[Task]

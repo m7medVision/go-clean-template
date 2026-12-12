@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "0001_baseline",
+  "latest": "0002_event_store_lock_and_outbox",
   "tables": [
     {
       "name": "backfill_markers",
@@ -44,6 +44,21 @@
         "columns": [
           "scope",
           "value"
+        ]
+      }
+    },
+    {
+      "name": "event_store_locks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer"
+        }
+      ],
+      "primaryKey": {
+        "name": "event_store_locks_pkey",
+        "columns": [
+          "id"
         ]
       }
     },
@@ -182,6 +197,27 @@
           ]
         }
       ]
+    },
+    {
+      "name": "outboxes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ],
+      "primaryKey": {
+        "name": "outboxes_pkey",
+        "columns": [
+          "id"
+        ]
+      }
     },
     {
       "name": "projection_checkpoints",

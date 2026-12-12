@@ -31,6 +31,7 @@ func (unknownEmail) Recipient() string { return "john@example.com" }
 // part opens no connection.
 func testDeps(tokens *jwt.Manager) *deps {
 	pg := &postgres.Postgres{}
+	db := &antdb.DB{}
 
 	client, err := mgo.Connect(options.Client().ApplyURI("mongodb://127.0.0.1:1"))
 	if err != nil {
@@ -48,8 +49,8 @@ func testDeps(tokens *jwt.Manager) *deps {
 			Mail: config.Mail{SMTPHost: "localhost", SMTPPort: 1025, From: "noreply@example.com"},
 		},
 		pg:     pg,
-		db:     &antdb.DB{},
-		store:  newEventStore(pg, 0),
+		db:     db,
+		store:  newEventStore(db, 0),
 		l:      slog.New(slog.DiscardHandler),
 		tokens: tokens,
 		mongo:  client.Database("test"),
@@ -128,7 +129,7 @@ func TestTheStoredNamesStayTheSame(t *testing.T) {
 		subscribers = append(subscribers, h.Name())
 	}
 
-	for _, imp := range importers(d.pg) {
+	for _, imp := range importers(d.db) {
 		domains = append(domains, imp.Domain())
 	}
 

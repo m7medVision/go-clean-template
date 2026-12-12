@@ -464,7 +464,7 @@ func TestEventsASubscriberDoesNotHandlePassItBy(t *testing.T) {
 func TestRebuildRefusesAnUnknownName(t *testing.T) {
 	t.Parallel()
 
-	err := projection.Rebuild(context.Background(), nil, "missing", []projection.Projector{&projector{recorder{name: "tasks"}}}, nil)
+	err := projection.Rebuild(context.Background(), nil, nil, "missing", []projection.Projector{&projector{recorder{name: "tasks"}}}, nil)
 
 	require.ErrorIs(t, err, projection.ErrUnknownProjector)
 	assert.Contains(t, err.Error(), "tasks", "the error names the projectors that can be rebuilt")

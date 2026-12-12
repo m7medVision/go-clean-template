@@ -12,12 +12,15 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	persistExchangeRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	persistPasskeyRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -52,14 +55,20 @@ type renamed struct {
 
 func (r renamed) Domain() string { return r.domain }
 
-func newStore(pg *postgres.Postgres) repo.EventStore {
-	return eventstore.New(pg, eventcodec.New(entity.EventTypes()), 0)
-}
-
-func marked(ctx context.Context, t *testing.T, pg *postgres.Postgres, domain string) bool {
+func newStore(t *testing.T, db *antdb.DB) repo.EventStore {
 	t.Helper()
 
-	done, err := queries.New(pg.Executor(ctx)).HasMarker(ctx, domain)
+	require.NoError(t, eventstore.EnsureLock(context.Background(), db))
+
+	return eventstore.New(db, eventcodec.New(entity.EventTypes()), 0)
+}
+
+func marked(ctx context.Context, t *testing.T, db *antdb.DB, domain string) bool {
+	t.Helper()
+
+	done, err := db.Context(ctx).BackfillMarkers.
+		Where(ant.Eq(&models.BackfillMarkers.Domain, domain)).
+		Exists(ctx)
 	require.NoError(t, err)
 
 	return done
@@ -67,26 +76,26 @@ func marked(ctx context.Context, t *testing.T, pg *postgres.Postgres, domain str
 
 func TestBackfillRunsEachImporterOnce(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString()}
 
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 
 	assert.Equal(t, 1, imp.runs)
-	assert.True(t, marked(ctx, t, pg, imp.domain))
+	assert.True(t, marked(ctx, t, db, imp.domain))
 }
 
 func TestAFailedImportLeavesNoMarkerAndRunsAgain(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString(), fail: true}
 
-	require.ErrorIs(t, eventstore.Backfill(ctx, pg, newStore(pg), imp), errImport)
-	assert.False(t, marked(ctx, t, pg, imp.domain))
+	require.ErrorIs(t, eventstore.Backfill(ctx, db, newStore(t, db), imp), errImport)
+	assert.False(t, marked(ctx, t, db, imp.domain))
 
 	imp.fail = false
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 	assert.Equal(t, 2, imp.runs)
 }
 
@@ -95,14 +104,15 @@ func TestAFailedImportLeavesNoMarkerAndRunsAgain(t *testing.T) {
 func TestBackfillMovesTheMarkersV03KeptAmongTheCheckpoints(t *testing.T) {
 	ctx := context.Background()
 	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString()}
 
 	require.NoError(t, queries.New(pg.Executor(ctx)).EnsureCheckpoint(ctx, "_backfill/"+imp.domain))
 
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 
 	assert.Zero(t, imp.runs, "a domain v0.3 imported is not imported again")
-	assert.True(t, marked(ctx, t, pg, imp.domain))
+	assert.True(t, marked(ctx, t, db, imp.domain))
 
 	var left bool
 
@@ -115,9 +125,10 @@ func TestBackfillMovesTheMarkersV03KeptAmongTheCheckpoints(t *testing.T) {
 func TestRebuildRefusesWhileAnImportIsPending(t *testing.T) {
 	ctx := context.Background()
 	pg := newPostgres(t)
+	db := newAnt(t)
 	pending := &countingImporter{domain: "test-" + uuid.NewString()}
 
-	err := projection.Rebuild(ctx, pg, "task",
+	err := projection.Rebuild(ctx, pg, db, "task",
 		[]projection.Projector{persistTaskRepo.NewProjector(pg)}, []eventstore.Importer{pending})
 
 	require.ErrorIs(t, err, eventstore.ErrImportPending)
@@ -126,20 +137,20 @@ func TestRebuildRefusesWhileAnImportIsPending(t *testing.T) {
 
 // importAll runs every domain's importer against the live database through the backfill, as the
 // app's first start on this code would, and waits for the projectors to pass what it appended.
-func importAll(t *testing.T, pg *postgres.Postgres) {
+func importAll(t *testing.T, pg *postgres.Postgres, db *antdb.DB) {
 	t.Helper()
 
 	ctx := context.Background()
 	run := uuid.NewString()
 
 	for _, imp := range []eventstore.Importer{
-		persistTaskRepo.NewImporter(pg),
-		persistUserRepo.NewImporter(pg),
-		persistExchangeRepo.NewImporter(pg),
-		persistPasskeyRepo.NewImporter(pg),
+		persistTaskRepo.NewImporter(db),
+		persistUserRepo.NewImporter(db),
+		persistExchangeRepo.NewImporter(db),
+		persistPasskeyRepo.NewImporter(db),
 	} {
 		again := renamed{Importer: imp, domain: "test-" + run + "/" + imp.Domain()}
-		require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), again), imp.Domain())
+		require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), again), imp.Domain())
 	}
 
 	last := lastPosition(t, pg)
@@ -238,6 +249,7 @@ func writeLegacyRows(t *testing.T, pg *postgres.Postgres, userID, taskID, name s
 func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 	ctx := context.Background()
 	pg := newPostgres(t)
+	db := newAnt(t)
 
 	userID, taskID, credential := uuid.NewString(), uuid.NewString(), []byte(uuid.NewString())
 	name := "legacy-" + userID[:8]
@@ -248,7 +260,7 @@ func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 
 	require.NoError(t, pg.Executor(ctx).QueryRow(ctx, "SELECT row_to_json(t)::text FROM tasks t WHERE id = $1", taskID).Scan(&taskBefore))
 
-	importAll(t, pg)
+	importAll(t, pg, db)
 
 	assert.Equal(t, []string{"TaskImported"}, eventsOf(t, pg, entity.TaskStreamID(taskID)))
 	assert.Equal(t, []string{"UserImported"}, eventsOf(t, pg, entity.UserStreamID(userID)))
@@ -274,7 +286,7 @@ func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 	require.NoError(t, pg.Executor(ctx).QueryRow(ctx, "SELECT count(*) FROM users WHERE id = $1", userID).Scan(&users))
 	assert.Equal(t, 1, users)
 
-	importAll(t, pg)
+	importAll(t, pg, db)
 
 	assert.Len(t, eventsOf(t, pg, entity.TaskStreamID(taskID)), 1, "a second import adds nothing")
 	assert.Len(t, eventsOf(t, pg, entity.ConversionStreamID(conversionID)), 1)

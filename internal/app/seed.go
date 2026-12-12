@@ -38,8 +38,8 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		return fmt.Errorf("app - Seed - migrateSchema: %w", err)
 	}
 
-	store := newEventStore(b.pg, cfg.CQRS.SnapshotEvery)
-	if err = eventstore.Backfill(ctx, b.pg, store, importers(b.pg)...); err != nil {
+	store := newEventStore(b.db, cfg.CQRS.SnapshotEvery)
+	if err = eventstore.Backfill(ctx, b.db, store, importers(b.db)...); err != nil {
 		return fmt.Errorf("app - Seed - eventstore.Backfill: %w", err)
 	}
 
@@ -60,7 +60,7 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		return fmt.Errorf("app - Seed - registerHandlers: %w", err)
 	}
 
-	runner := projection.New(b.l, projection.NewStore(b.pg, eventstore.NewReader(b.pg, newCodec()), b.l),
+	runner := projection.New(b.l, projection.NewStore(b.pg, eventstore.NewReader(b.db, newCodec()), b.l),
 		cfg.CQRS.ProjectionPollInterval, cfg.CQRS.ProjectionBatchSize, subscribersOf(ps)...)
 
 	runCtx, stopRunner := context.WithCancel(ctx)

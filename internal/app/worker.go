@@ -10,6 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"golang.org/x/sync/errgroup"
 )
@@ -69,7 +70,7 @@ func newRunner(d *deps) (*projection.Runner, error) {
 		return nil, err
 	}
 
-	store := projection.NewStore(d.pg, eventstore.NewReader(d.pg, newCodec()), d.l)
+	store := projection.NewStore(d.pg, eventstore.NewReader(d.db, newCodec()), d.l)
 
 	return projection.New(d.l, store, d.cfg.CQRS.ProjectionPollInterval, d.cfg.CQRS.ProjectionBatchSize,
 		append(subscribersOf(ps), handlers...)...), nil
@@ -94,7 +95,13 @@ func RebuildProjection(ctx context.Context, cfg *config.Config, name string) err
 	}
 	defer pg.Close()
 
-	if err = projection.Rebuild(ctx, pg, name, projectors(pg), importers(pg)); err != nil {
+	db, err := antdb.Open(ctx, cfg.PG.URL, cfg.PG.PoolMax)
+	if err != nil {
+		return fmt.Errorf("app - RebuildProjection - antdb.Open: %w", err)
+	}
+	defer db.Close()
+
+	if err = projection.Rebuild(ctx, pg, db, name, projectors(pg), importers(db)); err != nil {
 		return fmt.Errorf("app - RebuildProjection: %w", err)
 	}
 

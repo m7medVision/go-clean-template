@@ -11,8 +11,8 @@ import (
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/session"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 )
 
 // passkeyModule is the passkey domain: WebAuthn registration and sign-in, which reads the users'
@@ -34,7 +34,7 @@ func passkeyModule() module {
 
 			return nil
 		},
-		importer:  func(pg *postgres.Postgres) eventstore.Importer { return persistPasskeyRepo.NewImporter(pg) },
+		importer:  func(db *antdb.DB) eventstore.Importer { return persistPasskeyRepo.NewImporter(db) },
 		rest:      restpasskey.NewRoutes,
 		projector: persistPasskeyRepo.NewProjector,
 	}

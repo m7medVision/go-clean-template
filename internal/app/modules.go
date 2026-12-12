@@ -28,7 +28,7 @@ type module struct {
 	// handlers registers the domain's command and query handlers on the app's buses.
 	handlers func(d *deps, b cqrs.Buses) error
 	// importer turns the rows the domain wrote before it stored events into events.
-	importer func(pg *postgres.Postgres) eventstore.Importer
+	importer func(db *antdb.DB) eventstore.Importer
 	// rest registers its REST operations, grpc its gRPC services. A v2 registers next to v1.
 	rest func(api huma.API, b cqrs.Buses, l *slog.Logger)
 	grpc func(s grpc.ServiceRegistrar, b cqrs.Buses, l *slog.Logger)
@@ -50,7 +50,8 @@ type module struct {
 type deps struct {
 	cfg *config.Config
 	pg  *postgres.Postgres
-	// db is the ant handle the read models and the challenge guard read and write through.
+	// db is the ant handle the read models, the challenge guard, the event store and the importers
+	// read and write through.
 	db *antdb.DB
 	l  *slog.Logger
 	// store is the event store the command handlers write through. Only the app has one: the

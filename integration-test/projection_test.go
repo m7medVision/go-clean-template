@@ -17,6 +17,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
@@ -96,12 +97,12 @@ func (c *runCounter) handledExactly(want *[]int64) func() bool {
 	}
 }
 
-func startRunner(t *testing.T, pg *postgres.Postgres, c *runCounter) func() {
+func startRunner(t *testing.T, pg *postgres.Postgres, db *antdb.DB, c *runCounter) func() {
 	t.Helper()
 
 	events := append(entity.EventTypes(), eventstoretest.Events()...)
 	l := slog.New(slog.DiscardHandler)
-	store := projection.NewStore(pg, eventstore.NewReader(pg, eventcodec.New(events)).IncludingScratch(), l)
+	store := projection.NewStore(pg, eventstore.NewReader(db, eventcodec.New(events)).IncludingScratch(), l)
 
 	// An hour between polls: only the LISTEN notification can wake the runner in time.
 	runner := projection.New(l, store, time.Hour, projectionBatchSize, c)
@@ -117,10 +118,10 @@ func startRunner(t *testing.T, pg *postgres.Postgres, c *runCounter) func() {
 	}
 }
 
-func saveNotes(ctx context.Context, t *testing.T, pg *postgres.Postgres, run string, from, to int) []int64 {
+func saveNotes(ctx context.Context, t *testing.T, db *antdb.DB, run string, from, to int) []int64 {
 	t.Helper()
 
-	store := newSuiteStore(pg)
+	store := newSuiteStore(t, db)
 	positions := make([]int64, 0, to-from)
 
 	for i := from; i < to; i++ {
@@ -136,6 +137,7 @@ func saveNotes(ctx context.Context, t *testing.T, pg *postgres.Postgres, run str
 func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	ctx := context.Background()
 	pg := newPostgres(t)
+	db := newAnt(t)
 	run := uuid.NewString()
 	c := newRunCounter(run)
 
@@ -145,8 +147,8 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 		assert.NoError(t, err)
 	})
 
-	stop := startRunner(t, pg, c)
-	want := saveNotes(ctx, t, pg, run, 0, 3)
+	stop := startRunner(t, pg, db, c)
+	want := saveNotes(ctx, t, db, run, 0, 3)
 
 	require.Eventually(t, c.handledExactly(&want), projectionWait, projectionTick,
 		"a notification wakes the runner for each append")
@@ -154,8 +156,8 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	// A restarted runner resumes after its checkpoint.
 	stop()
 
-	want = append(want, saveNotes(ctx, t, pg, run, 3, 5)...)
-	stop = startRunner(t, pg, c)
+	want = append(want, saveNotes(ctx, t, db, run, 3, 5)...)
+	stop = startRunner(t, pg, db, c)
 
 	require.Eventually(t, c.handledExactly(&want), projectionWait, projectionTick)
 
@@ -165,7 +167,7 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	}
 
 	// A rebuild resets the checkpoint, and the running runner replays from the first event.
-	require.NoError(t, projection.Rebuild(ctx, pg, c.name, []projection.Projector{c}, nil))
+	require.NoError(t, projection.Rebuild(ctx, pg, nil, c.name, []projection.Projector{c}, nil))
 
 	require.Eventually(t, func() bool {
 		_, counts := c.handled()
