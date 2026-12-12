@@ -6,13 +6,15 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 )
 
 // CaptureUser sends the user domain's analytics events. It starts at the store's head, so the
 // users registered before analytics was configured are never sent.
 type CaptureUser struct {
-	Analytics repo.Analytics
+	Analytics analyticsport.Analytics
 }
 
 var (
@@ -25,7 +27,7 @@ func (CaptureUser) Name() string { return "capture-user" }
 func (CaptureUser) StartsAtHead() bool { return true }
 
 func (CaptureUser) Handles() []entity.Event {
-	return []entity.Event{entity.UserRegistered{}, entity.UserRegisteredViaOIDC{}}
+	return []entity.Event{userentity.UserRegistered{}, userentity.UserRegisteredViaOIDC{}}
 }
 
 func (h CaptureUser) Handle(ctx context.Context, e *entity.RecordedEvent) error {
@@ -35,9 +37,9 @@ func (h CaptureUser) Handle(ctx context.Context, e *entity.RecordedEvent) error 
 	)
 
 	switch ev := e.Event.(type) {
-	case entity.UserRegistered:
+	case userentity.UserRegistered:
 		userID, method = ev.UserID, analytics.SignUpPassword
-	case entity.UserRegisteredViaOIDC:
+	case userentity.UserRegisteredViaOIDC:
 		userID, method = ev.UserID, analytics.SignUpOIDC
 	default:
 		return fmt.Errorf("CaptureUser - %s: %w", e.Event.EventType(), entity.ErrUnhandledEvent)

@@ -5,7 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/notify"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,15 +34,15 @@ func TestWelcomePublishesTheWelcomeEmail(t *testing.T) {
 
 	q := &fakePublisher{}
 
-	err := notify.New(q, _loginURL).Welcome(t.Context(), &entity.User{ID: "u-1", Username: "testuser", Email: "test@example.com"})
+	err := notify.New(q, _loginURL).Welcome(t.Context(), &userentity.User{ID: "u-1", Username: "testuser", Email: "test@example.com"})
 	require.NoError(t, err)
 
-	assert.Equal(t, entity.EmailQueue, q.topic)
+	assert.Equal(t, mailentity.EmailQueue, q.topic)
 	assert.Equal(t, "welcome-u-1", q.id)
 
-	email, err := entity.DecodeEmail(q.body)
+	email, err := mailentity.DecodeEmail(q.body)
 	require.NoError(t, err)
-	assert.Equal(t, entity.WelcomeEmail{
+	assert.Equal(t, mailentity.WelcomeEmail{
 		To:       "test@example.com",
 		Username: "testuser",
 		LoginURL: _loginURL,
@@ -53,7 +54,7 @@ func TestWelcomeReturnsThePublishError(t *testing.T) {
 
 	q := &fakePublisher{err: errQueueDown}
 
-	err := notify.New(q, _loginURL).Welcome(t.Context(), &entity.User{Username: "testuser", Email: "test@example.com"})
+	err := notify.New(q, _loginURL).Welcome(t.Context(), &userentity.User{Username: "testuser", Email: "test@example.com"})
 
 	require.ErrorIs(t, err, errQueueDown)
 }

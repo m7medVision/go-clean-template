@@ -36,7 +36,7 @@ each. For the reasoning behind the split, see [testing](/go-clean-template/conce
 <TabItem label="Aggregate">
 An aggregate's behavior method checks its rule and records an event. Test it directly.
 
-<RepoCode path="internal/entity/task_aggregate_test.go" symbol="TestTaskAggregateRefusesAnotherUser" />
+<RepoCode path="internal/entity/task/task_aggregate_test.go" symbol="TestTaskAggregateRefusesAnotherUser" />
 </TabItem>
 <TabItem label="Command">
 A command handler runs against `memstore`. Assert on the events it stored, not on a read model.

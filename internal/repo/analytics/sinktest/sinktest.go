@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +27,7 @@ type Vendor interface {
 }
 
 // New returns a sink sending to a fresh fake of its vendor.
-type New func(t *testing.T) (repo.AnalyticsSink, Vendor)
+type New func(t *testing.T) (analyticsport.AnalyticsSink, Vendor)
 
 func Run(t *testing.T, newSink New) {
 	t.Helper()

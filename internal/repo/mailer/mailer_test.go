@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	mailrepo "github.com/m7medvision/go-clean-template/internal/repo/mail"
 	"github.com/m7medvision/go-clean-template/internal/repo/mailer"
 	"github.com/m7medvision/go-clean-template/pkg/smtp"
 	"github.com/stretchr/testify/assert"
@@ -29,7 +29,7 @@ func TestSendHandsTheRenderedEmailToTheClient(t *testing.T) {
 	t.Parallel()
 
 	client := &fakeClient{}
-	email := repo.RenderedEmail{To: "john@example.com", Subject: "Welcome", HTML: "<p>Hi</p>", Text: "Hi"}
+	email := mailrepo.RenderedEmail{To: "john@example.com", Subject: "Welcome", HTML: "<p>Hi</p>", Text: "Hi"}
 
 	require.NoError(t, mailer.New(client).Send(context.Background(), email))
 
@@ -39,7 +39,7 @@ func TestSendHandsTheRenderedEmailToTheClient(t *testing.T) {
 func TestSendReturnsTheClientsError(t *testing.T) {
 	t.Parallel()
 
-	err := mailer.New(&fakeClient{err: errRelay}).Send(context.Background(), repo.RenderedEmail{To: "john@example.com"})
+	err := mailer.New(&fakeClient{err: errRelay}).Send(context.Background(), mailrepo.RenderedEmail{To: "john@example.com"})
 
 	require.ErrorIs(t, err, errRelay)
 }

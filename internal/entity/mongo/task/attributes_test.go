@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,13 +28,13 @@ func TestAttributesPatchValidate(t *testing.T) {
 			Estimate: mongotask.SetTo(0.5),
 			Labels:   mongotask.SetTo([]string{"a", strings.Repeat("b", mongotask.MaxLabelLength)}),
 		}, nil},
-		{"an unknown priority", mongotask.AttributesPatch{Priority: mongotask.SetTo(mongotask.Priority("urgent"))}, entity.ErrInvalidTaskPriority},
-		{"an estimate under the minimum", mongotask.AttributesPatch{Estimate: mongotask.SetTo(0.4)}, entity.ErrInvalidTaskEstimate},
-		{"an estimate over the maximum", mongotask.AttributesPatch{Estimate: mongotask.SetTo(200.5)}, entity.ErrInvalidTaskEstimate},
-		{"too many labels", mongotask.AttributesPatch{Labels: mongotask.SetTo(make11())}, entity.ErrInvalidTaskLabels},
-		{"an empty label", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{""})}, entity.ErrInvalidTaskLabels},
-		{"a label too long", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{strings.Repeat("x", mongotask.MaxLabelLength+1)})}, entity.ErrInvalidTaskLabels},
-		{"a duplicate label", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{"a", "a"})}, entity.ErrInvalidTaskLabels},
+		{"an unknown priority", mongotask.AttributesPatch{Priority: mongotask.SetTo(mongotask.Priority("urgent"))}, taskentity.ErrInvalidTaskPriority},
+		{"an estimate under the minimum", mongotask.AttributesPatch{Estimate: mongotask.SetTo(0.4)}, taskentity.ErrInvalidTaskEstimate},
+		{"an estimate over the maximum", mongotask.AttributesPatch{Estimate: mongotask.SetTo(200.5)}, taskentity.ErrInvalidTaskEstimate},
+		{"too many labels", mongotask.AttributesPatch{Labels: mongotask.SetTo(make11())}, taskentity.ErrInvalidTaskLabels},
+		{"an empty label", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{""})}, taskentity.ErrInvalidTaskLabels},
+		{"a label too long", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{strings.Repeat("x", mongotask.MaxLabelLength+1)})}, taskentity.ErrInvalidTaskLabels},
+		{"a duplicate label", mongotask.AttributesPatch{Labels: mongotask.SetTo([]string{"a", "a"})}, taskentity.ErrInvalidTaskLabels},
 	}
 
 	for _, tt := range tests {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/event"
 	"github.com/stretchr/testify/assert"
@@ -28,13 +29,13 @@ func TestCaptureTaskMapsEachEvent(t *testing.T) {
 	}{
 		{
 			name:  "created",
-			event: entity.TaskCreated{TaskID: "t1", UserID: "u1", Title: "secret"},
+			event: taskentity.TaskCreated{TaskID: "t1", UserID: "u1", Title: "secret"},
 			want:  analytics.TaskCreated{},
 		},
 		{
 			name:  "transitioned",
-			event: entity.TaskTransitioned{TaskID: "t1", From: entity.TaskStatusTodo, To: entity.TaskStatusDone},
-			want:  analytics.TaskStatusChanged{From: entity.TaskStatusTodo, To: entity.TaskStatusDone},
+			event: taskentity.TaskTransitioned{TaskID: "t1", From: taskentity.TaskStatusTodo, To: taskentity.TaskStatusDone},
+			want:  analytics.TaskStatusChanged{From: taskentity.TaskStatusTodo, To: taskentity.TaskStatusDone},
 		},
 	}
 
@@ -60,7 +61,7 @@ func TestCaptureTaskStartsAtHeadAndSkipsImports(t *testing.T) {
 
 	h := event.CaptureTask{}
 	assert.True(t, h.StartsAtHead())
-	assert.NotContains(t, h.Handles(), entity.Event(entity.TaskImported{}))
+	assert.NotContains(t, h.Handles(), entity.Event(taskentity.TaskImported{}))
 }
 
 func TestCaptureTaskReturnsAFailureForTheRunnerToRetry(t *testing.T) {
@@ -70,5 +71,5 @@ func TestCaptureTaskReturnsAFailureForTheRunnerToRetry(t *testing.T) {
 	a.EXPECT().Capture(gomock.Any(), gomock.Any()).Return(errQueue)
 
 	require.ErrorIs(t, event.CaptureTask{Analytics: a}.Handle(t.Context(),
-		&entity.RecordedEvent{StreamID: "task-t1", Event: entity.TaskCreated{}}), errQueue)
+		&entity.RecordedEvent{StreamID: "task-t1", Event: taskentity.TaskCreated{}}), errQueue)
 }

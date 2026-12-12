@@ -43,7 +43,7 @@ type Codec struct {
 	upcasters map[upcastKey]entity.Upcast
 }
 
-// New returns a codec for events (one zero value per type, as entity.EventTypes lists them) and the
+// New returns a codec for events (one zero value per type, as catalog.EventTypes lists them) and the
 // upcasts between their stored versions.
 func New(events []entity.Event, upcasts ...entity.Upcast) *Codec {
 	c := &Codec{

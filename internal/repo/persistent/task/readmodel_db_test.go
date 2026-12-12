@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -35,7 +36,7 @@ func readModel(t *testing.T) (context.Context, *antdb.DB, uuid.UUID) {
 	return ctx, db, uuid.New()
 }
 
-func store(t *testing.T, db *antdb.DB, userID uuid.UUID, status entity.TaskStatus, at time.Time) entity.Task {
+func store(t *testing.T, db *antdb.DB, userID uuid.UUID, status taskentity.TaskStatus, at time.Time) taskentity.Task {
 	t.Helper()
 
 	ctx := t.Context()
@@ -54,7 +55,7 @@ func store(t *testing.T, db *antdb.DB, userID uuid.UUID, status entity.TaskStatu
 
 	require.NoError(t, db.Context(ctx).Tasks.Insert(ctx, &row))
 
-	return entity.Task{
+	return taskentity.Task{
 		ID:          row.ID.String(),
 		UserID:      userID.String(),
 		Title:       row.Title,
@@ -69,7 +70,7 @@ func TestGetReadsTheTask(t *testing.T) {
 	t.Parallel()
 
 	ctx, db, userID := readModel(t)
-	want := store(t, db, userID, entity.TaskStatusTodo, time.Now().UTC())
+	want := store(t, db, userID, taskentity.TaskStatusTodo, time.Now().UTC())
 
 	got, err := task.NewReadModel(db).Get(ctx, want.ID)
 
@@ -84,7 +85,7 @@ func TestGetOfATaskThatIsNotThereIsNotFound(t *testing.T) {
 
 	_, err := task.NewReadModel(db).Get(ctx, uuid.NewString())
 
-	require.ErrorIs(t, err, entity.ErrTaskNotFound)
+	require.ErrorIs(t, err, taskentity.ErrTaskNotFound)
 }
 
 func TestListReadsTheUsersTasksNewestFirst(t *testing.T) {
@@ -94,15 +95,15 @@ func TestListReadsTheUsersTasksNewestFirst(t *testing.T) {
 	other := uuid.New()
 	at := time.Now().UTC()
 
-	older := store(t, db, userID, entity.TaskStatusTodo, at.Add(-time.Hour))
-	newer := store(t, db, userID, entity.TaskStatusDone, at)
-	store(t, db, other, entity.TaskStatusTodo, at)
+	older := store(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Hour))
+	newer := store(t, db, userID, taskentity.TaskStatusDone, at)
+	store(t, db, other, taskentity.TaskStatusTodo, at)
 
 	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{})
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, got.Total)
-	assert.Equal(t, []entity.Task{newer, older}, got.Items)
+	assert.Equal(t, []taskentity.Task{newer, older}, got.Items)
 }
 
 func TestListReadsOnlyTheTasksOfTheStatus(t *testing.T) {
@@ -111,16 +112,16 @@ func TestListReadsOnlyTheTasksOfTheStatus(t *testing.T) {
 	ctx, db, userID := readModel(t)
 	at := time.Now().UTC()
 
-	store(t, db, userID, entity.TaskStatusTodo, at)
-	done := store(t, db, userID, entity.TaskStatusDone, at)
+	store(t, db, userID, taskentity.TaskStatusTodo, at)
+	done := store(t, db, userID, taskentity.TaskStatusDone, at)
 
-	status := entity.TaskStatusDone
+	status := taskentity.TaskStatusDone
 
 	got, err := task.NewReadModel(db).List(ctx, userID.String(), &status, entity.Page{})
 
 	require.NoError(t, err)
 	assert.Equal(t, 1, got.Total)
-	assert.Equal(t, []entity.Task{done}, got.Items)
+	assert.Equal(t, []taskentity.Task{done}, got.Items)
 }
 
 func TestListReadsOnePage(t *testing.T) {
@@ -129,15 +130,15 @@ func TestListReadsOnePage(t *testing.T) {
 	ctx, db, userID := readModel(t)
 	at := time.Now().UTC()
 
-	store(t, db, userID, entity.TaskStatusTodo, at.Add(-2*time.Hour))
-	middle := store(t, db, userID, entity.TaskStatusTodo, at.Add(-time.Hour))
-	store(t, db, userID, entity.TaskStatusTodo, at)
+	store(t, db, userID, taskentity.TaskStatusTodo, at.Add(-2*time.Hour))
+	middle := store(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Hour))
+	store(t, db, userID, taskentity.TaskStatusTodo, at)
 
 	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{Limit: 1, Offset: 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, got.Total)
-	assert.Equal(t, []entity.Task{middle}, got.Items)
+	assert.Equal(t, []taskentity.Task{middle}, got.Items)
 }
 
 func TestListAllReadsEveryUsersTasks(t *testing.T) {
@@ -146,8 +147,8 @@ func TestListAllReadsEveryUsersTasks(t *testing.T) {
 	ctx, db, userID := readModel(t)
 	at := time.Now().UTC()
 
-	store(t, db, userID, entity.TaskStatusTodo, at)
-	store(t, db, uuid.New(), entity.TaskStatusTodo, at)
+	store(t, db, userID, taskentity.TaskStatusTodo, at)
+	store(t, db, uuid.New(), taskentity.TaskStatusTodo, at)
 
 	got, err := task.NewReadModel(db).ListAll(ctx, nil, entity.Page{})
 

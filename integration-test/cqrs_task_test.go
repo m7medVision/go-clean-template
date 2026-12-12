@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
@@ -109,8 +109,8 @@ func TestConcurrentTaskUpdatesLoseNoWrite(t *testing.T) {
 
 	db := newAnt(t)
 	updates, err := db.Context(t.Context()).Events.Where(
-		ant.Eq(&models.Events.StreamID, entity.TaskStreamID(created.ID)),
-		ant.Eq(&models.Events.Type, entity.TaskUpdated{}.EventType()),
+		ant.Eq(&models.Events.StreamID, taskentity.TaskStreamID(created.ID)),
+		ant.Eq(&models.Events.Type, taskentity.TaskUpdated{}.EventType()),
 	).Count(t.Context())
 	require.NoError(t, err)
 

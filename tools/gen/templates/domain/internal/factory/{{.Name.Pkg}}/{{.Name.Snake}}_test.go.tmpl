@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/entity/catalog"
 	"{{.Module}}/internal/factory/{{.Name.Pkg}}"
 	"{{.Module}}/internal/repo/memstore"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
@@ -30,7 +31,7 @@ func Test{{.Name.Go}}SendsItsCommandOnTheBus(t *testing.T) {
 	t.Parallel()
 
 	cmds := cqrs.NewCommands()
-	cqrs.HandleCommand(cmds, command.Create{{.Name.Go}}Handler{Store: memstore.New(entity.EventTypes())})
+	cqrs.HandleCommand(cmds, command.Create{{.Name.Go}}Handler{Store: memstore.New(catalog.EventTypes())})
 
 	written, err := {{.Name.Pkg}}.{{.Name.Go}}(factory.NewFaker(1)).Create(t.Context(), cmds, {{.Name.Pkg}}.OwnedBy(_owner))
 

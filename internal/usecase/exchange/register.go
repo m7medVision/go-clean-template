@@ -2,6 +2,7 @@ package exchange
 
 import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	exchangerepo "github.com/m7medvision/go-clean-template/internal/repo/exchange"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -9,8 +10,8 @@ import (
 
 type Deps struct {
 	Store     repo.EventStore
-	Rates     repo.ExchangeWebAPI
-	Exchanges repo.ExchangeReadModel
+	Rates     exchangerepo.ExchangeWebAPI
+	Exchanges exchangerepo.ExchangeReadModel
 }
 
 func Register(cmds *cqrs.Commands, qs *cqrs.Queries, d Deps) {

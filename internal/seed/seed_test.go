@@ -8,7 +8,10 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/seed"
@@ -46,13 +49,13 @@ func newFixture(t *testing.T, steps ...cqrs.Step) *fixture {
 	t.Helper()
 
 	f := &fixture{
-		users: &userFinder{byEmail: map[string]entity.User{}},
-		tasks: &taskFinder{byID: map[string]entity.Task{}},
+		users: &userFinder{byEmail: map[string]userentity.User{}},
+		tasks: &taskFinder{byID: map[string]taskentity.Task{}},
 		attrs: &attributes{byTask: map[string]mongotask.Attributes{}},
 	}
 
 	ctrl := gomock.NewController(t)
-	store := memstore.New(entity.EventTypes())
+	store := memstore.New(catalog.EventTypes())
 	flags := flagstest.New(t, nil)
 
 	tasks := repomock.NewMockTaskReadModel(ctrl)
@@ -94,11 +97,11 @@ func (f *fixture) record(ctx context.Context, msg cqrs.Message, next cqrs.Next) 
 
 	switch cmd := msg.Body.(type) {
 	case usercommand.RegisterUser:
-		f.users.add(&entity.User{ID: written.ID, Username: cmd.Username, Email: cmd.Email})
+		f.users.add(&userentity.User{ID: written.ID, Username: cmd.Username, Email: cmd.Email})
 	case taskcommand.CreateTask:
-		f.tasks.add(&entity.Task{
+		f.tasks.add(&taskentity.Task{
 			ID: written.ID, UserID: cmd.UserID, Title: cmd.Title, Description: cmd.Description,
-			Status: entity.TaskStatusTodo,
+			Status: taskentity.TaskStatusTodo,
 		})
 	case taskcommand.TransitionTask:
 		f.tasks.move(cmd.TaskID, cmd.Status)
@@ -114,22 +117,22 @@ func (f *fixture) record(ctx context.Context, msg cqrs.Message, next cqrs.Next) 
 // userFinder answers ByEmail from the users the bus created, as the user projector does.
 type userFinder struct {
 	mu      sync.Mutex
-	byEmail map[string]entity.User
+	byEmail map[string]userentity.User
 }
 
-func (u *userFinder) ByEmail(_ context.Context, email string) (entity.User, error) {
+func (u *userFinder) ByEmail(_ context.Context, email string) (userentity.User, error) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 
 	user, ok := u.byEmail[email]
 	if !ok {
-		return entity.User{}, entity.ErrUserNotFound
+		return userentity.User{}, userentity.ErrUserNotFound
 	}
 
 	return user, nil
 }
 
-func (u *userFinder) add(user *entity.User) {
+func (u *userFinder) add(user *userentity.User) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 
@@ -146,26 +149,26 @@ func (u *userFinder) count() int {
 // taskFinder answers the task read model from the tasks the bus created and moved.
 type taskFinder struct {
 	mu   sync.Mutex
-	byID map[string]entity.Task
+	byID map[string]taskentity.Task
 }
 
-func (t *taskFinder) get(_ context.Context, taskID string) (entity.Task, error) {
+func (t *taskFinder) get(_ context.Context, taskID string) (taskentity.Task, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	task, ok := t.byID[taskID]
 	if !ok {
-		return entity.Task{}, entity.ErrTaskNotFound
+		return taskentity.Task{}, taskentity.ErrTaskNotFound
 	}
 
 	return task, nil
 }
 
-func (t *taskFinder) list(_ context.Context, userID string, status *entity.TaskStatus, _ entity.Page) (entity.List[entity.Task], error) {
+func (t *taskFinder) list(_ context.Context, userID string, status *taskentity.TaskStatus, _ entity.Page) (entity.List[taskentity.Task], error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	var items []entity.Task
+	var items []taskentity.Task
 
 	for id := range t.byID {
 		if task := t.byID[id]; task.UserID == userID && (status == nil || task.Status == *status) {
@@ -173,17 +176,17 @@ func (t *taskFinder) list(_ context.Context, userID string, status *entity.TaskS
 		}
 	}
 
-	return entity.List[entity.Task]{Items: items, Total: len(items)}, nil
+	return entity.List[taskentity.Task]{Items: items, Total: len(items)}, nil
 }
 
-func (t *taskFinder) add(task *entity.Task) {
+func (t *taskFinder) add(task *taskentity.Task) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	t.byID[task.ID] = *task
 }
 
-func (t *taskFinder) move(taskID string, status entity.TaskStatus) {
+func (t *taskFinder) move(taskID string, status taskentity.TaskStatus) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -192,11 +195,11 @@ func (t *taskFinder) move(taskID string, status entity.TaskStatus) {
 	t.byID[taskID] = task
 }
 
-func (t *taskFinder) all() []entity.Task {
+func (t *taskFinder) all() []taskentity.Task {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	all := make([]entity.Task, 0, len(t.byID))
+	all := make([]taskentity.Task, 0, len(t.byID))
 	for id := range t.byID {
 		all = append(all, t.byID[id])
 	}
@@ -204,10 +207,10 @@ func (t *taskFinder) all() []entity.Task {
 	return all
 }
 
-func (t *taskFinder) of(userID string) []entity.Task {
+func (t *taskFinder) of(userID string) []taskentity.Task {
 	all := t.all()
 
-	var own []entity.Task
+	var own []taskentity.Task
 
 	for i := range all {
 		if all[i].UserID == userID {

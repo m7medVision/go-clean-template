@@ -7,6 +7,7 @@ import (
 	grpcexchange "github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/exchange"
 	restexchange "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	persistExchangeRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/webapi"
@@ -36,7 +37,7 @@ func exchangeModule() module {
 		},
 		projector: persistExchangeRepo.NewProjector,
 		eventHandlers: func(d *deps) []repo.Subscriber {
-			return capture(d, func(a repo.Analytics) repo.Subscriber { return exchangeevent.CaptureExchange{Analytics: a} })
+			return capture(d, func(a analyticsport.Analytics) repo.Subscriber { return exchangeevent.CaptureExchange{Analytics: a} })
 		},
 	}
 }

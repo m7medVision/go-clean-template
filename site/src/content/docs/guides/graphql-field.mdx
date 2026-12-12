@@ -33,11 +33,14 @@ but never writes or rewrites a resolver. The worked example is the `transitionTa
    the generated `MutationResolver` (or `QueryResolver`) interface has a method nobody
    implements. Copy its signature from `internal/controller/graphql/generated/`.
 
-4. **Write the resolver** in a new file `internal/controller/graphql/<domain>/<field>.go`, as a
-   method on the domain's `Mutation` or `Query`. It gets the caller, sends the message and maps
+4. **Write the resolver** in `internal/controller/graphql/<domain>/command/<field>.go` (or `query/`),
+   as a method on that package's `Mutation` or `Query`. It gets the caller, sends the message and maps
    the error with `gqlerr.Map`:
 
-   <RepoCode path="internal/controller/graphql/task/transition_task.go" symbol="TransitionTask" />
+   <RepoCode
+     path="internal/controller/graphql/task/command/transition_task.go"
+     symbol="TransitionTask"
+   />
 
    GraphQL lets every request through, so a resolver that needs a user calls
    `middleware.Caller(ctx)`, which answers `UNAUTHENTICATED`. It checks no input of its own: the

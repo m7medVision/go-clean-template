@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
 	"github.com/stretchr/testify/require"
 )
@@ -20,5 +21,5 @@ func TestTheExchangeProjectorHasACaseForEveryEventItHandles(t *testing.T) {
 		require.NotErrorIs(t, exchange.ApplyExchange(e), entity.ErrUnhandledEvent, e.EventType())
 	}
 
-	require.ErrorIs(t, exchange.ApplyExchange(entity.TaskDeleted{}), entity.ErrUnhandledEvent)
+	require.ErrorIs(t, exchange.ApplyExchange(taskentity.TaskDeleted{}), entity.ErrUnhandledEvent)
 }

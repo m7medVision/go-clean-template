@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
@@ -35,7 +35,7 @@ type Sink struct {
 	client  *http.Client
 }
 
-var _ repo.AnalyticsSink = (*Sink)(nil)
+var _ analyticsport.AnalyticsSink = (*Sink)(nil)
 
 func New(apiKey, host string) *Sink {
 	return &Sink{

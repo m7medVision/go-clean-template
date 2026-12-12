@@ -7,25 +7,26 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+	widgetport "github.com/m7medvision/go-clean-template/internal/repo/widget"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
-// GetWidget reads UserID's widget: entity.ErrWidgetNotFound when there is none,
-// entity.ErrWidgetForbidden when it is another user's.
+// GetWidget reads UserID's widget: widgetentity.ErrWidgetNotFound when there is none,
+// widgetentity.ErrWidgetForbidden when it is another user's.
 type GetWidget struct {
-	cqrs.Query[entity.Widget]
+	cqrs.Query[widgetentity.Widget]
 
 	UserID   string
 	WidgetID string
 }
 
 type GetWidgetHandler struct {
-	Widgets repo.WidgetReadModel
+	Widgets widgetport.WidgetReadModel
 }
 
 // Handle is a stub: write it to read the widget with h.Widgets.Get, then ask its
 // ReadableBy(q.UserID).
-func (GetWidgetHandler) Handle(_ context.Context, _ GetWidget) (entity.Widget, error) {
-	return entity.Widget{}, fmt.Errorf("GetWidget: %w", entity.ErrNotImplemented)
+func (GetWidgetHandler) Handle(_ context.Context, _ GetWidget) (widgetentity.Widget, error) {
+	return widgetentity.Widget{}, fmt.Errorf("GetWidget: %w", entity.ErrNotImplemented)
 }

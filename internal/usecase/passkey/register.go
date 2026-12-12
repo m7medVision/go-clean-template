@@ -2,17 +2,19 @@ package passkey
 
 import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	passkeyrepo "github.com/m7medvision/go-clean-template/internal/repo/passkey"
+	userrepo "github.com/m7medvision/go-clean-template/internal/repo/user"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 type Deps struct {
-	Ceremony repo.PasskeyCeremony
+	Ceremony passkeyrepo.PasskeyCeremony
 	Store    repo.EventStore
-	Users    repo.UserReadModel
-	Passkeys repo.PasskeyReadModel
-	Guard    repo.ChallengeGuard
+	Users    userrepo.UserReadModel
+	Passkeys passkeyrepo.PasskeyReadModel
+	Guard    passkeyrepo.ChallengeGuard
 	Sessions repo.SessionIssuer
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/task"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -22,7 +23,7 @@ type fakeTask struct {
 	gotPatch  mongotask.AttributesPatch
 	listed    []mongotask.TaskWithAttributes
 	gotCaller entity.Principal
-	gotStatus *entity.TaskStatus
+	gotStatus *taskentity.TaskStatus
 	gotLimit  int
 	gotOffset int
 }

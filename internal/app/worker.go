@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
@@ -77,7 +77,7 @@ func RunWorker(ctx context.Context, cfg *config.Config) error {
 
 func newRunner(d *deps) (*projection.Runner, *projection.DBStore, []string, error) {
 	ps, handlers := projectors(d.db), eventHandlers(d)
-	if err := projection.Check(ps, handlers, entity.EventTypes()); err != nil {
+	if err := projection.Check(ps, handlers, catalog.EventTypes()); err != nil {
 		return nil, nil, nil, err
 	}
 

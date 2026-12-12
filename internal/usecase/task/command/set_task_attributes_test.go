@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/pkg/flags/flagstest"
@@ -21,14 +23,14 @@ func TestSetTaskAttributes(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		task    entity.Task
+		task    taskentity.Task
 		getErr  error
 		patches bool
 		want    error
 	}{
-		{"written", entity.Task{ID: taskID, UserID: owner}, nil, true, nil},
-		{"not found", entity.Task{}, entity.ErrTaskNotFound, false, entity.ErrTaskNotFound},
-		{"another user's task", entity.Task{ID: taskID, UserID: "someone-else"}, nil, false, entity.ErrTaskForbidden},
+		{"written", taskentity.Task{ID: taskID, UserID: owner}, nil, true, nil},
+		{"not found", taskentity.Task{}, taskentity.ErrTaskNotFound, false, taskentity.ErrTaskNotFound},
+		{"another user's task", taskentity.Task{ID: taskID, UserID: "someone-else"}, nil, false, taskentity.ErrTaskForbidden},
 	}
 
 	for _, tt := range tests {
@@ -66,7 +68,7 @@ func TestSetTaskAttributesIsNotFoundWhileTheFlagIsOff(t *testing.T) {
 	h := command.SetTaskAttributesHandler{
 		Tasks:      repomock.NewMockTaskReadModel(ctrl),
 		Attributes: repomock.NewMockTaskAttributesStore(ctrl),
-		Flags:      flagstest.New(t, map[string]bool{entity.FlagTaskAttributes().Key: false}),
+		Flags:      flagstest.New(t, map[string]bool{flagentity.FlagTaskAttributes().Key: false}),
 	}
 
 	_, err := h.Handle(context.Background(), command.SetTaskAttributes{UserID: owner, TaskID: taskID})
@@ -79,5 +81,5 @@ func TestSetTaskAttributesValidatesThePatch(t *testing.T) {
 	t.Parallel()
 
 	cmd := command.SetTaskAttributes{Patch: mongotask.AttributesPatch{Estimate: mongotask.SetTo(0.1)}}
-	assert.ErrorIs(t, cmd.Validate(), entity.ErrInvalidTaskEstimate)
+	assert.ErrorIs(t, cmd.Validate(), taskentity.ErrInvalidTaskEstimate)
 }

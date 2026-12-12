@@ -8,8 +8,11 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
+	oidcrepo "github.com/m7medvision/go-clean-template/internal/repo/oidc"
 	"github.com/m7medvision/go-clean-template/internal/repo/session"
 	"github.com/m7medvision/go-clean-template/internal/usecase/oidc/command"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
@@ -28,7 +31,7 @@ var errClaims = errors.New("claims unreadable")
 
 // fakeSSO is a provider whose sign-in always verifies as identity, or fails with err.
 type fakeSSO struct {
-	identity entity.SSOIdentity
+	identity userentity.SSOIdentity
 	err      error
 }
 
@@ -36,7 +39,7 @@ func (*fakeSSO) Enabled() bool { return true }
 
 func (*fakeSSO) Begin(context.Context) (authURL, token string, err error) { return "", "", nil }
 
-func (f *fakeSSO) Verify(context.Context, string, string, string) (entity.SSOIdentity, error) {
+func (f *fakeSSO) Verify(context.Context, string, string, string) (userentity.SSOIdentity, error) {
 	return f.identity, f.err
 }
 
@@ -46,11 +49,11 @@ type fixture struct {
 	handler command.FinishOIDCLoginHandler
 }
 
-func alice(roles ...entity.Role) entity.SSOIdentity {
-	return entity.SSOIdentity{Issuer: _issuer, Subject: _subject, Email: _email, Username: _username, Roles: roles}
+func alice(roles ...entity.Role) userentity.SSOIdentity {
+	return userentity.SSOIdentity{Issuer: _issuer, Subject: _subject, Email: _email, Username: _username, Roles: roles}
 }
 
-func newFixture(t *testing.T, store repo.EventStore, provider repo.SSOProvider) *fixture {
+func newFixture(t *testing.T, store repo.EventStore, provider oidcrepo.SSOProvider) *fixture {
 	t.Helper()
 
 	mem, _ := store.(*memstore.Store) //nolint:errcheck // nil when the test wraps the store
@@ -69,28 +72,28 @@ func (f *fixture) signIn(t *testing.T) (entity.SignedIn, error) {
 	return f.handler.Handle(t.Context(), command.FinishOIDCLogin{Code: "code", State: "state", Token: "token"})
 }
 
-func identity() string { return entity.OIDCIdentity(_issuer, _subject) }
+func identity() string { return userentity.OIDCIdentity(_issuer, _subject) }
 
 func TestAFirstSignInCreatesTheUser(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t, memstore.New(entity.EventTypes()), &fakeSSO{identity: alice(entity.RoleAdmin)})
+	f := newFixture(t, memstore.New(catalog.EventTypes()), &fakeSSO{identity: alice(entity.RoleAdmin)})
 
 	signedIn, err := f.signIn(t)
 	require.NoError(t, err)
 	assert.Positive(t, signedIn.Position)
 
-	events := f.store.Events(entity.UserStreamID(signedIn.ID))
+	events := f.store.Events(userentity.UserStreamID(signedIn.ID))
 	require.Len(t, events, 1)
 
-	created, ok := events[0].(entity.UserRegisteredViaOIDC)
+	created, ok := events[0].(userentity.UserRegisteredViaOIDC)
 	require.True(t, ok)
 	assert.Equal(t, _username, created.Username)
 	assert.Equal(t, _email, created.Email)
 	assert.Equal(t, _issuer, created.Issuer)
 	assert.Equal(t, _subject, created.Subject)
 
-	owner, err := f.store.ClaimOwner(t.Context(), entity.ClaimOIDCIdentity, identity())
+	owner, err := f.store.ClaimOwner(t.Context(), userentity.ClaimOIDCIdentity, identity())
 	require.NoError(t, err)
 	assert.Equal(t, signedIn.ID, owner)
 
@@ -103,7 +106,7 @@ func TestAFirstSignInCreatesTheUser(t *testing.T) {
 func TestAKnownIdentitySignsInAsItsUser(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t, memstore.New(entity.EventTypes()), &fakeSSO{identity: alice()})
+	f := newFixture(t, memstore.New(catalog.EventTypes()), &fakeSSO{identity: alice()})
 
 	first, err := f.signIn(t)
 	require.NoError(t, err)
@@ -113,7 +116,7 @@ func TestAKnownIdentitySignsInAsItsUser(t *testing.T) {
 
 	assert.Equal(t, first.ID, again.ID)
 	assert.Zero(t, again.Position, "a known identity writes nothing")
-	assert.Len(t, f.store.Events(entity.UserStreamID(first.ID)), 1)
+	assert.Len(t, f.store.Events(userentity.UserStreamID(first.ID)), 1)
 }
 
 // racingStore says once that the identity is unclaimed though another sign-in holds it, as when two
@@ -135,7 +138,7 @@ func (s *racingStore) ClaimOwner(ctx context.Context, scope, value string) (stri
 func TestARacingFirstSignInSignsInAsTheWinner(t *testing.T) {
 	t.Parallel()
 
-	mem := memstore.New(entity.EventTypes())
+	mem := memstore.New(catalog.EventTypes())
 
 	winner, err := newFixture(t, mem, &fakeSSO{identity: alice()}).signIn(t)
 	require.NoError(t, err)
@@ -148,14 +151,14 @@ func TestARacingFirstSignInSignsInAsTheWinner(t *testing.T) {
 func TestAFirstSignInWithATakenEmailIsAnAccountConflict(t *testing.T) {
 	t.Parallel()
 
-	mem := memstore.New(entity.EventTypes())
-	local, claims := entity.NewUserAggregate("local-user", "someone", _email, "hash", time.Now())
+	mem := memstore.New(catalog.EventTypes())
+	local, claims := userentity.NewUserAggregate("local-user", "someone", _email, "hash", time.Now())
 	_, err := mem.Save(context.Background(), local, claims...)
 	require.NoError(t, err)
 
 	_, err = newFixture(t, mem, &fakeSSO{identity: alice()}).signIn(t)
 
-	require.ErrorIs(t, err, entity.ErrAccountConflict)
+	require.ErrorIs(t, err, userentity.ErrAccountConflict)
 }
 
 // failingStore cannot read claims.
@@ -166,7 +169,7 @@ func (failingStore) ClaimOwner(context.Context, string, string) (string, error) 
 func TestAClaimReadFailureIsReturned(t *testing.T) {
 	t.Parallel()
 
-	_, err := newFixture(t, failingStore{memstore.New(entity.EventTypes())}, &fakeSSO{identity: alice()}).signIn(t)
+	_, err := newFixture(t, failingStore{memstore.New(catalog.EventTypes())}, &fakeSSO{identity: alice()}).signIn(t)
 
 	require.ErrorIs(t, err, errClaims)
 }
@@ -174,11 +177,11 @@ func TestAClaimReadFailureIsReturned(t *testing.T) {
 func TestAnInvalidSignInWritesNothing(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t, memstore.New(entity.EventTypes()), &fakeSSO{err: entity.ErrOIDCCeremonyInvalid})
+	f := newFixture(t, memstore.New(catalog.EventTypes()), &fakeSSO{err: userentity.ErrOIDCCeremonyInvalid})
 
 	_, err := f.signIn(t)
-	require.ErrorIs(t, err, entity.ErrOIDCCeremonyInvalid)
+	require.ErrorIs(t, err, userentity.ErrOIDCCeremonyInvalid)
 
-	_, err = f.store.ClaimOwner(t.Context(), entity.ClaimOIDCIdentity, identity())
+	_, err = f.store.ClaimOwner(t.Context(), userentity.ClaimOIDCIdentity, identity())
 	require.ErrorIs(t, err, entity.ErrClaimNotFound)
 }

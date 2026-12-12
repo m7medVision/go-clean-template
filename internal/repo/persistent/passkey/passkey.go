@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	passkeyrepo "github.com/m7medvision/go-clean-template/internal/repo/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/skudra-go/ant"
@@ -22,27 +22,27 @@ type Repo struct {
 	db *antdb.DB
 }
 
-func NewReadModel(db *antdb.DB) repo.PasskeyReadModel {
+func NewReadModel(db *antdb.DB) passkeyrepo.PasskeyReadModel {
 	return &Repo{db: db}
 }
 
-func (r *Repo) Get(ctx context.Context, id entity.PasskeyID) (entity.Passkey, error) {
+func (r *Repo) Get(ctx context.Context, id passkeyentity.PasskeyID) (passkeyentity.Passkey, error) {
 	row, err := r.db.Context(ctx).WebauthnCredentials.
 		Where(ant.Col(&models.WebauthnCredentials.ID).Eq(id)).
 		First(ctx)
 	if err != nil {
 		if errors.Is(err, ant.ErrNotFound) {
-			return entity.Passkey{}, entity.ErrPasskeyNotFound
+			return passkeyentity.Passkey{}, passkeyentity.ErrPasskeyNotFound
 		}
 
-		return entity.Passkey{}, fmt.Errorf("PasskeyReadModel - Get - WebauthnCredentials.First: %w", err)
+		return passkeyentity.Passkey{}, fmt.Errorf("PasskeyReadModel - Get - WebauthnCredentials.First: %w", err)
 	}
 
 	return toEntity(row), nil
 }
 
 // ListByUser returns the user's passkeys, oldest first.
-func (r *Repo) ListByUser(ctx context.Context, userID string) ([]entity.Passkey, error) {
+func (r *Repo) ListByUser(ctx context.Context, userID string) ([]passkeyentity.Passkey, error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, fmt.Errorf("PasskeyReadModel - ListByUser - uuid.Parse: %w", err)
@@ -57,7 +57,7 @@ func (r *Repo) ListByUser(ctx context.Context, userID string) ([]entity.Passkey,
 		return nil, fmt.Errorf("PasskeyReadModel - ListByUser - WebauthnCredentials.All: %w", err)
 	}
 
-	passkeys := make([]entity.Passkey, len(rows))
+	passkeys := make([]passkeyentity.Passkey, len(rows))
 	for i := range rows {
 		passkeys[i] = toEntity(rows[i])
 	}
@@ -65,8 +65,8 @@ func (r *Repo) ListByUser(ctx context.Context, userID string) ([]entity.Passkey,
 	return passkeys, nil
 }
 
-func toEntity(p *models.WebauthnCredential) entity.Passkey {
-	return entity.Passkey{
+func toEntity(p *models.WebauthnCredential) passkeyentity.Passkey {
+	return passkeyentity.Passkey{
 		ID:         p.ID,
 		UserID:     p.UserID.String(),
 		Name:       p.Name,
@@ -81,7 +81,7 @@ type Guard struct {
 	db *antdb.DB
 }
 
-func NewGuard(db *antdb.DB) repo.ChallengeGuard {
+func NewGuard(db *antdb.DB) passkeyrepo.ChallengeGuard {
 	return &Guard{db: db}
 }
 
@@ -108,7 +108,7 @@ func (g *Guard) Burn(ctx context.Context, hash []byte, expiresAt time.Time, then
 		}
 
 		if !wrote {
-			return entity.ErrPasskeyChallengeUsed
+			return passkeyentity.ErrPasskeyChallengeUsed
 		}
 
 		return then(ctx)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	"github.com/stretchr/testify/require"
 )
@@ -18,5 +19,5 @@ func TestTheTaskProjectorHasACaseForEveryEventItHandles(t *testing.T) {
 		require.NotErrorIs(t, task.ApplyTask(e), entity.ErrUnhandledEvent, e.EventType())
 	}
 
-	require.ErrorIs(t, task.ApplyTask(entity.UserRegistered{}), entity.ErrUnhandledEvent)
+	require.ErrorIs(t, task.ApplyTask(userentity.UserRegistered{}), entity.ErrUnhandledEvent)
 }

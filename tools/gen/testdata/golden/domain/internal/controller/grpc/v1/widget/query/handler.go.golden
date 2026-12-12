@@ -1,0 +1,8 @@
+package query
+
+import "github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/widget/api"
+
+// Handler serves the widget querys. The server keeps it under a name.
+type Handler struct {
+	*api.Handler
+}

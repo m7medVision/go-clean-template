@@ -1,12 +1,12 @@
-new-usecase widget count-widgets (dry run): 9 files to create, 3 to edit
+new-usecase widget count-widgets (dry run): 9 files to create, 4 to edit
 
 create internal/controller/graphql/schema/count_widgets.graphqls
-create internal/controller/graphql/widget/count_widgets.go
 create internal/controller/graphql/widget/count_widgets_test.go
-create internal/controller/grpc/v1/widget/count_widgets.go
+create internal/controller/graphql/widget/query/count_widgets.go
 create internal/controller/grpc/v1/widget/count_widgets_test.go
-create internal/controller/restapi/v1/widget/count_widgets.go
+create internal/controller/grpc/v1/widget/query/count_widgets.go
 create internal/controller/restapi/v1/widget/count_widgets_test.go
+create internal/controller/restapi/v1/widget/query/count_widgets.go
 create internal/usecase/widget/query/count_widgets.go
 create internal/usecase/widget/query/count_widgets_test.go
 
@@ -30,18 +30,26 @@ edit   docs/proto/v1/widget.proto
   + // The fields of query.CountWidgetsResult go here, and into the response CountWidgets answers.
   + message CountWidgetsResponse {}
 
-edit   internal/controller/restapi/v1/widget/controller.go
-  @@ line 32
-    	r.getWidget(api)
-    	r.updateWidget(api)
-    	r.deleteWidget(api)
-  + 	r.countWidgets(api)
+edit   internal/controller/grpc/v1/widget/server.go
+  @@ line 53
+    func (s *Server) ListWidgets(ctx context.Context, req *v1.ListWidgetsRequest) (*v1.ListWidgetsResponse, error) {
+    	return s.queries.ListWidgets(ctx, req)
     }
-    
-    func (r *controller) readBack(ctx context.Context, userID, widgetID string) (entity.Widget, error) {
+  + 
+  + func (s *Server) CountWidgets(ctx context.Context, req *v1.CountWidgetsRequest) (*v1.CountWidgetsResponse, error) {
+  + 	return s.queries.CountWidgets(ctx, req)
+  + }
+
+edit   internal/controller/restapi/v1/widget/routes.go
+  @@ line 24
+    	command.DeleteWidget(h, api)
+    	query.ListWidgets(h, api)
+    	query.GetWidget(h, api)
+  + 	query.CountWidgets(h, api)
+    }
 
 edit   internal/usecase/widget/register.go
-  @@ line 22
+  @@ line 23
     
     	cqrs.HandleQuery(qs, query.GetWidgetHandler{Widgets: d.Widgets})
     	cqrs.HandleQuery(qs, query.ListWidgetsHandler{Widgets: d.Widgets})

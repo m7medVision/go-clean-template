@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/dbtest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
@@ -42,7 +42,7 @@ func openDB(t *testing.T) *antdb.DB {
 }
 
 func newStore(db *antdb.DB) *projection.DBStore {
-	return projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(entity.EventTypes())))
+	return projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(catalog.EventTypes())))
 }
 
 func TestACheckpointAdvancesOnlyFromThePositionItWasReadAt(t *testing.T) { //nolint:paralleltest // one database

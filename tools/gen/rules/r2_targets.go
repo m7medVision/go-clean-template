@@ -54,7 +54,7 @@ func UsecaseTransports(r Repo, domain *names.Name, kind string) ([]string, error
 		return have, nil
 	}
 
-	resolves, err := declaresIn(r, ControllerDir("graphql", domain.Pkg), resolverRoot(kind))
+	resolves, err := declaresIn(r, path.Join(ControllerDir("graphql", domain.Pkg), kind), resolverRoot(kind))
 	if err != nil || resolves {
 		return have, err
 	}
@@ -109,11 +109,16 @@ func conventions(r Repo, domain *names.Name, kind string, transports []string) e
 	needs := [][2]string{{dir, dep}}
 
 	if slices.Contains(transports, "rest") {
-		needs = append(needs, [2]string{ControllerDir("rest", domain.Pkg), "_tag"})
+		needs = append(needs, [2]string{path.Join(ControllerDir("rest", domain.Pkg), "api"), "Tag"})
 	}
 
 	if slices.Contains(transports, "graphql") {
-		needs = append(needs, [2]string{ControllerDir("graphql", domain.Pkg), resolverRoot(kind)})
+		sub := "query"
+		if kind == "command" {
+			sub = "command"
+		}
+
+		needs = append(needs, [2]string{path.Join(ControllerDir("graphql", domain.Pkg), sub), resolverRoot(kind)})
 	}
 
 	for _, need := range needs {

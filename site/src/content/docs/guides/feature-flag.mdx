@@ -33,12 +33,12 @@ and labels columns.
 
 <Steps>
 
-1. **Declare the flag** in `internal/entity/flag.go`: a function returning its `Flag` (key and
+1. **Declare the flag** in `internal/entity/flag/flag.go`: a function returning its `Flag` (key and
    default), listed in `Flags()`, and a field in `FlagValues`. Say in its comment who owns it and
    when it goes.
 
-   <RepoCode path="internal/entity/flag.go" symbol="FlagTaskAttributes" />
-   <RepoCode path="internal/entity/flag.go" symbol="FlagValues" />
+   <RepoCode path="internal/entity/flag/flag.go" symbol="FlagTaskAttributes" />
+   <RepoCode path="internal/entity/flag/flag.go" symbol="FlagValues" />
 
 2. **Add it to `config/flags.yaml`**, in GO Feature Flag's format (`variations` and a
    `defaultRule`), so development can flip it.

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -16,7 +16,7 @@ import (
 )
 
 // The read model is exercised against a real database; the test skips itself without PG_URL.
-func readModel(t *testing.T) (context.Context, *antdb.DB, entity.User) {
+func readModel(t *testing.T) (context.Context, *antdb.DB, userentity.User) {
 	t.Helper()
 
 	url := os.Getenv("PG_URL")
@@ -44,7 +44,7 @@ func readModel(t *testing.T) (context.Context, *antdb.DB, entity.User) {
 
 	require.NoError(t, db.Context(ctx).Users.Insert(ctx, &stored))
 
-	return ctx, db, entity.User{
+	return ctx, db, userentity.User{
 		ID:           stored.ID.String(),
 		Username:     stored.Username,
 		Email:        stored.Email,
@@ -72,7 +72,7 @@ func TestByIDOfAUserThatIsNotThereIsNotFound(t *testing.T) {
 
 	_, err := user.NewReadModel(db).ByID(ctx, uuid.NewString())
 
-	require.ErrorIs(t, err, entity.ErrUserNotFound)
+	require.ErrorIs(t, err, userentity.ErrUserNotFound)
 }
 
 func TestByEmailReadsTheUser(t *testing.T) {
@@ -93,5 +93,5 @@ func TestByEmailOfAUserThatIsNotThereIsNotFound(t *testing.T) {
 
 	_, err := user.NewReadModel(db).ByEmail(ctx, uuid.NewString()+"@example.com")
 
-	require.ErrorIs(t, err, entity.ErrUserNotFound)
+	require.ErrorIs(t, err, userentity.ErrUserNotFound)
 }

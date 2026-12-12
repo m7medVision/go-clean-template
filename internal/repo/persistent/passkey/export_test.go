@@ -2,6 +2,7 @@ package passkey
 
 import (
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 )
@@ -14,7 +15,7 @@ func ImportsFrom(rows []*models.WebauthnCredential) []eventstore.Import {
 // ApplyPasskey reports whether e is an event the projector applies.
 func ApplyPasskey(e entity.Event) error {
 	switch e.(type) {
-	case entity.PasskeyRegistered, entity.PasskeyImported, entity.PasskeyRenamed, entity.PasskeyUsed, entity.PasskeyDeleted:
+	case passkeyentity.PasskeyRegistered, passkeyentity.PasskeyImported, passkeyentity.PasskeyRenamed, passkeyentity.PasskeyUsed, passkeyentity.PasskeyDeleted:
 		return nil
 	default:
 		return entity.ErrUnhandledEvent

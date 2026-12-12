@@ -8,26 +8,27 @@ sidebar:
 import { Aside, Steps } from "@astrojs/starlight/components";
 import RepoCode from "../../../components/RepoCode.astro";
 
-REST is chi plus Huma v2. Each operation lives in its own file in
-`internal/controller/restapi/v1/<domain>/`, named after its operation ID, and the OpenAPI document
-is generated from the same registration the server runs. `make new-usecase` writes this file for
-you; this page is the recipe by hand and what to check in the generated one. The worked example is
-`transition-task`.
+REST is chi plus Huma v2. A command lives in
+`internal/controller/restapi/v1/<domain>/command/` and a query in `query/`. Shared request and
+response types live in `api/` when the domain has both sides. The OpenAPI document is generated
+from the same registration the server runs. `make new-usecase` writes the operation file and a line
+in `routes.go`; this page is the recipe by hand and what to check in the generated one. The worked
+example is `transition-task`.
 
 <Steps>
 
-1. **Create the file** `transition_task.go` with the operation's own input and output structs. The
-   body is a DTO from `request.go`; never decode into an `entity` type.
+1. **Create the file** `command/transition_task.go`. The body is a DTO from `api/`; never decode
+   into an `entity` type. The task domain groups its operations in `command/command.go`:
 
    <RepoCode
-     path="internal/controller/restapi/v1/task/transition_task.go"
-     symbol="transitionTaskInput"
+     path="internal/controller/restapi/v1/task/command/command.go"
+     symbol="transitionTask"
    />
 
-2. **Write the DTO** in `request.go` (or `response.go` for output). Huma tags document the limits
+2. **Write the DTO** in `api/request.go` (or `api/response.go` for output). Huma tags document the limits
    and reject a bad request before it is decoded:
 
-   <RepoCode path="internal/controller/restapi/v1/task/request.go" symbol="TransitionTask" />
+   <RepoCode path="internal/controller/restapi/v1/task/api/request.go" symbol="TransitionTask" />
 
    The tags must say what the domain says. `internal/app/openapi_test.go` checks the exported
    document against the entity constants (`entity.TaskStatuses()` for status enums, the text
@@ -39,7 +40,7 @@ you; this page is the recipe by hand and what to check in the generated one. The
    every command or query can answer.
 
    <RepoCode
-     path="internal/controller/restapi/v1/task/transition_task.go"
+     path="internal/controller/restapi/v1/task/command/command.go"
      symbol="transitionTask"
    />
 
@@ -48,9 +49,10 @@ you; this page is the recipe by hand and what to check in the generated one. The
    `apierr.Problem`, and return a response type. A command answers only `entity.Written`, so the
    operation sends a query to read the resource back.
 
-4. **Add it to `NewRoutes`** in the domain's `controller.go`, one line:
+4. **Add it to `NewRoutes`** in the domain's `routes.go`, one line. `routes.go` calls `command.Mount`
+   and `query.Mount`; a generated operation is a direct call beside them:
 
-   <RepoCode path="internal/controller/restapi/v1/task/controller.go" symbol="NewRoutes" />
+   <RepoCode path="internal/controller/restapi/v1/task/routes.go" symbol="NewRoutes" />
 
 5. **Test it** in the domain folder. `fake_test.go` registers fake handlers on real buses, and
    `resttest.Do` sends a request through the real router with a token from `resttest.Token(t)`:

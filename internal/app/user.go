@@ -7,6 +7,7 @@ import (
 	grpcuser "github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/user"
 	restuser "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/repo/notify"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
@@ -40,7 +41,7 @@ func userModule() module {
 			welcome := userevent.SendWelcomeEmail{Notifier: notify.New(d.broker, d.cfg.App.LoginURL())}
 
 			return append([]repo.Subscriber{welcome},
-				capture(d, func(a repo.Analytics) repo.Subscriber { return userevent.CaptureUser{Analytics: a} })...)
+				capture(d, func(a analyticsport.Analytics) repo.Subscriber { return userevent.CaptureUser{Analytics: a} })...)
 		},
 	}
 }

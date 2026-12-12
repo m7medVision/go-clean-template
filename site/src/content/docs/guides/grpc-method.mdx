@@ -9,8 +9,10 @@ import { Steps } from "@astrojs/starlight/components";
 import RepoCode from "../../../components/RepoCode.astro";
 
 Each domain has one gRPC service, declared in `docs/proto/v1/<domain>.proto`, and one controller
-folder `internal/controller/grpc/v1/<domain>/` with a file per rpc. `make new-usecase` writes all of
-this; the steps below are the recipe by hand. The worked example is `TransitionTask`.
+folder `internal/controller/grpc/v1/<domain>/`. A command method lives in `command/` and a query in
+`query/`. `server.go` embeds the generated unimplemented server and forwards each rpc.
+`make new-usecase` writes the method and the forwarder; the steps below are the recipe by hand.
+The worked example is `TransitionTask`.
 
 <Steps>
 
@@ -35,25 +37,26 @@ this; the steps below are the recipe by hand. The worked example is `TransitionT
    It needs `protoc` on `PATH`. The build now fails, because the controller does not implement the
    new method of the generated server interface.
 
-3. **Write the method** in a new file `internal/controller/grpc/v1/<domain>/<rpc>.go`. It reads the
+3. **Write the method** in `internal/controller/grpc/v1/<domain>/command/<rpc>.go` (or `query/`), and
+   forward it from `server.go`. It reads the
    caller with `authn.MustCaller(ctx)`, sends the message built from the request's getters, and maps
    every error with `rpcerr.Status`:
 
-   <RepoCode path="internal/controller/grpc/v1/task/transition_task.go" symbol="TransitionTask" />
+   <RepoCode path="internal/controller/grpc/v1/task/command/command.go" symbol="TransitionTask" />
 
    It checks no input itself: the message's `Validate()` runs on the buses, and `rpcerr.Status`
    turns the `entity.Err*` kind into a gRPC code.
 
-4. **Map the response** in the folder's `response.go`, through a `New*Response` function. gRPC
+4. **Map the response** in `api/`, through a `New*Response` function. gRPC
    always converts; it never returns an entity:
 
-   <RepoCode path="internal/controller/grpc/v1/task/response.go" symbol="NewTaskResponse" />
+   <RepoCode path="internal/controller/grpc/v1/task/api/api.go" symbol="NewTaskResponse" />
 
 5. **Make it public, only if it must be.** Every method needs a token unless its module lists it
    in `grpcPublic` by its generated `FullMethodName` constant. Today that is only `AuthService`
    `Register` and `Login`:
 
-   <RepoCode path="internal/controller/grpc/v1/user/controller.go" symbol="PublicMethods" />
+   <RepoCode path="internal/controller/grpc/v1/user/server.go" symbol="PublicMethods" />
 
 6. **Test it over `bufconn`** in the domain folder: the test starts the real server with its
    interceptors on an in-memory listener, with fake handlers on real buses, and dials it. See the

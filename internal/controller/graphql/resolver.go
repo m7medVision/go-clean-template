@@ -3,10 +3,11 @@ package graphql
 import (
 	"log/slog"
 
-	"github.com/m7medvision/go-clean-template/internal/controller/graphql/exchange"
-	"github.com/m7medvision/go-clean-template/internal/controller/graphql/flags"
+	exchangequery "github.com/m7medvision/go-clean-template/internal/controller/graphql/exchange/query"
+	flagsquery "github.com/m7medvision/go-clean-template/internal/controller/graphql/flags/query"
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/generated"
-	"github.com/m7medvision/go-clean-template/internal/controller/graphql/task"
+	taskcommand "github.com/m7medvision/go-clean-template/internal/controller/graphql/task/command"
+	taskquery "github.com/m7medvision/go-clean-template/internal/controller/graphql/task/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
@@ -15,10 +16,10 @@ import (
 // so each is embedded through an alias that gives its field a distinct name. A schema field no
 // domain resolves fails the build with "missing method <Field>".
 type (
-	taskQuery     = task.Query
-	taskMutation  = task.Mutation
-	exchangeQuery = exchange.Query
-	flagsQuery    = flags.Query
+	taskQuery     = taskquery.Query
+	taskMutation  = taskcommand.Mutation
+	exchangeQuery = exchangequery.Query
+	flagsQuery    = flagsquery.Query
 )
 
 type query struct {
@@ -40,9 +41,10 @@ type resolver struct {
 // newResolver fills in each domain's resolvers, one statement per domain.
 func newResolver(b cqrs.Buses, l *slog.Logger) *resolver {
 	r := &resolver{}
-	r.query.taskQuery, r.mutation.taskMutation = task.New(b, l)
-	r.query.exchangeQuery = exchange.New(b, l)
-	r.query.flagsQuery = flags.New(b, l)
+	r.query.taskQuery = taskquery.New(b, l)
+	r.mutation.taskMutation = taskcommand.New(b, l)
+	r.query.exchangeQuery = exchangequery.New(b, l)
+	r.query.flagsQuery = flagsquery.New(b, l)
 
 	return r
 }

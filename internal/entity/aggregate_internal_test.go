@@ -77,16 +77,3 @@ func TestMetadataTravelsInTheContext(t *testing.T) {
 	assert.Equal(t, md, MetadataFromContext(ContextWithMetadata(context.Background(), md)))
 	assert.Equal(t, Metadata{}, MetadataFromContext(context.Background()))
 }
-
-func TestEventTypesHaveUniqueNamesAndAVersion(t *testing.T) {
-	t.Parallel()
-
-	seen := map[string]bool{}
-
-	for _, e := range EventTypes() {
-		assert.False(t, seen[e.EventType()], "%s is listed twice", e.EventType())
-		assert.GreaterOrEqual(t, e.SchemaVersion(), 1, "%s has no schema version", e.EventType())
-
-		seen[e.EventType()] = true
-	}
-}

@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -219,12 +221,12 @@ func TestRetryLeavesOtherFailuresAlone(t *testing.T) {
 	h := func(context.Context, WriteThing) (entity.Written, error) {
 		calls++
 
-		return entity.Written{}, entity.ErrTaskNotFound
+		return entity.Written{}, taskentity.ErrTaskNotFound
 	}
 
 	_, err := sendWrite(t, []cqrs.Step{behavior.Retry(3)}, h, WriteThing{Title: "a"})
 
-	require.ErrorIs(t, err, entity.ErrTaskNotFound)
+	require.ErrorIs(t, err, taskentity.ErrTaskNotFound)
 	assert.Equal(t, 1, calls)
 }
 
@@ -416,7 +418,7 @@ func TestLimitSettlesTheAccountByTheHandlersAnswer(t *testing.T) {
 		expect func(l *repomock.MockLimiterMockRecorder)
 	}{
 		"a wrong password counts a failure": {
-			answer: entity.ErrInvalidCredentials,
+			answer: userentity.ErrInvalidCredentials,
 			expect: func(l *repomock.MockLimiterMockRecorder) {
 				l.TakeAccountFailure(gomock.Any(), _scope, _email).Return(nil)
 			},
@@ -491,9 +493,9 @@ func TestLimitCountsTheFailureOfARequestWhoseCallerWentAway(t *testing.T) {
 			return nil
 		})
 
-	_, err := r.send(ctx, LogInThing{Email: _email}, entity.ErrInvalidCredentials)
+	_, err := r.send(ctx, LogInThing{Email: _email}, userentity.ErrInvalidCredentials)
 
-	require.ErrorIs(t, err, entity.ErrInvalidCredentials)
+	require.ErrorIs(t, err, userentity.ErrInvalidCredentials)
 	assert.Empty(t, r.lines(t))
 }
 
@@ -502,7 +504,7 @@ func TestLimitWithoutAnAccountMakesNoAccountCalls(t *testing.T) {
 
 	for name, answer := range map[string]error{
 		"a success":        nil,
-		"a wrong password": entity.ErrInvalidCredentials,
+		"a wrong password": userentity.ErrInvalidCredentials,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -539,20 +541,20 @@ func TestLimitLetsTheAttemptThroughWhenTheLimiterFails(t *testing.T) {
 		expect func(l *repomock.MockLimiterMockRecorder)
 	}{
 		"taking from the client": {
-			answer: entity.ErrInvalidCredentials,
+			answer: userentity.ErrInvalidCredentials,
 			expect: func(l *repomock.MockLimiterMockRecorder) {
 				l.TakeClient(gomock.Any(), _scope, client()).Return(entity.Allowance{}, errValkey)
 			},
 		},
 		"checking the account": {
-			answer: entity.ErrInvalidCredentials,
+			answer: userentity.ErrInvalidCredentials,
 			expect: func(l *repomock.MockLimiterMockRecorder) {
 				l.TakeClient(gomock.Any(), _scope, client()).Return(allowed(), nil)
 				l.CheckAccount(gomock.Any(), _scope, _email).Return(entity.Allowance{}, errValkey)
 			},
 		},
 		"counting a failure": {
-			answer: entity.ErrInvalidCredentials,
+			answer: userentity.ErrInvalidCredentials,
 			expect: func(l *repomock.MockLimiterMockRecorder) {
 				l.TakeClient(gomock.Any(), _scope, client()).Return(allowed(), nil)
 				l.CheckAccount(gomock.Any(), _scope, _email).Return(allowed(), nil)
@@ -593,7 +595,7 @@ func TestLimitGivesEveryLimiterCallADeadline(t *testing.T) {
 	t.Parallel()
 
 	for name, answer := range map[string]error{
-		"a wrong password": entity.ErrInvalidCredentials,
+		"a wrong password": userentity.ErrInvalidCredentials,
 		"a success":        nil,
 	} {
 		t.Run(name, func(t *testing.T) {

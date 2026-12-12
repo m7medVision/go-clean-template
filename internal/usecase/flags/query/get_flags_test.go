@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	"github.com/m7medvision/go-clean-template/internal/usecase/flags/query"
 	"github.com/m7medvision/go-clean-template/pkg/flags/flagstest"
 	"github.com/stretchr/testify/assert"
@@ -17,11 +17,11 @@ func TestGetFlags(t *testing.T) {
 	tests := []struct {
 		name   string
 		values map[string]bool
-		want   entity.FlagValues
+		want   flagentity.FlagValues
 	}{
-		{"defaults", nil, entity.FlagValues{TaskAttributes: entity.FlagTaskAttributes().Default}},
-		{"off", map[string]bool{entity.FlagTaskAttributes().Key: false}, entity.FlagValues{}},
-		{"on", map[string]bool{entity.FlagTaskAttributes().Key: true}, entity.FlagValues{TaskAttributes: true}},
+		{"defaults", nil, flagentity.FlagValues{TaskAttributes: flagentity.FlagTaskAttributes().Default}},
+		{"off", map[string]bool{flagentity.FlagTaskAttributes().Key: false}, flagentity.FlagValues{}},
+		{"on", map[string]bool{flagentity.FlagTaskAttributes().Key: true}, flagentity.FlagValues{TaskAttributes: true}},
 	}
 
 	for _, tt := range tests {

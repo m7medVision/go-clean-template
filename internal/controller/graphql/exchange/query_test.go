@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,7 +17,7 @@ const _exchangeHistory = `query { exchangeHistory(limit: 5, offset: 10) {
 func TestExchangeHistory(t *testing.T) {
 	t.Parallel()
 
-	ex := &fakeExchange{history: entity.List[entity.Conversion]{Total: 11, Items: []entity.Conversion{{
+	ex := &fakeExchange{history: entity.List[exchangeentity.Conversion]{Total: 11, Items: []exchangeentity.Conversion{{
 		From: "OMR", To: "CNY",
 		Amount:   decimal.RequireFromString("100.10"),
 		Rate:     decimal.RequireFromString("17.406483"),

@@ -9,6 +9,8 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/gqlerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -24,14 +26,14 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		code string
 		msg  string
 	}{
-		{entity.ErrInvalidTransition, "BAD_USER_INPUT", "invalid status transition"},
-		{entity.ErrInvalidCredentials, "UNAUTHENTICATED", "invalid credentials"},
-		{entity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
-		{entity.ErrTaskNotFound, "NOT_FOUND", "task not found"},
-		{entity.ErrUserAlreadyExists, "CONFLICT", "user already exists"},
+		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "invalid status transition"},
+		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "invalid credentials"},
+		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
+		{taskentity.ErrTaskNotFound, "NOT_FOUND", "task not found"},
+		{userentity.ErrUserAlreadyExists, "CONFLICT", "user already exists"},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
-		{entity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
+		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},
 		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "too many attempts"},
 		{errors.New("db down"), "INTERNAL", "internal server error"}, //nolint:err113 // a one-off error is the point

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
 	"github.com/stretchr/testify/require"
 )
@@ -16,5 +16,5 @@ func TestConversionOfAnIDThatIsNotAUUIDIsNotFound(t *testing.T) {
 
 	_, err := exchange.NewReadModel(nil).Conversion(context.Background(), "garbage")
 
-	require.ErrorIs(t, err, entity.ErrConversionNotFound)
+	require.ErrorIs(t, err, exchangeentity.ErrConversionNotFound)
 }

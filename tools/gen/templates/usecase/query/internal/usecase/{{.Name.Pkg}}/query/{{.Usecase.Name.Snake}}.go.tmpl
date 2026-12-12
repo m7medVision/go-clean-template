@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"{{.Module}}/internal/entity"
-	"{{.Module}}/internal/repo"
+	{{.Name.Pkg}}port "{{.Module}}/internal/repo/{{.Name.Pkg}}"
 	"{{.Module}}/pkg/cqrs"
 )
 
@@ -27,7 +27,7 @@ type {{.Usecase.Name.Go}} struct {
 type {{.Usecase.Name.Go}}Result struct{}
 
 type {{.Usecase.Name.Go}}Handler struct {
-	{{.Name.Plural.Go}} repo.{{.Name.Go}}ReadModel
+	{{.Name.Plural.Go}} {{.Name.Pkg}}port.{{.Name.Go}}ReadModel
 }
 
 // Handle is a stub: write it to read the answer from h.{{.Name.Plural.Go}}.

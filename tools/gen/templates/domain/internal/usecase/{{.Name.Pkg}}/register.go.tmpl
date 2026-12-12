@@ -2,6 +2,7 @@ package {{.Name.Pkg}}
 
 import (
 	"{{.Module}}/internal/repo"
+	{{.Name.Pkg}}port "{{.Module}}/internal/repo/{{.Name.Pkg}}"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/query"
 	"{{.Module}}/pkg/cqrs"
@@ -9,7 +10,7 @@ import (
 
 type Deps struct {
 	Store   repo.EventStore
-	{{.Name.Plural.Go}} repo.{{.Name.Go}}ReadModel
+	{{.Name.Plural.Go}} {{.Name.Pkg}}port.{{.Name.Go}}ReadModel
 }
 
 func Register(cmds *cqrs.Commands, qs *cqrs.Queries, d Deps) {

@@ -56,7 +56,7 @@ which escapes user data, and the subject and text part with `text/template`.
 - The data is a struct in `internal/entity/email_<name>.go`, listed in `EmailTypes()`.
   `DecodeEmail` reads only the listed types.
 
-<RepoCode path="internal/entity/email.go" symbol="Email" />
+<RepoCode path="internal/entity/mail/email.go" symbol="Email" />
 
 The render test executes every email against a full and a zero-value fixture and compares the output
 with `testdata/<name>.golden.{html,txt}`. To add an email, see

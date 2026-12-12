@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/shopspring/decimal"
@@ -20,12 +21,12 @@ func legacy(id int64, conversionID *uuid.UUID, userID uuid.UUID) *models.Exchang
 	}
 }
 
-func imported(t *testing.T, a entity.Aggregate) entity.ConversionImported {
+func imported(t *testing.T, a entity.Aggregate) exchangeentity.ConversionImported {
 	t.Helper()
 
 	require.Len(t, a.Pending(), 1)
 
-	e, ok := a.Pending()[0].(entity.ConversionImported)
+	e, ok := a.Pending()[0].(exchangeentity.ConversionImported)
 	require.True(t, ok)
 
 	return e
@@ -40,7 +41,7 @@ func TestEachExchangeRowBecomesAStreamHoldingConversionImported(t *testing.T) {
 	imports, given := exchange.PlanExchanges([]*models.ExchangeHistory{legacy(1, &c1, userID)})
 	require.Len(t, imports, 1)
 
-	assert.Equal(t, entity.ConversionStreamID(c1.String()), imports[0].Aggregate.StreamID())
+	assert.Equal(t, exchangeentity.ConversionStreamID(c1.String()), imports[0].Aggregate.StreamID())
 
 	e := imported(t, imports[0].Aggregate)
 	assert.Equal(t, c1.String(), e.ConversionID)

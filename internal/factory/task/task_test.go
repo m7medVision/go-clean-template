@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/factory/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
@@ -37,7 +39,7 @@ func TestEveryTaskIsValid(t *testing.T) {
 		for range _draws {
 			cmd := f.Make(task.OwnedBy(_owner))
 
-			require.NoError(t, entity.ValidateTaskText(cmd.Title, cmd.Description), "seed %d", seed)
+			require.NoError(t, taskentity.ValidateTaskText(cmd.Title, cmd.Description), "seed %d", seed)
 			assert.Equal(t, _owner, cmd.UserID)
 		}
 	}
@@ -76,7 +78,7 @@ func TestTaskCreatesThroughTheCommandBus(t *testing.T) {
 	var sent command.CreateTask
 
 	at := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
-	store := memstore.New(entity.EventTypes())
+	store := memstore.New(catalog.EventTypes())
 	cmds := cqrs.NewCommands(func(ctx context.Context, msg cqrs.Message, next cqrs.Next) (any, error) {
 		if cmd, ok := msg.Body.(command.CreateTask); ok {
 			sent = cmd
@@ -90,9 +92,9 @@ func TestTaskCreatesThroughTheCommandBus(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.NotEmpty(t, written.ID)
-	assert.Equal(t, []entity.Event{entity.TaskCreated{
+	assert.Equal(t, []entity.Event{taskentity.TaskCreated{
 		TaskID: written.ID, UserID: _owner, Title: sent.Title, Description: sent.Description, At: at,
-	}}, store.Events(entity.TaskStreamID(written.ID)))
+	}}, store.Events(taskentity.TaskStreamID(written.ID)))
 }
 
 func TestAttributesPatchThroughTheCommandBus(t *testing.T) {
@@ -100,7 +102,7 @@ func TestAttributesPatchThroughTheCommandBus(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	tasks := repomock.NewMockTaskReadModel(ctrl)
-	tasks.EXPECT().Get(gomock.Any(), _taskID).Return(entity.Task{ID: _taskID, UserID: _owner}, nil)
+	tasks.EXPECT().Get(gomock.Any(), _taskID).Return(taskentity.Task{ID: _taskID, UserID: _owner}, nil)
 
 	var patched mongotask.AttributesPatch
 

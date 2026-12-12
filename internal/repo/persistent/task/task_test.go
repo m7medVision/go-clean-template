@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	"github.com/stretchr/testify/require"
 )
@@ -23,6 +23,6 @@ func TestGetOfAnIDThatIsNotAUUIDIsNotFound(t *testing.T) {
 	} {
 		_, err := task.NewReadModel(nil).Get(context.Background(), id)
 
-		require.ErrorIs(t, err, entity.ErrTaskNotFound, name)
+		require.ErrorIs(t, err, taskentity.ErrTaskNotFound, name)
 	}
 }

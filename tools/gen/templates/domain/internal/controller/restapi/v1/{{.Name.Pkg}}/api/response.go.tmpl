@@ -1,0 +1,16 @@
+package api
+
+import {{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
+
+type {{.Name.Go}}List struct {
+	{{.Name.Plural.Go}} []{{.Name.Pkg}}entity.{{.Name.Go}} `json:"{{.Name.Plural.Snake}}"`
+	Total   int                   `json:"total" example:"42"`
+}
+
+type {{.Name.Go}}Output struct {
+	Body {{.Name.Pkg}}entity.{{.Name.Go}}
+}
+
+type List{{.Name.Plural.Go}}Output struct {
+	Body {{.Name.Go}}List
+}

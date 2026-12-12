@@ -2,14 +2,14 @@
 package mail
 
 import (
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	mailrepo "github.com/m7medvision/go-clean-template/internal/repo/mail"
 	"github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 type Deps struct {
-	Renderer repo.MailRenderer
-	Mailer   repo.Mailer
+	Renderer mailrepo.MailRenderer
+	Mailer   mailrepo.Mailer
 }
 
 // Register registers the mail command handler; mail answers no queries.

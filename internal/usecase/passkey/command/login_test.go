@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony/ceremonytest"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/repo/session"
@@ -74,7 +74,7 @@ func TestFinishPasskeyLoginSignsInAndRecordsTheUse(t *testing.T) {
 	assert.Equal(t, id.String(), signedIn.ID)
 	assert.Positive(t, signedIn.Position)
 
-	used, ok := f.events(id)[1].(entity.PasskeyUsed)
+	used, ok := f.events(id)[1].(passkeyentity.PasskeyUsed)
 	require.True(t, ok)
 	assert.Equal(t, now(), used.At)
 
@@ -97,7 +97,7 @@ func TestFinishingTheSameLoginAgainIsAReplay(t *testing.T) {
 
 	replayed, err := l.handler.Handle(context.Background(), command.FinishPasskeyLogin{Token: token, Body: body})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyChallengeUsed)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyChallengeUsed)
 	assert.Empty(t, replayed.Token)
 	assert.Len(t, f.events(id), 2, "a replay records no second use")
 
@@ -121,7 +121,7 @@ func TestADeletedPasskeyCannotSignIn(t *testing.T) {
 
 	_, err = f.login(t).handler.Handle(context.Background(), command.FinishPasskeyLogin{Token: token, Body: body})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyLoginInvalid)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyLoginInvalid)
 }
 
 func TestAnUnregisteredCredentialCannotSignIn(t *testing.T) {
@@ -132,7 +132,7 @@ func TestAnUnregisteredCredentialCannotSignIn(t *testing.T) {
 
 	_, err := f.login(t).handler.Handle(context.Background(), command.FinishPasskeyLogin{Token: token, Body: body})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyLoginInvalid)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyLoginInvalid)
 }
 
 func TestAGuardFailureIsNotABadCeremony(t *testing.T) {
@@ -148,6 +148,6 @@ func TestAGuardFailureIsNotABadCeremony(t *testing.T) {
 	_, err := l.handler.Handle(context.Background(), command.FinishPasskeyLogin{Token: token, Body: body})
 
 	require.ErrorIs(t, err, errGuard)
-	require.NotErrorIs(t, err, entity.ErrPasskeyLoginInvalid)
+	require.NotErrorIs(t, err, passkeyentity.ErrPasskeyLoginInvalid)
 	assert.Len(t, f.events(id), 1, "a login whose burn failed records no use")
 }

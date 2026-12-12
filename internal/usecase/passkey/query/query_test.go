@@ -8,7 +8,8 @@ import (
 	"github.com/descope/virtualwebauthn"
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony/ceremonytest"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
@@ -43,8 +44,8 @@ func newReads(t *testing.T) reads {
 	return reads{users: repomock.NewMockUserReadModel(ctrl), passkeys: repomock.NewMockPasskeyReadModel(ctrl)}
 }
 
-func newUser() entity.User {
-	return entity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
+func newUser() userentity.User {
+	return userentity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
 }
 
 func TestBeginPasskeyRegistrationStartsACeremonyTheBrowserCanAnswer(t *testing.T) {
@@ -76,7 +77,7 @@ func TestBeginPasskeyRegistrationRefusesAStaleSignInBeforeReadingAnything(t *tes
 		UserID: uuid.NewString(), AuthTime: time.Now().Add(-ceremonytest.ReauthMaxAge - time.Minute),
 	})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyReauthRequired)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyReauthRequired)
 }
 
 func TestBeginPasskeyLoginStartsADiscoverableCeremony(t *testing.T) {
@@ -95,8 +96,8 @@ func TestGetPasskeyReadsOneOfTheUsersPasskeys(t *testing.T) {
 	t.Parallel()
 
 	r := newReads(t)
-	want := entity.Passkey{ID: entity.PasskeyID{1, 2, 3, 4}, UserID: "u1", Name: "Laptop"}
-	r.passkeys.EXPECT().Get(gomock.Any(), entity.PasskeyID{1, 2, 3, 4}).Return(want, nil).Times(2)
+	want := passkeyentity.Passkey{ID: passkeyentity.PasskeyID{1, 2, 3, 4}, UserID: "u1", Name: "Laptop"}
+	r.passkeys.EXPECT().Get(gomock.Any(), passkeyentity.PasskeyID{1, 2, 3, 4}).Return(want, nil).Times(2)
 	h := query.GetPasskeyHandler{Passkeys: r.passkeys}
 
 	got, err := h.Handle(context.Background(), query.GetPasskey{UserID: "u1", ID: "AQIDBA"})
@@ -104,7 +105,7 @@ func TestGetPasskeyReadsOneOfTheUsersPasskeys(t *testing.T) {
 	assert.Equal(t, want, got)
 
 	_, err = h.Handle(context.Background(), query.GetPasskey{UserID: "u2", ID: "AQIDBA"})
-	require.ErrorIs(t, err, entity.ErrPasskeyNotFound, "another user's passkey, as one that does not exist")
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyNotFound, "another user's passkey, as one that does not exist")
 }
 
 func TestGetPasskeyOfAnIDThatIsNotBase64URLIsNotFound(t *testing.T) {
@@ -113,5 +114,5 @@ func TestGetPasskeyOfAnIDThatIsNotBase64URLIsNotFound(t *testing.T) {
 	_, err := query.GetPasskeyHandler{Passkeys: newReads(t).passkeys}.Handle(context.Background(),
 		query.GetPasskey{UserID: "u1", ID: "not base64!"})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyNotFound)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyNotFound)
 }

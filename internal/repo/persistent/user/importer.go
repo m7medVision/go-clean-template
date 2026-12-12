@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -47,16 +47,16 @@ func imports(ctx context.Context, db *models.AppDB) ([]eventstore.Import, error)
 
 // importsFrom pairs each user with the identities stored for it, in the order the rows were stored.
 func importsFrom(rows []*models.User, links []*models.UserIdentity) []eventstore.Import {
-	identities := make(map[string][]entity.UserIdentity, len(links))
+	identities := make(map[string][]userentity.UserIdentity, len(links))
 	for _, l := range links {
 		identities[l.UserID.String()] = append(identities[l.UserID.String()],
-			entity.UserIdentity{Issuer: l.Issuer, Subject: l.Subject, CreatedAt: l.CreatedAt})
+			userentity.UserIdentity{Issuer: l.Issuer, Subject: l.Subject, CreatedAt: l.CreatedAt})
 	}
 
 	imports := make([]eventstore.Import, len(rows))
 	for j, row := range rows {
 		user := toEntity(row)
-		aggregate, claims := entity.ImportUserAggregate(&user, identities[user.ID])
+		aggregate, claims := userentity.ImportUserAggregate(&user, identities[user.ID])
 		imports[j] = eventstore.Import{Aggregate: aggregate, Claims: claims}
 	}
 

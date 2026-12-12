@@ -8,12 +8,13 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/generated"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // The schema's defaults and enums document the domain's rules: every list's limit defaults to
-// entity.DefaultPageLimit, and TaskStatus has a value for each of entity.TaskStatuses, named after
+// entity.DefaultPageLimit, and TaskStatus has a value for each of taskentity.TaskStatuses, named after
 // it.
 func TestTheSchemaDocumentsTheDomainsRules(t *testing.T) {
 	t.Parallel()
@@ -42,12 +43,12 @@ func TestTheSchemaDocumentsTheDomainsRules(t *testing.T) {
 	status := schema.Types["TaskStatus"]
 	require.NotNil(t, status)
 
-	var values []entity.TaskStatus
+	var values []taskentity.TaskStatus
 	for _, v := range status.EnumValues {
-		values = append(values, entity.TaskStatus(strings.ToLower(v.Name)))
+		values = append(values, taskentity.TaskStatus(strings.ToLower(v.Name)))
 	}
 
-	assert.Equal(t, entity.TaskStatuses(), values)
+	assert.Equal(t, taskentity.TaskStatuses(), values)
 
 	priority := schema.Types["TaskPriority"]
 	require.NotNil(t, priority)

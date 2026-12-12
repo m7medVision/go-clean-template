@@ -20,11 +20,18 @@ dependency rule between these layers is described in
 
 ## internal/entity: the domain
 
-| Package                      | Holds                                                                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `internal/entity`            | Read shapes, aggregates and their events, claims, sentinel errors and their kinds, email data, roles, paging. Imports nothing from the module. |
-| `internal/entity/analytics`  | The analytics events the capture handlers send, one file per domain.                                                                           |
-| `internal/entity/mongo/task` | A task's attributes (priority, estimate, labels), their rules, and `TaskWithAttributes`.                                                       |
+| Package                      | Holds                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `internal/entity`            | The kernel: aggregate base, claims, sentinel errors and their kinds, roles, paging. Imports nothing from the module. |
+| `internal/entity/catalog`    | `EventTypes`: every domain's events, joined for the codec. Domains do not import it.                                 |
+| `internal/entity/task`       | Task read shape, aggregate, events and their rules.                                                                  |
+| `internal/entity/user`       | User read shape, aggregate and events.                                                                               |
+| `internal/entity/passkey`    | Passkey read shape, aggregate and events.                                                                            |
+| `internal/entity/exchange`   | Conversion read shape, aggregate and events.                                                                         |
+| `internal/entity/mail`       | Email data, `EmailTypes` and `WelcomeEmail`.                                                                         |
+| `internal/entity/flag`       | Feature-flag names and values.                                                                                       |
+| `internal/entity/analytics`  | The analytics events the capture handlers send, one file per domain.                                                 |
+| `internal/entity/mongo/task` | A task's attributes (priority, estimate, labels), their rules, and `TaskWithAttributes`.                             |
 
 ## internal/usecase: commands, queries, event handlers
 
@@ -59,34 +66,49 @@ dependency rule between these layers is described in
 
 ## internal/repo: ports and their implementations
 
-| Package                               | Holds                                                                                                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `internal/repo`                       | The ports handlers call: `contracts.go` (event store, subscriber, checkpoints, session, limiter) and one file per domain (read model and outbound ports). |
-| `internal/repo/repomock`              | **generated** (`make mock`): gomock mocks of the contracts, one file per contract file.                                                                   |
-| `internal/repo/memstore`              | **test**: the in-memory event store command-handler tests use.                                                                                            |
-| `internal/repo/eventstoretest`        | **test**: the contract suite every event store passes.                                                                                                    |
-| `internal/repo/eventcodec`            | What every event store shares: the codec (with upcasting), the snapshot rule, claims and metadata. Its `testdata/events/` holds the frozen event samples. |
-| `internal/repo/persistent/eventstore` | The Postgres event store (`events`, `snapshots`, `claims`), its reader, and the backfill.                                                                 |
-| `internal/repo/persistent/projection` | The projection runner the worker runs, `NewProjector`, checkpoints, rebuilds and the lag metric.                                                          |
-| `internal/repo/persistent/models`     | The ant models: one struct, one probe and `Configure` per table. The schema is generated from them.                                                       |
-| `internal/repo/persistent/task`       | The task read model (`tasks`), its projector and importer.                                                                                                |
-| `internal/repo/persistent/user`       | The user read model (`users`, `user_identities`), its projector and importer.                                                                             |
-| `internal/repo/persistent/passkey`    | The passkey read model (`webauthn_credentials`), its projector and importer.                                                                              |
-| `internal/repo/persistent/exchange`   | The exchange read model (`exchange_history`), its projector and importer.                                                                                 |
-| `internal/repo/mongo/task`            | The task attributes store on MongoDB.                                                                                                                     |
-| `internal/repo/webapi`                | Outbound HTTP: the ExchangeRate-API rate client and its cache port.                                                                                       |
-| `internal/repo/limiter`               | The sign-in limiter on Valkey.                                                                                                                            |
-| `internal/repo/session`               | Issues the JWT a sign-in answers with.                                                                                                                    |
-| `internal/repo/ceremony`              | The WebAuthn ceremonies of passkey registration and login.                                                                                                |
-| `internal/repo/ceremony/ceremonytest` | **test**: plays the browser and the authenticator.                                                                                                        |
-| `internal/repo/sso`                   | The OpenID Connect sign-in ceremony (authorization code with PKCE).                                                                                       |
-| `internal/repo/sso/ssotest`           | **test**: an OpenID Connect provider on `httptest`.                                                                                                       |
-| `internal/repo/notify`                | Publishes emails for the worker (`repo.UserNotifier`).                                                                                                    |
-| `internal/repo/mailtmpl`              | Renders email from the embedded templates in `templates/`; goldens in `testdata/`.                                                                        |
-| `internal/repo/mailer`                | Delivers rendered email through `pkg/smtp`.                                                                                                               |
-| `internal/repo/analytics`             | Publishes analytics events for the worker, one message per sink.                                                                                          |
-| `internal/repo/analytics/posthog`     | The PostHog analytics sink.                                                                                                                               |
-| `internal/repo/analytics/sinktest`    | **test**: the contract every analytics sink passes.                                                                                                       |
+| Package                               | Holds                                                                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `internal/repo`                       | The ports every domain shares: `contracts.go` (event store, subscriber, checkpoints, session, limiter). A domain's own ports are `internal/repo/<domain>/`. |
+| `internal/repo/task`                  | The task read-model port.                                                                                                                                   |
+| `internal/repo/user`                  | The user read-model port.                                                                                                                                   |
+| `internal/repo/passkey`               | The passkey read-model port.                                                                                                                                |
+| `internal/repo/exchange`              | The exchange read-model and rate-client ports.                                                                                                              |
+| `internal/repo/oidc`                  | The OpenID Connect sign-in port.                                                                                                                            |
+| `internal/repo/mail`                  | The email delivery port.                                                                                                                                    |
+| `internal/repo/analytics`             | The analytics publish port. The PostHog publisher is `internal/repo/analytics/sink`, so the port package does not import PostHog.                           |
+| `internal/repo/repomock`              | **generated** (`make mock`): gomock mocks of the contracts, one file per contract file.                                                                     |
+| `internal/repo/memstore`              | **test**: the in-memory event store command-handler tests use.                                                                                              |
+| `internal/repo/eventstoretest`        | **test**: the contract suite every event store passes.                                                                                                      |
+| `internal/repo/eventcodec`            | What every event store shares: the codec (with upcasting), the snapshot rule, claims and metadata. Its `testdata/events/` holds the frozen event samples.   |
+| `internal/repo/persistent/eventstore` | The Postgres event store (`events`, `snapshots`, `claims`), its reader, and the backfill.                                                                   |
+| `internal/repo/persistent/projection` | The projection runner the worker runs, `NewProjector`, checkpoints, rebuilds and the lag metric.                                                            |
+| `internal/repo/persistent/models`     | The ant models: one struct, one probe and `Configure` per table. The schema is generated from them.                                                         |
+| `internal/repo/persistent/task`       | The task read model (`tasks`), its projector and importer.                                                                                                  |
+| `internal/repo/persistent/user`       | The user read model (`users`, `user_identities`), its projector and importer.                                                                               |
+| `internal/repo/persistent/passkey`    | The passkey read model (`webauthn_credentials`), its projector and importer.                                                                                |
+| `internal/repo/persistent/exchange`   | The exchange read model (`exchange_history`), its projector and importer.                                                                                   |
+| `internal/repo/mongo/task`            | The task attributes store on MongoDB.                                                                                                                       |
+| `internal/repo/webapi`                | Outbound HTTP: the ExchangeRate-API rate client and its cache port.                                                                                         |
+| `internal/repo/limiter`               | The sign-in limiter on Valkey.                                                                                                                              |
+| `internal/repo/session`               | Issues the JWT a sign-in answers with.                                                                                                                      |
+| `internal/repo/ceremony`              | The WebAuthn ceremonies of passkey registration and login.                                                                                                  |
+| `internal/repo/ceremony/ceremonytest` | **test**: plays the browser and the authenticator.                                                                                                          |
+| `internal/repo/sso`                   | The OpenID Connect sign-in ceremony (authorization code with PKCE).                                                                                         |
+| `internal/repo/sso/ssotest`           | **test**: an OpenID Connect provider on `httptest`.                                                                                                         |
+| `internal/repo/notify`                | Publishes emails for the worker (`repo.UserNotifier`).                                                                                                      |
+| `internal/repo/mailtmpl`              | Renders email from the embedded templates in `templates/`; goldens in `testdata/`.                                                                          |
+| `internal/repo/mailer`                | Delivers rendered email through `pkg/smtp`.                                                                                                                 |
+| `internal/repo/analytics/sink`        | Publishes analytics events for the worker, one message per sink.                                                                                            |
+| `internal/repo/analytics/posthog`     | The PostHog analytics sink.                                                                                                                                 |
+| `internal/repo/analytics/sinktest`    | **test**: the contract every analytics sink passes.                                                                                                         |
+
+## internal/seed: the development dataset
+
+| Package              | Holds                                                                  |
+| -------------------- | ---------------------------------------------------------------------- |
+| `internal/seed`      | `All`: runs the user seeder, then the task seeder, on the app's buses. |
+| `internal/seed/user` | Finds each account by email and creates the ones that are missing.     |
+| `internal/seed/task` | Creates each user's tasks, and skips a user who already has one.       |
 
 ## internal/controller: transports
 
@@ -100,7 +122,7 @@ dependency rule between these layers is described in
 | `internal/controller/restapi/v1/apidoc`   | What several domains share in the OpenAPI document: the `BearerAuth` scheme, the `auth` tag. |
 | `internal/controller/restapi/v1/apierr`   | `Problem`: error kind to RFC 9457 problem; `CommandErrors`, `QueryErrors`.                   |
 | `internal/controller/restapi/v1/response` | Response DTOs several domains return (`Token`).                                              |
-| `internal/controller/restapi/v1/task`     | v1 task operations.                                                                          |
+| `internal/controller/restapi/v1/task`     | v1 task routes. Commands, queries and shared DTOs are `command/`, `query/` and `api/`.       |
 | `internal/controller/restapi/v1/user`     | v1 sign-up, password sign-in and profile.                                                    |
 | `internal/controller/restapi/v1/exchange` | v1 currency conversion and history.                                                          |
 | `internal/controller/restapi/v1/passkey`  | v1 passkey sign-in and management.                                                           |
@@ -110,7 +132,7 @@ dependency rule between these layers is described in
 | `internal/controller/grpc/v1/rpcerr`      | `Status`: error kind to gRPC status.                                                         |
 | `internal/controller/grpc/v1/response`    | Timestamps and counts as proto fields.                                                       |
 | `internal/controller/grpc/v1/user`        | `AuthService`.                                                                               |
-| `internal/controller/grpc/v1/task`        | `TaskService`.                                                                               |
+| `internal/controller/grpc/v1/task`        | `TaskService`. The server forwards each rpc to `command/` or `query/`.                       |
 | `internal/controller/grpc/v1/exchange`    | `ExchangeService`.                                                                           |
 | `internal/controller/graphql`             | The GraphQL handler, playground and root resolver. Its schema files are in `schema/`.        |
 | `internal/controller/graphql/generated`   | **generated** (`make graphql`): gqlgen's executable schema.                                  |
@@ -118,7 +140,7 @@ dependency rule between these layers is described in
 | `internal/controller/graphql/middleware`  | Reads the caller from the bearer token; `Caller`.                                            |
 | `internal/controller/graphql/gqlerr`      | `Map`: error kind to `extensions.code`.                                                      |
 | `internal/controller/graphql/graphqltest` | **test**: sends requests to the real GraphQL handler.                                        |
-| `internal/controller/graphql/task`        | Task field resolvers.                                                                        |
+| `internal/controller/graphql/task`        | Task resolver tests. Mutations are `command/`; queries are `query/`.                         |
 | `internal/controller/graphql/exchange`    | Exchange field resolvers.                                                                    |
 | `internal/controller/graphql/flags`       | Feature-flag field resolvers.                                                                |
 | `internal/controller/worker/v1`           | Queue message handlers the worker consumes (mail, analytics).                                |

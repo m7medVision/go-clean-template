@@ -9,6 +9,8 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/rpcerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -26,14 +28,14 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		code codes.Code
 		msg  string
 	}{
-		{entity.ErrInvalidTransition, codes.InvalidArgument, "invalid status transition"},
-		{entity.ErrInvalidCredentials, codes.Unauthenticated, "invalid credentials"},
-		{entity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
-		{entity.ErrTaskNotFound, codes.NotFound, "task not found"},
-		{entity.ErrUserAlreadyExists, codes.AlreadyExists, "user already exists"},
+		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "invalid status transition"},
+		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "invalid credentials"},
+		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
+		{taskentity.ErrTaskNotFound, codes.NotFound, "task not found"},
+		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "user already exists"},
 		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
-		{entity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},
+		{userentity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},
 		{entity.ErrNotImplemented, codes.Unimplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "too many attempts"},
 		{errors.New("db down"), codes.Internal, "internal server error"}, //nolint:err113 // a one-off error is the point

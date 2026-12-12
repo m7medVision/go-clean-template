@@ -4,7 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/factory/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/command"
@@ -29,7 +30,7 @@ func TestEveryAccountIsValidAndDistinct(t *testing.T) {
 		for range _accounts {
 			account := f.Make()
 
-			require.NoError(t, entity.ValidateSignUp(account.Username, account.Email, account.Password), "seed %d", seed)
+			require.NoError(t, userentity.ValidateSignUp(account.Username, account.Email, account.Password), "seed %d", seed)
 			assert.False(t, emails[account.Email], "seed %d: %q is the email of two accounts", seed, account.Email)
 			assert.False(t, usernames[account.Username], "seed %d: %q is the username of two accounts", seed, account.Username)
 
@@ -44,13 +45,13 @@ func TestDemoAccountSetsThePublishedCredentials(t *testing.T) {
 	account := user.User(factory.NewFaker(1)).Make(user.DemoAccount())
 
 	assert.Equal(t, command.RegisterUser{Username: user.DemoUsername, Email: user.DemoEmail, Password: user.DemoPassword}, account)
-	require.NoError(t, entity.ValidateSignUp(account.Username, account.Email, account.Password))
+	require.NoError(t, userentity.ValidateSignUp(account.Username, account.Email, account.Password))
 }
 
 func TestCreateRegistersThroughTheCommandBus(t *testing.T) {
 	t.Parallel()
 
-	store := memstore.New(entity.EventTypes())
+	store := memstore.New(catalog.EventTypes())
 	cmds := cqrs.NewCommands()
 	cqrs.HandleCommand(cmds, command.RegisterUserHandler{Store: store})
 
@@ -60,16 +61,16 @@ func TestCreateRegistersThroughTheCommandBus(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, written.ID)
 
-	events := store.Events(entity.UserStreamID(written.ID))
+	events := store.Events(userentity.UserStreamID(written.ID))
 	require.Len(t, events, 1)
 
-	registered, ok := events[0].(entity.UserRegistered)
+	registered, ok := events[0].(userentity.UserRegistered)
 	require.True(t, ok, "the first event is %T", events[0])
 	assert.Equal(t, written.ID, registered.UserID)
 	assert.Equal(t, user.DemoUsername, registered.Username)
 	assert.Equal(t, user.DemoEmail, registered.Email)
 	assert.False(t, registered.At.Before(before))
 
-	owner := entity.User{PasswordHash: registered.PasswordHash}
+	owner := userentity.User{PasswordHash: registered.PasswordHash}
 	assert.True(t, owner.PasswordMatches(user.DemoPassword), "the stored hash is of the demo password")
 }

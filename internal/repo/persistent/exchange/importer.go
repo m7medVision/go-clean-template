@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -82,11 +82,11 @@ func planExchanges(rows []*models.ExchangeHistory) ([]eventstore.Import, []assig
 			assign = append(assign, assignment{RowID: row.ID, ID: id})
 		}
 
-		c := entity.Conversion{
+		c := exchangeentity.Conversion{
 			From: row.FromCurrency, To: row.ToCurrency, Amount: row.Amount, Rate: row.Rate,
 			Result: row.Result, RateDate: row.RateDate,
 		}
-		imports[j] = eventstore.Import{Aggregate: entity.ImportConversionAggregate(id.String(), row.UserID.String(), &c, row.CreatedAt)}
+		imports[j] = eventstore.Import{Aggregate: exchangeentity.ImportConversionAggregate(id.String(), row.UserID.String(), &c, row.CreatedAt)}
 	}
 
 	return imports, assign

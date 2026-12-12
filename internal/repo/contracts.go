@@ -1,7 +1,7 @@
-// Package repo holds the ports the use cases call: the ones every domain shares here, and each
-// domain's in the file named after it (task.go, user.go, …). go:generate writes gomock mocks of the
-// ones a test constructs to repomock/, one file per contract file (make mock). The packages under
-// internal/repo implement them.
+// Package repo holds the ports every domain shares: the event store, subscribers, and sessions.
+// Each domain's own ports live in the package under it (task, user, …). go:generate writes gomock
+// mocks of the ones a test constructs to repomock/, one file per contract file (make mock). The
+// packages under internal/repo implement them.
 package repo
 
 import (

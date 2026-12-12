@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/usecase/analytics/command"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -49,7 +49,7 @@ func TestDeliverAnalytics(t *testing.T) {
 			t.Parallel()
 
 			sink := &fakeSink{err: tt.sinkErr}
-			h := command.DeliverAnalyticsHandler{Sinks: map[string]repo.AnalyticsSink{"fake": sink}}
+			h := command.DeliverAnalyticsHandler{Sinks: map[string]analyticsport.AnalyticsSink{"fake": sink}}
 
 			_, err := h.Handle(t.Context(), command.DeliverAnalytics{Sink: tt.sink, Event: e})
 

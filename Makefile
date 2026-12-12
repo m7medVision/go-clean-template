@@ -244,7 +244,7 @@ integration-test: ### run integration-test
 
 mock: ### run mockgen: one mock file per contract file, from its go:generate directive
 	rm -rf ./internal/repo/repomock
-	go generate ./internal/repo
+	go generate ./internal/repo/...
 .PHONY: mock
 
 migrate-up: ### apply every pending migration to PG_URL's database

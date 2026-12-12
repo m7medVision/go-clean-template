@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
 	"github.com/m7medvision/go-clean-template/internal/repo/mailtmpl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,9 +16,9 @@ import (
 
 // fixtures holds every email with all its fields set. A template without one fails
 // TestEveryTemplateHasAFixture, so this list is the render test's coverage.
-func fixtures() map[string]entity.Email {
-	return map[string]entity.Email{
-		"welcome": entity.WelcomeEmail{
+func fixtures() map[string]mailentity.Email {
+	return map[string]mailentity.Email{
+		"welcome": mailentity.WelcomeEmail{
 			To:       "john@example.com",
 			Username: "johndoe",
 			LoginURL: "https://example.com/login",
@@ -27,9 +27,9 @@ func fixtures() map[string]entity.Email {
 }
 
 // zeroValues holds every email with no field set, so a template's {{else}} branches run too.
-func zeroValues() map[string]entity.Email {
-	return map[string]entity.Email{
-		"welcome": entity.WelcomeEmail{},
+func zeroValues() map[string]mailentity.Email {
+	return map[string]mailentity.Email{
+		"welcome": mailentity.WelcomeEmail{},
 	}
 }
 
@@ -53,8 +53,8 @@ func TestEveryEmailTypeHasATemplate(t *testing.T) {
 	names, err := mailtmpl.TemplateNames()
 	require.NoError(t, err)
 
-	want := make([]string, 0, len(entity.EmailTypes()))
-	for _, email := range entity.EmailTypes() {
+	want := make([]string, 0, len(mailentity.EmailTypes()))
+	for _, email := range mailentity.EmailTypes() {
 		want = append(want, email.Template())
 	}
 
@@ -111,7 +111,7 @@ func TestRender_UnknownTemplate(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = r.Render(context.Background(), unknownEmail{})
-	assert.True(t, errors.Is(err, entity.ErrUnknownEmail), "got %v", err)
+	assert.True(t, errors.Is(err, mailentity.ErrUnknownEmail), "got %v", err)
 }
 
 // noteEmail is a test-only email, so the renderer's tests do not depend on a real email type.

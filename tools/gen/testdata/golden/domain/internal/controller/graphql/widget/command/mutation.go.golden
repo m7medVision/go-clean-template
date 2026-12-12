@@ -1,0 +1,33 @@
+// Package command resolves the widget mutations.
+package command
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/m7medvision/go-clean-template/internal/controller/graphql/gqlerr"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/query"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+// Mutation resolves the widget mutations.
+type Mutation struct {
+	cmds *cqrs.Commands
+	qs   *cqrs.Queries
+	l    *slog.Logger
+}
+
+func New(b cqrs.Buses, l *slog.Logger) Mutation {
+	return Mutation{cmds: b.Commands, qs: b.Queries, l: l}
+}
+
+// result reads back the widget a mutation wrote, as its answer.
+func (m Mutation) result(ctx context.Context, userID, widgetID, op string) (*widgetentity.Widget, error) {
+	widget, err := cqrs.SendQuery(ctx, m.qs, query.GetWidget{UserID: userID, WidgetID: widgetID})
+	if err != nil {
+		return nil, gqlerr.Map(ctx, m.l, err, op)
+	}
+
+	return &widget, nil
+}

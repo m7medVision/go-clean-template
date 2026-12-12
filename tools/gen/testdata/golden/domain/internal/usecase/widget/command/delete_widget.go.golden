@@ -10,7 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
-// DeleteWidget deletes UserID's widget. Another user's widget is entity.ErrWidgetNotFound.
+// DeleteWidget deletes UserID's widget. Another user's widget is widgetentity.ErrWidgetNotFound.
 type DeleteWidget struct {
 	cqrs.Command[entity.Written]
 

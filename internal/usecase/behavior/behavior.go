@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
@@ -143,7 +144,7 @@ func (a *attempt) settle(ctx context.Context, err error) {
 	switch {
 	case err == nil:
 		a.record(ctx, a.limiter.ClearAccount)
-	case errors.Is(err, entity.ErrInvalidCredentials):
+	case errors.Is(err, userentity.ErrInvalidCredentials):
 		a.record(ctx, a.limiter.TakeAccountFailure)
 	}
 }

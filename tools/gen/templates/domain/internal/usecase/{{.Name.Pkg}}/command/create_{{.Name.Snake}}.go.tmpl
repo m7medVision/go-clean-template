@@ -27,7 +27,7 @@ type Create{{.Name.Go}}Handler struct {
 	Now   func() time.Time
 }
 
-// Handle is a stub: write it to save entity.New{{.Name.Go}}Aggregate through aggregate.Save.
+// Handle is a stub: write it to save {{.Name.Pkg}}entity.New{{.Name.Go}}Aggregate through aggregate.Save.
 func (Create{{.Name.Go}}Handler) Handle(_ context.Context, _ Create{{.Name.Go}}) (entity.Written, error) {
 	return entity.Written{}, fmt.Errorf("Create{{.Name.Go}}: %w", entity.ErrNotImplemented)
 }

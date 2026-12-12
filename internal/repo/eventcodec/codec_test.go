@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -111,9 +112,9 @@ func TestCodecRejectsAnUnknownType(t *testing.T) {
 func TestCodecKnowsEveryDomainEvent(t *testing.T) {
 	t.Parallel()
 
-	codec := eventcodec.New(entity.EventTypes())
+	codec := eventcodec.New(catalog.EventTypes())
 
-	for _, e := range entity.EventTypes() {
+	for _, e := range catalog.EventTypes() {
 		stored, err := codec.Encode(e)
 		require.NoError(t, err, e.EventType())
 

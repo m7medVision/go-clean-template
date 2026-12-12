@@ -8,6 +8,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -30,7 +31,7 @@ func TestCreateTask(t *testing.T) {
 		t.Parallel()
 
 		handler := newRouter(&fakeTask{
-			stored: mongotask.TaskWithAttributes{Task: entity.Task{ID: "task-1", Status: entity.TaskStatusTodo}},
+			stored: mongotask.TaskWithAttributes{Task: taskentity.Task{ID: "task-1", Status: taskentity.TaskStatusTodo}},
 		})
 
 		resp := resttest.Do(t.Context(), handler, http.MethodPost, "/v1/tasks", token, `{"title":"my task"}`)
@@ -51,8 +52,8 @@ func TestListAllTasks(t *testing.T) {
 	t.Parallel()
 
 	tk := &fakeTask{listed: []mongotask.TaskWithAttributes{
-		{ID: "task-1", UserID: "alice", Title: "Alice's", Status: entity.TaskStatusDone},
-		{ID: "task-2", UserID: "bob", Title: "Bob's", Status: entity.TaskStatusDone},
+		{ID: "task-1", UserID: "alice", Title: "Alice's", Status: taskentity.TaskStatusDone},
+		{ID: "task-2", UserID: "bob", Title: "Bob's", Status: taskentity.TaskStatusDone},
 	}}
 	handler := newRouter(tk)
 
@@ -61,8 +62,8 @@ func TestListAllTasks(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 
 	var body struct {
-		Tasks []entity.Task `json:"tasks"`
-		Total int           `json:"total"`
+		Tasks []taskentity.Task `json:"tasks"`
+		Total int               `json:"total"`
 	}
 
 	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
@@ -71,7 +72,7 @@ func TestListAllTasks(t *testing.T) {
 
 	assert.Equal(t, entity.Principal{UserID: "admin-1", Roles: []entity.Role{entity.RoleAdmin, entity.RoleUser}}, tk.gotCaller)
 	require.NotNil(t, tk.gotStatus)
-	assert.Equal(t, entity.TaskStatusDone, *tk.gotStatus)
+	assert.Equal(t, taskentity.TaskStatusDone, *tk.gotStatus)
 	assert.Equal(t, 5, tk.gotLimit)
 	assert.Equal(t, 10, tk.gotOffset)
 }

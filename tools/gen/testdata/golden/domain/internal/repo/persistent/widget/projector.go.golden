@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -16,18 +17,18 @@ import (
 // NewProjector keeps the widgets table, the widget read model, up to date from the widget events. The
 // worker runs it.
 func NewProjector(db *antdb.DB) projection.Projector {
-	return projection.NewProjector("widget", []string{"widgets"}, entity.WidgetEvents(), db, project)
+	return projection.NewProjector("widget", []string{"widgets"}, widgetentity.WidgetEvents(), db, project)
 }
 
 // project applies one event to the widgets table. Inserting leaves an existing row alone, so
 // replaying one widget's first event never overwrites it.
 func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
-	case entity.WidgetCreated:
+	case widgetentity.WidgetCreated:
 		return insertWidget(ctx, db, ev.WidgetID, ev.UserID, ev.At, ev.At)
-	case entity.WidgetUpdated:
+	case widgetentity.WidgetUpdated:
 		return touchWidget(ctx, db, ev.WidgetID, ev.At)
-	case entity.WidgetDeleted:
+	case widgetentity.WidgetDeleted:
 		return deleteWidget(ctx, db, ev.WidgetID)
 	default:
 		return entity.ErrUnhandledEvent

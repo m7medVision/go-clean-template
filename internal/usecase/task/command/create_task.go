@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -24,7 +25,7 @@ type CreateTask struct {
 
 func (c CreateTask) ActorID() string { return c.UserID }
 
-func (c CreateTask) Validate() error { return entity.ValidateTaskText(c.Title, c.Description) }
+func (c CreateTask) Validate() error { return taskentity.ValidateTaskText(c.Title, c.Description) }
 
 // CreateTaskHandler's Now is the clock (time.Now when nil).
 type CreateTaskHandler struct {
@@ -35,7 +36,7 @@ type CreateTaskHandler struct {
 func (h CreateTaskHandler) Handle(ctx context.Context, cmd CreateTask) (entity.Written, error) {
 	id := uuid.NewString()
 
-	written, err := aggregate.Save(ctx, h.Store, entity.NewTaskAggregate(id, cmd.UserID, cmd.Title, cmd.Description, aggregate.Now(h.Now)))
+	written, err := aggregate.Save(ctx, h.Store, taskentity.NewTaskAggregate(id, cmd.UserID, cmd.Title, cmd.Description, aggregate.Now(h.Now)))
 	if err != nil {
 		return entity.Written{}, fmt.Errorf("CreateTask - aggregate.Save: %w", err)
 	}

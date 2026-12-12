@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/factory/widget"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
@@ -30,7 +31,7 @@ func TestWidgetSendsItsCommandOnTheBus(t *testing.T) {
 	t.Parallel()
 
 	cmds := cqrs.NewCommands()
-	cqrs.HandleCommand(cmds, command.CreateWidgetHandler{Store: memstore.New(entity.EventTypes())})
+	cqrs.HandleCommand(cmds, command.CreateWidgetHandler{Store: memstore.New(catalog.EventTypes())})
 
 	written, err := widget.Widget(factory.NewFaker(1)).Create(t.Context(), cmds, widget.OwnedBy(_owner))
 

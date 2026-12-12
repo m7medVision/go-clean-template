@@ -5,24 +5,25 @@ import (
 	"fmt"
 
 	"{{.Module}}/internal/entity"
-	"{{.Module}}/internal/repo"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
+	{{.Name.Pkg}}port "{{.Module}}/internal/repo/{{.Name.Pkg}}"
 	"{{.Module}}/pkg/cqrs"
 )
 
 // List{{.Name.Plural.Go}} lists one page of UserID's {{.Name.Plural.Words}}, newest first. Its Page's Validate refuses
 // a page out of bounds; what a list filters by goes here too.
 type List{{.Name.Plural.Go}} struct {
-	cqrs.Query[entity.List[entity.{{.Name.Go}}]]
+	cqrs.Query[entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}]]
 	entity.Page
 
 	UserID string
 }
 
 type List{{.Name.Plural.Go}}Handler struct {
-	{{.Name.Plural.Go}} repo.{{.Name.Go}}ReadModel
+	{{.Name.Plural.Go}} {{.Name.Pkg}}port.{{.Name.Go}}ReadModel
 }
 
 // Handle is a stub: write it to read the page with h.{{.Name.Plural.Go}}.List.
-func (List{{.Name.Plural.Go}}Handler) Handle(_ context.Context, _ List{{.Name.Plural.Go}}) (entity.List[entity.{{.Name.Go}}], error) {
-	return entity.List[entity.{{.Name.Go}}]{}, fmt.Errorf("List{{.Name.Plural.Go}}: %w", entity.ErrNotImplemented)
+func (List{{.Name.Plural.Go}}Handler) Handle(_ context.Context, _ List{{.Name.Plural.Go}}) (entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}], error) {
+	return entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}]{}, fmt.Errorf("List{{.Name.Plural.Go}}: %w", entity.ErrNotImplemented)
 }

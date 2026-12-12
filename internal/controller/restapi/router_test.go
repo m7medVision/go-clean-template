@@ -13,6 +13,8 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/user"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
 	userquery "github.com/m7medvision/go-clean-template/internal/usecase/user/query"
@@ -29,16 +31,16 @@ func newRouter(b cqrs.Buses) http.Handler {
 }
 
 // userBuses read registered back with GetUser.
-func userBuses(registered *entity.User) cqrs.Buses {
+func userBuses(registered *userentity.User) cqrs.Buses {
 	b := resttest.NewBuses()
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[userquery.GetUser, entity.User](
-		func(context.Context, userquery.GetUser) (entity.User, error) { return *registered, nil }))
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[userquery.GetUser, userentity.User](
+		func(context.Context, userquery.GetUser) (userentity.User, error) { return *registered, nil }))
 
 	return b
 }
 
 // taskBuses answers UpdateTask, and reads stored back with GetTask.
-func taskBuses(stored *entity.Task) cqrs.Buses {
+func taskBuses(stored *taskentity.Task) cqrs.Buses {
 	cmds, qs := cqrs.NewCommands(), cqrs.NewQueries()
 
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.UpdateTask, entity.Written](
@@ -56,7 +58,7 @@ func taskBuses(stored *entity.Task) cqrs.Buses {
 func TestResponseBodyHasNoSchemaLink(t *testing.T) {
 	t.Parallel()
 
-	handler := newRouter(userBuses(&entity.User{ID: "user-1"}))
+	handler := newRouter(userBuses(&userentity.User{ID: "user-1"}))
 
 	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/user/profile", resttest.Token(t), "")
 	require.Equal(t, http.StatusOK, resp.Code)
@@ -67,7 +69,7 @@ func TestResponseBodyHasNoSchemaLink(t *testing.T) {
 func TestUnknownBodyFieldsAreIgnored(t *testing.T) {
 	t.Parallel()
 
-	handler := newRouter(taskBuses(&entity.Task{ID: "task-1", Status: entity.TaskStatusTodo}))
+	handler := newRouter(taskBuses(&taskentity.Task{ID: "task-1", Status: taskentity.TaskStatusTodo}))
 
 	resp := resttest.Do(t.Context(), handler, http.MethodPut, "/v1/tasks/task-1", resttest.Token(t),
 		`{"id":"task-1","title":"t","description":"","status":"todo","created_at":"2026-01-01T00:00:00Z"}`)
@@ -77,7 +79,7 @@ func TestUnknownBodyFieldsAreIgnored(t *testing.T) {
 func TestValidationErrorDoesNotEchoInput(t *testing.T) {
 	t.Parallel()
 
-	handler := newRouter(taskBuses(&entity.Task{}))
+	handler := newRouter(taskBuses(&taskentity.Task{}))
 
 	resp := resttest.Do(t.Context(), handler, http.MethodPost, "/v1/auth/register", "",
 		`{"username":"johndoe","email":"john@example.com","password":"s3cr"}`)

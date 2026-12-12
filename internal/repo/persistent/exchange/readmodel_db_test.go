@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -36,7 +37,7 @@ func readModel(t *testing.T) (context.Context, *antdb.DB, uuid.UUID) {
 	return ctx, db, uuid.New()
 }
 
-func store(t *testing.T, db *antdb.DB, userID, conversionID uuid.UUID, at time.Time) entity.Conversion {
+func store(t *testing.T, db *antdb.DB, userID, conversionID uuid.UUID, at time.Time) exchangeentity.Conversion {
 	t.Helper()
 
 	ctx := t.Context()
@@ -56,7 +57,7 @@ func store(t *testing.T, db *antdb.DB, userID, conversionID uuid.UUID, at time.T
 
 	require.NoError(t, db.Context(ctx).ExchangeHistories.Insert(ctx, &row))
 
-	return entity.Conversion{
+	return exchangeentity.Conversion{
 		UserID: userID.String(), From: row.FromCurrency, To: row.ToCurrency, Amount: row.Amount,
 		Rate: row.Rate, Result: row.Result, RateDate: row.RateDate,
 	}
@@ -64,7 +65,7 @@ func store(t *testing.T, db *antdb.DB, userID, conversionID uuid.UUID, at time.T
 
 // assertConversions compares conversions by value: a numeric column reads back with the scale
 // Postgres stored, so the decimals are equal without being identical.
-func assertConversions(t *testing.T, want, got []entity.Conversion) {
+func assertConversions(t *testing.T, want, got []exchangeentity.Conversion) {
 	t.Helper()
 
 	require.Len(t, got, len(want))
@@ -90,7 +91,7 @@ func TestConversionReadsTheConversion(t *testing.T) {
 	got, err := exchange.NewReadModel(db).Conversion(ctx, conversionID.String())
 
 	require.NoError(t, err)
-	assertConversions(t, []entity.Conversion{want}, []entity.Conversion{got})
+	assertConversions(t, []exchangeentity.Conversion{want}, []exchangeentity.Conversion{got})
 }
 
 func TestConversionOfAConversionThatIsNotThereIsNotFound(t *testing.T) {
@@ -100,7 +101,7 @@ func TestConversionOfAConversionThatIsNotThereIsNotFound(t *testing.T) {
 
 	_, err := exchange.NewReadModel(db).Conversion(ctx, uuid.NewString())
 
-	require.ErrorIs(t, err, entity.ErrConversionNotFound)
+	require.ErrorIs(t, err, exchangeentity.ErrConversionNotFound)
 }
 
 func TestHistoryReadsTheUsersConversionsNewestFirst(t *testing.T) {
@@ -117,7 +118,7 @@ func TestHistoryReadsTheUsersConversionsNewestFirst(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, got.Total)
-	assertConversions(t, []entity.Conversion{newer, older}, got.Items)
+	assertConversions(t, []exchangeentity.Conversion{newer, older}, got.Items)
 }
 
 func TestHistoryReadsOnePage(t *testing.T) {
@@ -134,5 +135,5 @@ func TestHistoryReadsOnePage(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, got.Total)
-	assertConversions(t, []entity.Conversion{middle}, got.Items)
+	assertConversions(t, []exchangeentity.Conversion{middle}, got.Items)
 }

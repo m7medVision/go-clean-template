@@ -22,6 +22,8 @@ omit_getters: true
 # entry below. The entries are the types autobind would get wrong.
 autobind:
   - github.com/m7medvision/go-clean-template/internal/entity
+  - github.com/m7medvision/go-clean-template/internal/entity/task
+  - github.com/m7medvision/go-clean-template/internal/entity/flag
 
 models:
   # entity.Conversion holds decimals, which GraphQL carries as strings: gqlgen generates
@@ -29,14 +31,14 @@ models:
   Conversion:
     forceGenerate: true
   TaskStatus:
-    model: github.com/m7medvision/go-clean-template/internal/entity.TaskStatus
+    model: github.com/m7medvision/go-clean-template/internal/entity/task.TaskStatus
     enum_values:
       TODO:
-        value: github.com/m7medvision/go-clean-template/internal/entity.TaskStatusTodo
+        value: github.com/m7medvision/go-clean-template/internal/entity/task.TaskStatusTodo
       IN_PROGRESS:
-        value: github.com/m7medvision/go-clean-template/internal/entity.TaskStatusInProgress
+        value: github.com/m7medvision/go-clean-template/internal/entity/task.TaskStatusInProgress
       DONE:
-        value: github.com/m7medvision/go-clean-template/internal/entity.TaskStatusDone
+        value: github.com/m7medvision/go-clean-template/internal/entity/task.TaskStatusDone
   # A task as the API reads it is the event-sourced task plus its attributes from MongoDB.
   Task:
     model: github.com/m7medvision/go-clean-template/internal/entity/mongo/task.TaskWithAttributes

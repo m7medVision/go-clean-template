@@ -6,6 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/stretchr/testify/assert"
@@ -19,7 +21,7 @@ func id() uuid.UUID { return uuid.MustParse("11111111-1111-4111-8111-11111111111
 func TestUserRegisteredInsertsTheUser(t *testing.T) {
 	t.Parallel()
 
-	row, identities, err := user.PlanUser(entity.UserRegistered{
+	row, identities, err := user.PlanUser(userentity.UserRegistered{
 		UserID: id().String(), Username: "jo", Email: "jo@example.com", PasswordHash: "h", At: at(),
 	})
 	require.NoError(t, err)
@@ -33,7 +35,7 @@ func TestUserRegisteredInsertsTheUser(t *testing.T) {
 func TestUserRegisteredViaOIDCInsertsTheUserAndTheIdentity(t *testing.T) {
 	t.Parallel()
 
-	row, identities, err := user.PlanUser(entity.UserRegisteredViaOIDC{
+	row, identities, err := user.PlanUser(userentity.UserRegisteredViaOIDC{
 		UserID: id().String(), Username: "jo", Email: "jo@example.com", Issuer: "iss", Subject: "sub", At: at(),
 	})
 	require.NoError(t, err)
@@ -49,9 +51,9 @@ func TestUserImportedInsertsTheUserAndEachIdentity(t *testing.T) {
 
 	later := at().Add(time.Hour)
 
-	row, identities, err := user.PlanUser(entity.UserImported{
+	row, identities, err := user.PlanUser(userentity.UserImported{
 		UserID: id().String(), Username: "jo", Email: "jo@example.com", PasswordHash: "h", CreatedAt: at(), UpdatedAt: later,
-		Identities: []entity.UserIdentity{{Issuer: "a", Subject: "1", CreatedAt: at()}, {Issuer: "b", Subject: "2", CreatedAt: at()}},
+		Identities: []userentity.UserIdentity{{Issuer: "a", Subject: "1", CreatedAt: at()}, {Issuer: "b", Subject: "2", CreatedAt: at()}},
 	})
 	require.NoError(t, err)
 
@@ -69,6 +71,6 @@ func TestTheUserProjectorHasACaseForEveryEventItHandles(t *testing.T) {
 		require.NotErrorIs(t, err, entity.ErrUnhandledEvent, e.EventType())
 	}
 
-	_, _, err := user.PlanUser(entity.TaskDeleted{})
+	_, _, err := user.PlanUser(taskentity.TaskDeleted{})
 	require.ErrorIs(t, err, entity.ErrUnhandledEvent)
 }

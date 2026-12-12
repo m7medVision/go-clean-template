@@ -5,6 +5,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/graphqltest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -26,20 +27,20 @@ func TestUnauthenticated(t *testing.T) {
 func TestListTasks(t *testing.T) {
 	t.Parallel()
 
-	tk := &fakeTask{stored: entity.Task{ID: "task-1", Status: entity.TaskStatusTodo}}
+	tk := &fakeTask{stored: taskentity.Task{ID: "task-1", Status: taskentity.TaskStatusTodo}}
 
 	resp := do(t, tk, true, `query { tasks(status: TODO, limit: 5) { total tasks { id status } } }`, nil)
 
 	require.Empty(t, resp.Errors)
 	assert.JSONEq(t, `{"total":1,"tasks":[{"id":"task-1","status":"TODO"}]}`, string(resp.Data["tasks"]))
 	require.NotNil(t, tk.listStatus)
-	assert.Equal(t, entity.TaskStatusTodo, *tk.listStatus)
+	assert.Equal(t, taskentity.TaskStatusTodo, *tk.listStatus)
 }
 
 func TestAllTasks(t *testing.T) {
 	t.Parallel()
 
-	tk := &fakeTask{stored: entity.Task{ID: "task-1", UserID: "bob", Status: entity.TaskStatusDone}}
+	tk := &fakeTask{stored: taskentity.Task{ID: "task-1", UserID: "bob", Status: taskentity.TaskStatusDone}}
 
 	resp := doAs(t, tk, []string{"admin"}, `query { allTasks(status: DONE, limit: 5) { total tasks { id userId } } }`)
 
@@ -47,7 +48,7 @@ func TestAllTasks(t *testing.T) {
 	assert.JSONEq(t, `{"total":1,"tasks":[{"id":"task-1","userId":"bob"}]}`, string(resp.Data["allTasks"]))
 	assert.Equal(t, entity.Principal{UserID: graphqltest.UserID, Roles: []entity.Role{entity.RoleAdmin}}, tk.listCaller)
 	require.NotNil(t, tk.listStatus)
-	assert.Equal(t, entity.TaskStatusDone, *tk.listStatus)
+	assert.Equal(t, taskentity.TaskStatusDone, *tk.listStatus)
 }
 
 func TestAllTasksUnauthenticated(t *testing.T) {

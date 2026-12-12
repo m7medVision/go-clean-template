@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony/ceremonytest"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey/command"
 	"github.com/stretchr/testify/assert"
@@ -23,13 +23,13 @@ func TestFinishPasskeyRegistrationRecordsTheCredential(t *testing.T) {
 		context.Background(), command.FinishPasskeyRegistration{UserID: f.user.ID, Token: token, Name: " Laptop ", Body: body})
 	require.NoError(t, err)
 
-	id := entity.PasskeyID(f.cred.ID)
+	id := passkeyentity.PasskeyID(f.cred.ID)
 	assert.Equal(t, id.String(), written.ID)
 
 	events := f.events(id)
 	require.Len(t, events, 1)
 
-	registered, ok := events[0].(entity.PasskeyRegistered)
+	registered, ok := events[0].(passkeyentity.PasskeyRegistered)
 	require.True(t, ok)
 	assert.Equal(t, f.user.ID, registered.UserID)
 	assert.Equal(t, "Laptop", registered.Name)
@@ -53,8 +53,8 @@ func TestRegisteringACredentialTwiceIsErrPasskeyExists(t *testing.T) {
 	_, err := command.FinishPasskeyRegistrationHandler{Ceremony: f.ceremony, Store: f.store}.Handle(context.Background(),
 		command.FinishPasskeyRegistration{UserID: f.user.ID, Token: token, Name: "Again", Body: body})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyExists)
-	assert.Len(t, f.events(entity.PasskeyID(f.cred.ID)), 1)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyExists)
+	assert.Len(t, f.events(passkeyentity.PasskeyID(f.cred.ID)), 1)
 }
 
 func TestAnInvalidRegistrationRecordsNothing(t *testing.T) {
@@ -66,8 +66,8 @@ func TestAnInvalidRegistrationRecordsNothing(t *testing.T) {
 	_, err := command.FinishPasskeyRegistrationHandler{Ceremony: f.ceremony, Store: f.store}.Handle(context.Background(),
 		command.FinishPasskeyRegistration{UserID: f.user.ID, Token: ceremonytest.Tamper(t, token), Name: "x", Body: body})
 
-	require.ErrorIs(t, err, entity.ErrPasskeyCeremonyInvalid)
-	assert.Empty(t, f.events(entity.PasskeyID(f.cred.ID)))
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyCeremonyInvalid)
+	assert.Empty(t, f.events(passkeyentity.PasskeyID(f.cred.ID)))
 }
 
 func TestRenamePasskeyRecordsTheNewName(t *testing.T) {
@@ -81,7 +81,7 @@ func TestRenamePasskeyRecordsTheNewName(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, id.String(), written.ID)
 
-	assert.Equal(t, entity.PasskeyRenamed{PasskeyID: id, Name: "Passkey", At: now()}, f.events(id)[1])
+	assert.Equal(t, passkeyentity.PasskeyRenamed{PasskeyID: id, Name: "Passkey", At: now()}, f.events(id)[1])
 }
 
 func TestDeletePasskeyRecordsTheDeletion(t *testing.T) {
@@ -94,7 +94,7 @@ func TestDeletePasskeyRecordsTheDeletion(t *testing.T) {
 		command.DeletePasskey{UserID: f.user.ID, ID: id.String()})
 	require.NoError(t, err)
 
-	assert.Equal(t, entity.PasskeyDeleted{PasskeyID: id, At: now()}, f.events(id)[1])
+	assert.Equal(t, passkeyentity.PasskeyDeleted{PasskeyID: id, At: now()}, f.events(id)[1])
 }
 
 func TestRenameAndDeleteOfAnUnknownIDAreNotFound(t *testing.T) {
@@ -105,15 +105,15 @@ func TestRenameAndDeleteOfAnUnknownIDAreNotFound(t *testing.T) {
 	ctx := context.Background()
 
 	for name, target := range map[string]command.DeletePasskey{
-		"a missing one":     {UserID: f.user.ID, ID: entity.PasskeyID{9}.String()},
+		"a missing one":     {UserID: f.user.ID, ID: passkeyentity.PasskeyID{9}.String()},
 		"one not base64url": {UserID: f.user.ID, ID: "not base64!"},
 	} {
 		_, err := command.DeletePasskeyHandler{Store: f.store}.Handle(ctx, target)
-		require.ErrorIs(t, err, entity.ErrPasskeyNotFound, name)
+		require.ErrorIs(t, err, passkeyentity.ErrPasskeyNotFound, name)
 
 		_, err = command.RenamePasskeyHandler{Store: f.store}.Handle(ctx,
 			command.RenamePasskey{UserID: target.UserID, ID: target.ID, Name: "x"})
-		require.ErrorIs(t, err, entity.ErrPasskeyNotFound, name)
+		require.ErrorIs(t, err, passkeyentity.ErrPasskeyNotFound, name)
 	}
 
 	assert.Len(t, f.events(id), 1)

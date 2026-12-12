@@ -1,0 +1,48 @@
+package command
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"{{.Module}}/internal/controller/authn"
+	"{{.Module}}/internal/controller/restapi/v1/apidoc"
+	"{{.Module}}/internal/controller/restapi/v1/apierr"
+	httpapi "{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/api"
+	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
+	"{{.Module}}/pkg/cqrs"
+)
+
+type create{{.Name.Go}}Input struct {
+	Body httpapi.Create{{.Name.Go}}
+}
+
+// create{{.Name.Go}} sends Create{{.Name.Go}}, then reads the {{.Name.Words}} back. The fields of the request body
+// go into the command once they are added: name the input to read them.
+func Create{{.Name.Go}}(h *httpapi.Handler, api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID:   "create-{{.Name.Kebab}}",
+		Summary:       "Create {{.Name.Words}}",
+		Description:   "Create one {{.Name.Words}} for the current user",
+		Method:        http.MethodPost,
+		Path:          "/v1/{{.Name.Plural.Kebab}}",
+		Tags:          []string{httpapi.Tag},
+		Security:      []map[string][]string{{"{{"}}apidoc.BearerAuthScheme: {}}},
+		DefaultStatus: http.StatusCreated,
+		Errors:        apierr.CommandErrors(http.StatusUnauthorized, http.StatusNotImplemented),
+	}, func(ctx context.Context, _ *create{{.Name.Go}}Input) (*httpapi.{{.Name.Go}}Output, error) {
+		userID := authn.MustCaller(ctx).UserID
+
+		written, err := cqrs.SendCommand(ctx, h.Cmds, command.Create{{.Name.Go}}{UserID: userID})
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "create{{.Name.Go}}")
+		}
+
+		{{.Name.Lower}}, err := h.ReadBack(ctx, userID, written.ID)
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "create{{.Name.Go}}")
+		}
+
+		return &httpapi.{{.Name.Go}}Output{Body: {{.Name.Lower}}}, nil
+	})
+}

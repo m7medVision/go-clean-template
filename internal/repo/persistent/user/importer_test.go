@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/stretchr/testify/assert"
@@ -29,8 +30,8 @@ func TestEachUserRowBecomesAStreamHoldingUserImportedWithItsClaims(t *testing.T)
 	)
 	require.Len(t, imports, 2)
 
-	assert.Equal(t, entity.UserStreamID(jo.String()), imports[0].Aggregate.StreamID())
-	assert.Equal(t, []entity.Event{entity.UserImported{
+	assert.Equal(t, userentity.UserStreamID(jo.String()), imports[0].Aggregate.StreamID())
+	assert.Equal(t, []entity.Event{userentity.UserImported{
 		UserID: jo.String(), Username: "jo", Email: "jo@example.com", PasswordHash: "h", CreatedAt: at(), UpdatedAt: at(),
 	}}, imports[0].Aggregate.Pending())
 
@@ -41,8 +42,8 @@ func TestEachUserRowBecomesAStreamHoldingUserImportedWithItsClaims(t *testing.T)
 	}
 
 	assert.Equal(t, map[string]string{
-		entity.ClaimUserEmail:    "al@example.com",
-		entity.ClaimUserUsername: "al",
-		entity.ClaimOIDCIdentity: entity.OIDCIdentity("iss", "sub"),
+		userentity.ClaimUserEmail:    "al@example.com",
+		userentity.ClaimUserUsername: "al",
+		userentity.ClaimOIDCIdentity: userentity.OIDCIdentity("iss", "sub"),
 	}, claimed)
 }

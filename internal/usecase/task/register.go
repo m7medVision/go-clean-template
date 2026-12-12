@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -12,8 +13,8 @@ import (
 
 type Deps struct {
 	Store      repo.EventStore
-	Tasks      repo.TaskReadModel
-	Attributes repo.TaskAttributesStore
+	Tasks      taskrepo.TaskReadModel
+	Attributes taskrepo.TaskAttributesStore
 	Logger     *slog.Logger
 	Flags      *flags.Client
 }

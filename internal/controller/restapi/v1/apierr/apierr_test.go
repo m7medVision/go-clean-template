@@ -11,6 +11,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/apierr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,14 +27,14 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		status int
 		detail string
 	}{
-		{entity.ErrInvalidTransition, http.StatusBadRequest, "invalid status transition"},
-		{entity.ErrInvalidCredentials, http.StatusUnauthorized, "invalid credentials"},
-		{entity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
-		{entity.ErrTaskNotFound, http.StatusNotFound, "task not found"},
-		{entity.ErrUserAlreadyExists, http.StatusConflict, "user already exists"},
+		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "invalid status transition"},
+		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "invalid credentials"},
+		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
+		{taskentity.ErrTaskNotFound, http.StatusNotFound, "task not found"},
+		{userentity.ErrUserAlreadyExists, http.StatusConflict, "user already exists"},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
-		{entity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},
+		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},
 		{entity.ErrNotImplemented, http.StatusNotImplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, http.StatusTooManyRequests, "too many attempts"},
 		{errors.New("db down"), http.StatusInternalServerError, "internal server error"}, //nolint:err113 // a one-off error is the point

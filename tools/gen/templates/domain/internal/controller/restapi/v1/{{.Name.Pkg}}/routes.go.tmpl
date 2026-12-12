@@ -1,0 +1,24 @@
+// Package {{.Name.Pkg}} serves the v1 {{.Name.Words}} operations over REST.
+package {{.Name.Pkg}}
+
+import (
+	"log/slog"
+
+	"github.com/danielgtaylor/huma/v2"
+	httpapi "{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/api"
+	"{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/command"
+	"{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/query"
+	"{{.Module}}/pkg/cqrs"
+)
+
+// NewRoutes registers the {{.Name.Words}} operations. Until its handler is written, each answers 501, which
+// its Errors list: drop http.StatusNotImplemented from them once it no longer can.
+func NewRoutes(api huma.API, b cqrs.Buses, l *slog.Logger) {
+	h := &httpapi.Handler{Cmds: b.Commands, Queries: b.Queries, Log: l}
+
+	command.Create{{.Name.Go}}(h, api)
+	command.Update{{.Name.Go}}(h, api)
+	command.Delete{{.Name.Go}}(h, api)
+	query.List{{.Name.Plural.Go}}(h, api)
+	query.Get{{.Name.Go}}(h, api)
+}

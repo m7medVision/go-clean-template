@@ -1,12 +1,12 @@
-new-usecase widget archive-widget (dry run): 9 files to create, 3 to edit
+new-usecase widget archive-widget (dry run): 9 files to create, 4 to edit
 
 create internal/controller/graphql/schema/archive_widget.graphqls
-create internal/controller/graphql/widget/archive_widget.go
 create internal/controller/graphql/widget/archive_widget_test.go
-create internal/controller/grpc/v1/widget/archive_widget.go
+create internal/controller/graphql/widget/command/archive_widget.go
 create internal/controller/grpc/v1/widget/archive_widget_test.go
-create internal/controller/restapi/v1/widget/archive_widget.go
+create internal/controller/grpc/v1/widget/command/archive_widget.go
 create internal/controller/restapi/v1/widget/archive_widget_test.go
+create internal/controller/restapi/v1/widget/command/archive_widget.go
 create internal/usecase/widget/command/archive_widget.go
 create internal/usecase/widget/command/archive_widget_test.go
 
@@ -34,18 +34,28 @@ edit   docs/proto/v1/widget.proto
   +   string id = 1;
   + }
 
-edit   internal/controller/restapi/v1/widget/controller.go
-  @@ line 32
-    	r.getWidget(api)
-    	r.updateWidget(api)
-    	r.deleteWidget(api)
-  + 	r.archiveWidget(api)
+edit   internal/controller/grpc/v1/widget/server.go
+  @@ line 53
+    func (s *Server) ListWidgets(ctx context.Context, req *v1.ListWidgetsRequest) (*v1.ListWidgetsResponse, error) {
+    	return s.queries.ListWidgets(ctx, req)
     }
-    
-    func (r *controller) readBack(ctx context.Context, userID, widgetID string) (entity.Widget, error) {
+  + 
+  + func (s *Server) ArchiveWidget(ctx context.Context, req *v1.ArchiveWidgetRequest) (*v1.ArchiveWidgetResponse, error) {
+  + 	return s.commands.ArchiveWidget(ctx, req)
+  + }
+
+edit   internal/controller/restapi/v1/widget/routes.go
+  @@ line 22
+    	command.CreateWidget(h, api)
+    	command.UpdateWidget(h, api)
+    	command.DeleteWidget(h, api)
+  + 	command.ArchiveWidget(h, api)
+    	query.ListWidgets(h, api)
+    	query.GetWidget(h, api)
+    }
 
 edit   internal/usecase/widget/register.go
-  @@ line 19
+  @@ line 20
     	cqrs.HandleCommand(cmds, command.CreateWidgetHandler{Store: d.Store})
     	cqrs.HandleCommand(cmds, command.UpdateWidgetHandler{Store: d.Store})
     	cqrs.HandleCommand(cmds, command.DeleteWidgetHandler{Store: d.Store})

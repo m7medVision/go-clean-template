@@ -1,5 +1,5 @@
 // Package ceremony runs the WebAuthn ceremonies of passkey registration and login, as
-// repo.PasskeyCeremony. go-webauthn stays inside this package: callers pass and get the WebAuthn
+// passkeyrepo.PasskeyCeremony. go-webauthn stays inside this package: callers pass and get the WebAuthn
 // JSON the browser speaks, and a ceremony's state travels between begin and finish in a signed
 // token. It stores nothing: the passkey commands and queries decide what to read and what to record.
 package ceremony
@@ -15,8 +15,9 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
+	passkeyrepo "github.com/m7medvision/go-clean-template/internal/repo/passkey"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
 )
 
@@ -31,7 +32,7 @@ type Ceremony struct {
 	now      func() time.Time
 }
 
-var _ repo.PasskeyCeremony = (*Ceremony)(nil)
+var _ passkeyrepo.PasskeyCeremony = (*Ceremony)(nil)
 
 // New returns the ceremony of rp, the relying party: who passkeys are registered with, and where
 // from. Its tokens are signed with a key derived from secret and last rp.CeremonyTimeout, which the
@@ -71,7 +72,7 @@ func New(secret string, rp config.WebAuthn, now func() time.Time) (*Ceremony, er
 // passkey. A zero authTime (a token without one) is too old.
 func (c *Ceremony) CheckReauth(authTime time.Time) error {
 	if authTime.IsZero() || c.now().Sub(authTime) > c.reauth {
-		return fmt.Errorf("signed in at %s: %w", authTime.UTC().Format(time.RFC3339), entity.ErrPasskeyReauthRequired)
+		return fmt.Errorf("signed in at %s: %w", authTime.UTC().Format(time.RFC3339), passkeyentity.ErrPasskeyReauthRequired)
 	}
 
 	return nil
@@ -79,16 +80,16 @@ func (c *Ceremony) CheckReauth(authTime time.Time) error {
 
 // BeginRegistration returns the creation options for navigator.credentials.create, excluding the
 // user's stored passkeys, and the token FinishRegistration needs.
-func (c *Ceremony) BeginRegistration(user *entity.User, stored []entity.Passkey) (entity.CeremonyStarted, error) {
+func (c *Ceremony) BeginRegistration(user *userentity.User, stored []passkeyentity.Passkey) (passkeyentity.CeremonyStarted, error) {
 	acc, err := newAccount(user, stored)
 	if err != nil {
-		return entity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginRegistration - newAccount: %w", err)
+		return passkeyentity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginRegistration - newAccount: %w", err)
 	}
 
 	creation, session, err := c.webauthn.BeginRegistration(acc,
 		webauthn.WithExclusions(webauthn.Credentials(acc.credentials).CredentialDescriptors()))
 	if err != nil {
-		return entity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginRegistration - c.webauthn.BeginRegistration: %w", err)
+		return passkeyentity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginRegistration - c.webauthn.BeginRegistration: %w", err)
 	}
 
 	return c.started(creation.Response, session)
@@ -96,8 +97,8 @@ func (c *Ceremony) BeginRegistration(user *entity.User, stored []entity.Passkey)
 
 // FinishRegistration verifies the browser's credential (PublicKeyCredential.toJSON) against the
 // ceremony in token, begun for userID, and returns the credential's ID and record to store. A token
-// or body that does not complete the ceremony is entity.ErrPasskeyCeremonyInvalid.
-func (c *Ceremony) FinishRegistration(userID, token string, body []byte) (entity.PasskeyID, json.RawMessage, error) {
+// or body that does not complete the ceremony is passkeyentity.ErrPasskeyCeremonyInvalid.
+func (c *Ceremony) FinishRegistration(userID, token string, body []byte) (passkeyentity.PasskeyID, json.RawMessage, error) {
 	session, err := c.verifySession(token)
 	if err != nil {
 		return nil, nil, fmt.Errorf("ceremony - FinishRegistration - c.verifySession: %w", err)
@@ -111,14 +112,14 @@ func (c *Ceremony) FinishRegistration(userID, token string, body []byte) (entity
 	parsed, err := protocol.ParseCredentialCreationResponseBody(bytes.NewReader(body))
 	if err != nil {
 		return nil, nil, fmt.Errorf("ceremony - FinishRegistration - protocol.ParseCredentialCreationResponseBody: %w: %w",
-			entity.ErrPasskeyCeremonyInvalid, err)
+			passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	// The account's handle must match the one the session was begun for; CreateCredential checks it.
 	credential, err := c.webauthn.CreateCredential(&account{handle: handle}, session, parsed)
 	if err != nil {
 		return nil, nil, fmt.Errorf("ceremony - FinishRegistration - c.webauthn.CreateCredential: %w: %w",
-			entity.ErrPasskeyCeremonyInvalid, err)
+			passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	record, err := json.Marshal(credential)
@@ -132,41 +133,41 @@ func (c *Ceremony) FinishRegistration(userID, token string, body []byte) (entity
 // BeginLogin returns the request options for a discoverable navigator.credentials.get (no
 // allowCredentials: the authenticator offers its passkeys for this RP) and the token FinishLogin
 // needs.
-func (c *Ceremony) BeginLogin() (entity.CeremonyStarted, error) {
+func (c *Ceremony) BeginLogin() (passkeyentity.CeremonyStarted, error) {
 	assertion, session, err := c.webauthn.BeginDiscoverableLogin()
 	if err != nil {
-		return entity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginLogin - c.webauthn.BeginDiscoverableLogin: %w", err)
+		return passkeyentity.CeremonyStarted{}, fmt.Errorf("ceremony - BeginLogin - c.webauthn.BeginDiscoverableLogin: %w", err)
 	}
 
 	return c.started(assertion.Response, session)
 }
 
-func (c *Ceremony) started(options any, session *webauthn.SessionData) (entity.CeremonyStarted, error) {
+func (c *Ceremony) started(options any, session *webauthn.SessionData) (passkeyentity.CeremonyStarted, error) {
 	encoded, err := json.Marshal(options)
 	if err != nil {
-		return entity.CeremonyStarted{}, fmt.Errorf("ceremony - json.Marshal options: %w", err)
+		return passkeyentity.CeremonyStarted{}, fmt.Errorf("ceremony - json.Marshal options: %w", err)
 	}
 
 	token, err := c.signSession(session)
 	if err != nil {
-		return entity.CeremonyStarted{}, err
+		return passkeyentity.CeremonyStarted{}, err
 	}
 
-	return entity.CeremonyStarted{Options: encoded, Token: token}, nil
+	return passkeyentity.CeremonyStarted{Options: encoded, Token: token}, nil
 }
 
 // LoginFor reads the user and passkey an assertion (PublicKeyCredential.toJSON) names: the user
 // handle is the user's UUID bytes, the raw ID the credential's. Nothing is verified yet.
-func (c *Ceremony) LoginFor(body []byte) (userID string, id entity.PasskeyID, err error) {
+func (c *Ceremony) LoginFor(body []byte) (userID string, id passkeyentity.PasskeyID, err error) {
 	parsed, err := protocol.ParseCredentialRequestResponseBody(bytes.NewReader(body))
 	if err != nil {
 		return "", nil, fmt.Errorf("ceremony - LoginFor - protocol.ParseCredentialRequestResponseBody: %w: %w",
-			entity.ErrPasskeyCeremonyInvalid, err)
+			passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	owner, err := uuid.FromBytes(parsed.Response.UserHandle)
 	if err != nil {
-		return "", nil, fmt.Errorf("ceremony - LoginFor - uuid.FromBytes: %w: %w", entity.ErrPasskeyCeremonyInvalid, err)
+		return "", nil, fmt.Errorf("ceremony - LoginFor - uuid.FromBytes: %w: %w", passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	return owner.String(), parsed.RawID, nil
@@ -176,45 +177,45 @@ func (c *Ceremony) LoginFor(body []byte) (userID string, id entity.PasskeyID, er
 // token, for user's passkey as stored, and returns the sign-in to record. It rejects a credential
 // whose non-zero sign count did not advance (a possible clone).
 func (c *Ceremony) FinishLogin(
-	token string, body []byte, user *entity.User, passkey *entity.Passkey,
-) (entity.PasskeyLogin, error) {
+	token string, body []byte, user *userentity.User, passkey *passkeyentity.Passkey,
+) (passkeyentity.PasskeyLogin, error) {
 	session, err := c.verifySession(token)
 	if err != nil {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - c.verifySession: %w", err)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - c.verifySession: %w", err)
 	}
 
 	parsed, err := protocol.ParseCredentialRequestResponseBody(bytes.NewReader(body))
 	if err != nil {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - protocol.ParseCredentialRequestResponseBody: %w: %w",
-			entity.ErrPasskeyCeremonyInvalid, err)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - protocol.ParseCredentialRequestResponseBody: %w: %w",
+			passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	if !bytes.Equal(parsed.RawID, passkey.ID) {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - the assertion is another passkey's: %w",
-			entity.ErrPasskeyCeremonyInvalid)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - the assertion is another passkey's: %w",
+			passkeyentity.ErrPasskeyCeremonyInvalid)
 	}
 
-	owner, err := newAccount(user, []entity.Passkey{*passkey})
+	owner, err := newAccount(user, []passkeyentity.Passkey{*passkey})
 	if err != nil {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - newAccount: %w", err)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - newAccount: %w", err)
 	}
 
 	found := func([]byte, []byte) (webauthn.User, error) { return owner, nil }
 
 	_, credential, err := c.webauthn.ValidatePasskeyLogin(found, session, parsed)
 	if err != nil {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - c.webauthn.ValidatePasskeyLogin: %w: %w",
-			entity.ErrPasskeyCeremonyInvalid, err)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - c.webauthn.ValidatePasskeyLogin: %w: %w",
+			passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	if credential.Authenticator.CloneWarning {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - sign count did not advance: %w",
-			entity.ErrPasskeyCeremonyInvalid)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - sign count did not advance: %w",
+			passkeyentity.ErrPasskeyCeremonyInvalid)
 	}
 
 	record, err := json.Marshal(credential)
 	if err != nil {
-		return entity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - json.Marshal credential: %w", err)
+		return passkeyentity.PasskeyLogin{}, fmt.Errorf("ceremony - FinishLogin - json.Marshal credential: %w", err)
 	}
 
 	expiresAt := session.Expires
@@ -224,7 +225,7 @@ func (c *Ceremony) FinishLogin(
 
 	hash := sha256.Sum256([]byte(session.Challenge))
 
-	return entity.PasskeyLogin{
+	return passkeyentity.PasskeyLogin{
 		UserID: owner.id, Credential: record, ChallengeHash: hash[:], ExpiresAt: expiresAt.UTC(),
 	}, nil
 }
@@ -245,18 +246,18 @@ func (c *Ceremony) signSession(session *webauthn.SessionData) (string, error) {
 }
 
 // verifySession opens a token from signSession. A token that is forged, expired, or not a ceremony
-// token is entity.ErrPasskeyCeremonyInvalid.
+// token is passkeyentity.ErrPasskeyCeremonyInvalid.
 func (c *Ceremony) verifySession(token string) (webauthn.SessionData, error) {
 	payload, err := c.signer.Verify(token)
 	if err != nil {
-		return webauthn.SessionData{}, fmt.Errorf("c.signer.Verify: %w: %w", entity.ErrPasskeyCeremonyInvalid, err)
+		return webauthn.SessionData{}, fmt.Errorf("c.signer.Verify: %w: %w", passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	var session webauthn.SessionData
 
 	err = json.Unmarshal(payload, &session)
 	if err != nil {
-		return webauthn.SessionData{}, fmt.Errorf("json.Unmarshal: %w: %w", entity.ErrPasskeyCeremonyInvalid, err)
+		return webauthn.SessionData{}, fmt.Errorf("json.Unmarshal: %w: %w", passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	return session, nil
@@ -267,7 +268,7 @@ func (c *Ceremony) verifySession(token string) (webauthn.SessionData, error) {
 func userHandle(userID string) ([]byte, error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, fmt.Errorf("uuid.Parse: %w: %w", entity.ErrPasskeyCeremonyInvalid, err)
+		return nil, fmt.Errorf("uuid.Parse: %w: %w", passkeyentity.ErrPasskeyCeremonyInvalid, err)
 	}
 
 	return id[:], nil
@@ -284,7 +285,7 @@ type account struct {
 
 var _ webauthn.User = (*account)(nil)
 
-func newAccount(user *entity.User, stored []entity.Passkey) (*account, error) {
+func newAccount(user *userentity.User, stored []passkeyentity.Passkey) (*account, error) {
 	handle, err := userHandle(user.ID)
 	if err != nil {
 		return nil, err

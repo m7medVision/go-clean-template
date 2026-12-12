@@ -27,7 +27,7 @@ type CreateWidgetHandler struct {
 	Now   func() time.Time
 }
 
-// Handle is a stub: write it to save entity.NewWidgetAggregate through aggregate.Save.
+// Handle is a stub: write it to save widgetentity.NewWidgetAggregate through aggregate.Save.
 func (CreateWidgetHandler) Handle(_ context.Context, _ CreateWidget) (entity.Written, error) {
 	return entity.Written{}, fmt.Errorf("CreateWidget: %w", entity.ErrNotImplemented)
 }

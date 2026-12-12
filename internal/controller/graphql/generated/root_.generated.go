@@ -10,7 +10,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/model"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/task"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -52,17 +52,17 @@ type ComplexityRoot struct {
 	Mutation struct {
 		CreateTask           func(childComplexity int, input model.CreateTaskInput) int
 		DeleteTask           func(childComplexity int, id string) int
-		TransitionTask       func(childComplexity int, id string, status entity.TaskStatus) int
+		TransitionTask       func(childComplexity int, id string, status task.TaskStatus) int
 		UpdateTask           func(childComplexity int, id string, input model.UpdateTaskInput) int
 		UpdateTaskAttributes func(childComplexity int, id string, input model.TaskAttributesInput) int
 	}
 
 	Query struct {
-		AllTasks        func(childComplexity int, status *entity.TaskStatus, limit int, offset int) int
+		AllTasks        func(childComplexity int, status *task.TaskStatus, limit int, offset int) int
 		ExchangeHistory func(childComplexity int, limit int, offset int) int
 		Flags           func(childComplexity int) int
 		Task            func(childComplexity int, id string) int
-		Tasks           func(childComplexity int, status *entity.TaskStatus, limit int, offset int) int
+		Tasks           func(childComplexity int, status *task.TaskStatus, limit int, offset int) int
 	}
 
 	Task struct {
@@ -191,7 +191,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.TransitionTask(childComplexity, args["id"].(string), args["status"].(entity.TaskStatus)), true
+		return e.ComplexityRoot.Mutation.TransitionTask(childComplexity, args["id"].(string), args["status"].(task.TaskStatus)), true
 	case "Mutation.updateTask":
 		if e.ComplexityRoot.Mutation.UpdateTask == nil {
 			break
@@ -225,7 +225,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.AllTasks(childComplexity, args["status"].(*entity.TaskStatus), args["limit"].(int), args["offset"].(int)), true
+		return e.ComplexityRoot.Query.AllTasks(childComplexity, args["status"].(*task.TaskStatus), args["limit"].(int), args["offset"].(int)), true
 	case "Query.exchangeHistory":
 		if e.ComplexityRoot.Query.ExchangeHistory == nil {
 			break
@@ -265,7 +265,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.Tasks(childComplexity, args["status"].(*entity.TaskStatus), args["limit"].(int), args["offset"].(int)), true
+		return e.ComplexityRoot.Query.Tasks(childComplexity, args["status"].(*task.TaskStatus), args["limit"].(int), args["offset"].(int)), true
 
 	case "Task.attributes":
 		if e.ComplexityRoot.Task.Attributes == nil {

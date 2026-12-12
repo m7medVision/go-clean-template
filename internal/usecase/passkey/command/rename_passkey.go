@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // RenamePasskey names UserID's passkey ID (base64url): trimmed, and a blank name the default. Any
-// other ID, including another user's passkey, is entity.ErrPasskeyNotFound.
+// other ID, including another user's passkey, is passkeyentity.ErrPasskeyNotFound.
 type RenamePasskey struct {
 	cqrs.Command[entity.Written]
 
@@ -30,7 +31,7 @@ type RenamePasskeyHandler struct {
 }
 
 func (h RenamePasskeyHandler) Handle(ctx context.Context, cmd RenamePasskey) (entity.Written, error) {
-	written, err := aggregate.Change(ctx, h.Store, cmd.ID, func(p *entity.PasskeyAggregate) error {
+	written, err := aggregate.Change(ctx, h.Store, cmd.ID, func(p *passkeyentity.PasskeyAggregate) error {
 		return p.Rename(cmd.UserID, cmd.Name, aggregate.Now(h.Now))
 	})
 	if err != nil {

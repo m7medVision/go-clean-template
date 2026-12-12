@@ -10,7 +10,7 @@ import (
 	"{{.Module}}/pkg/cqrs"
 )
 
-// Delete{{.Name.Go}} deletes UserID's {{.Name.Words}}. Another user's {{.Name.Words}} is entity.Err{{.Name.Go}}NotFound.
+// Delete{{.Name.Go}} deletes UserID's {{.Name.Words}}. Another user's {{.Name.Words}} is {{.Name.Pkg}}entity.Err{{.Name.Go}}NotFound.
 type Delete{{.Name.Go}} struct {
 	cqrs.Command[entity.Written]
 

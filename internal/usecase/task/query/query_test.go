@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
@@ -19,7 +21,7 @@ import (
 func TestGetTaskReadsTheCallersTaskOnly(t *testing.T) {
 	t.Parallel()
 
-	want := entity.Task{ID: "t1", UserID: "u1", Title: "Write"}
+	want := taskentity.Task{ID: "t1", UserID: "u1", Title: "Write"}
 	high := mongotask.PriorityHigh
 	attrs := mongotask.Attributes{Priority: &high}
 
@@ -37,7 +39,7 @@ func TestGetTaskReadsTheCallersTaskOnly(t *testing.T) {
 	assert.Equal(t, mongotask.TaskWithAttributes{Task: want, Attributes: attrs}, got)
 
 	_, err = h.Handle(context.Background(), query.GetTask{UserID: "u2", TaskID: "t1"})
-	require.ErrorIs(t, err, entity.ErrTaskForbidden)
+	require.ErrorIs(t, err, taskentity.ErrTaskForbidden)
 }
 
 func TestListAllTasksIsForAdmins(t *testing.T) {
@@ -55,7 +57,7 @@ func TestListAllTasksIsForAdmins(t *testing.T) {
 func TestListTasksMergesAttributesWithOneCallPerPage(t *testing.T) {
 	t.Parallel()
 
-	page := entity.List[entity.Task]{Items: []entity.Task{{ID: "t1"}, {ID: "t2"}}, Total: 7}
+	page := entity.List[taskentity.Task]{Items: []taskentity.Task{{ID: "t1"}, {ID: "t2"}}, Total: 7}
 	low := mongotask.PriorityLow
 
 	ctrl := gomock.NewController(t)
@@ -80,8 +82,8 @@ func TestListTasksMergesAttributesWithOneCallPerPage(t *testing.T) {
 func TestTaskReadsLeaveAttributesOutWhileTheFlagIsOff(t *testing.T) {
 	t.Parallel()
 
-	task := entity.Task{ID: "t1", UserID: "u1"}
-	page := entity.List[entity.Task]{Items: []entity.Task{task}, Total: 1}
+	task := taskentity.Task{ID: "t1", UserID: "u1"}
+	page := entity.List[taskentity.Task]{Items: []taskentity.Task{task}, Total: 1}
 	want := []mongotask.TaskWithAttributes{{Task: task}}
 
 	ctrl := gomock.NewController(t)
@@ -91,7 +93,7 @@ func TestTaskReadsLeaveAttributesOutWhileTheFlagIsOff(t *testing.T) {
 	tasks.EXPECT().ListAll(gomock.Any(), nil, entity.Page{}).Return(page, nil)
 
 	store := repomock.NewMockTaskAttributesStore(ctrl)
-	off := flagstest.New(t, map[string]bool{entity.FlagTaskAttributes().Key: false})
+	off := flagstest.New(t, map[string]bool{flagentity.FlagTaskAttributes().Key: false})
 	ctx := context.Background()
 
 	got, err := query.GetTaskHandler{Tasks: tasks, Attributes: store, Flags: off}.

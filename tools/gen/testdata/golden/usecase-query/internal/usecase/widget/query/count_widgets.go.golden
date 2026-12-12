@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	widgetport "github.com/m7medvision/go-clean-template/internal/repo/widget"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
@@ -22,7 +22,7 @@ type CountWidgets struct {
 type CountWidgetsResult struct{}
 
 type CountWidgetsHandler struct {
-	Widgets repo.WidgetReadModel
+	Widgets widgetport.WidgetReadModel
 }
 
 // Handle is a stub: write it to read the answer from h.Widgets.

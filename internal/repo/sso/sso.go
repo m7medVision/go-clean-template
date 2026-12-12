@@ -5,9 +5,9 @@
 // OIDC commands decide which user an identity is.
 //
 // Every call to the provider follows one rule. The provider turning the code down (a 4xx), or an ID
-// token that does not verify, is entity.ErrOIDCCeremonyInvalid. Failing to reach the provider or to
+// token that does not verify, is userentity.ErrOIDCCeremonyInvalid. Failing to reach the provider or to
 // get an answer from it (a transport error, Timeout, a 5xx, keys that cannot be fetched) is
-// entity.ErrOIDCUnavailable. A caller that went away is neither.
+// userentity.ErrOIDCUnavailable. A caller that went away is neither.
 package sso
 
 import (
@@ -26,7 +26,8 @@ import (
 	gooidc "github.com/coreos/go-oidc/v3/oidc"
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
+	oidcrepo "github.com/m7medvision/go-clean-template/internal/repo/oidc"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"golang.org/x/oauth2"
@@ -45,7 +46,7 @@ const (
 	// _keysUnfetched is in the error go-oidc's Verify returns when it could not fetch the provider's
 	// keys. Verify formats the key set's error into its own text, so the text is all that tells keys
 	// it could not fetch from a token no key verifies. Should go-oidc reword it, a key fetch outage
-	// falls back to entity.ErrOIDCCeremonyInvalid, never the reverse, and the key tests fail.
+	// falls back to userentity.ErrOIDCCeremonyInvalid, never the reverse, and the key tests fail.
 	_keysUnfetched = "fetching keys"
 )
 
@@ -82,7 +83,7 @@ type SSO struct {
 	provider *gooidc.Provider
 }
 
-var _ repo.SSOProvider = (*SSO)(nil)
+var _ oidcrepo.SSOProvider = (*SSO)(nil)
 
 // New returns the sign-in at cfg's provider, which sends the browser back to redirectURL (the web
 // client's callback, config.App.SSOCallbackURL). Its state token is signed with a key derived from
@@ -131,11 +132,11 @@ func (s *SSO) Enabled() bool {
 }
 
 // Begin returns the provider URL to send the browser to and the token Verify needs. With no
-// provider configured it is entity.ErrOIDCDisabled; with the provider unreachable,
-// entity.ErrOIDCUnavailable.
+// provider configured it is userentity.ErrOIDCDisabled; with the provider unreachable,
+// userentity.ErrOIDCUnavailable.
 func (s *SSO) Begin(ctx context.Context) (authURL, token string, err error) {
 	if !s.Enabled() {
-		return "", "", entity.ErrOIDCDisabled
+		return "", "", userentity.ErrOIDCDisabled
 	}
 
 	ctx, cancel := s.call(ctx)
@@ -165,17 +166,17 @@ func (s *SSO) Begin(ctx context.Context) (authURL, token string, err error) {
 
 // Verify checks the provider's redirect (code and state) against the ceremony in token, exchanges
 // the code, verifies the ID token, and returns who signed in. A bad, expired or replayed state token,
-// code or ID token, or an ID token without an email, is entity.ErrOIDCCeremonyInvalid. A provider
+// code or ID token, or an ID token without an email, is userentity.ErrOIDCCeremonyInvalid. A provider
 // that cannot be reached at any of these steps (discovery, the exchange, the key fetch) is
-// entity.ErrOIDCUnavailable.
-func (s *SSO) Verify(ctx context.Context, code, state, token string) (entity.SSOIdentity, error) {
+// userentity.ErrOIDCUnavailable.
+func (s *SSO) Verify(ctx context.Context, code, state, token string) (userentity.SSOIdentity, error) {
 	if !s.Enabled() {
-		return entity.SSOIdentity{}, entity.ErrOIDCDisabled
+		return userentity.SSOIdentity{}, userentity.ErrOIDCDisabled
 	}
 
 	c, err := s.verifyCeremony(token, state)
 	if err != nil {
-		return entity.SSOIdentity{}, err
+		return userentity.SSOIdentity{}, err
 	}
 
 	ctx, cancel := s.call(ctx)
@@ -183,22 +184,22 @@ func (s *SSO) Verify(ctx context.Context, code, state, token string) (entity.SSO
 
 	provider, err := s.discover(ctx)
 	if err != nil {
-		return entity.SSOIdentity{}, err
+		return userentity.SSOIdentity{}, err
 	}
 
 	idToken, err := s.exchange(ctx, provider, code, c)
 	if err != nil {
-		return entity.SSOIdentity{}, err
+		return userentity.SSOIdentity{}, err
 	}
 
 	var claims map[string]any
 	if err = idToken.Claims(&claims); err != nil {
-		return entity.SSOIdentity{}, fmt.Errorf("sso - Verify - idToken.Claims: %w", err)
+		return userentity.SSOIdentity{}, fmt.Errorf("sso - Verify - idToken.Claims: %w", err)
 	}
 
 	email, ok := claims["email"].(string)
 	if !ok || email == "" {
-		return entity.SSOIdentity{}, entity.ErrOIDCCeremonyInvalid
+		return userentity.SSOIdentity{}, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	username, ok := claims["preferred_username"].(string)
@@ -206,7 +207,7 @@ func (s *SSO) Verify(ctx context.Context, code, state, token string) (entity.SSO
 		username = email
 	}
 
-	return entity.SSOIdentity{
+	return userentity.SSOIdentity{
 		Issuer: idToken.Issuer, Subject: idToken.Subject, Email: email, Username: username, Roles: s.rolesOf(claims),
 	}, nil
 }
@@ -220,7 +221,7 @@ func (s *SSO) call(ctx context.Context) (context.Context, context.CancelFunc) {
 	return gooidc.ClientContext(ctx, s.client), cancel
 }
 
-// unavailable is err, from op's call to the provider, as entity.ErrOIDCUnavailable, unless the caller
+// unavailable is err, from op's call to the provider, as userentity.ErrOIDCUnavailable, unless the caller
 // went away first: a canceled request is not the provider's failure. ctx is the step's, from call,
 // whose cause tells its own timeout from the caller's end.
 func unavailable(ctx context.Context, op string, err error) error {
@@ -228,7 +229,7 @@ func unavailable(ctx context.Context, op string, err error) error {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	return fmt.Errorf("%s: %w: %w", op, entity.ErrOIDCUnavailable, err)
+	return fmt.Errorf("%s: %w: %w", op, userentity.ErrOIDCUnavailable, err)
 }
 
 func (s *SSO) discover(ctx context.Context) (*gooidc.Provider, error) {
@@ -262,16 +263,16 @@ func (s *SSO) oauth(provider *gooidc.Provider) *oauth2.Config {
 func (s *SSO) verifyCeremony(token, state string) (ceremony, error) {
 	payload, err := s.state.Verify(token)
 	if err != nil {
-		return ceremony{}, entity.ErrOIDCCeremonyInvalid
+		return ceremony{}, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	var c ceremony
 	if err = json.Unmarshal(payload, &c); err != nil {
-		return ceremony{}, entity.ErrOIDCCeremonyInvalid
+		return ceremony{}, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	if c.State == "" || subtle.ConstantTimeCompare([]byte(c.State), []byte(state)) != 1 {
-		return ceremony{}, entity.ErrOIDCCeremonyInvalid
+		return ceremony{}, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	return c, nil
@@ -283,7 +284,7 @@ func (s *SSO) exchange(ctx context.Context, provider *gooidc.Provider, code stri
 	oauthToken, err := s.oauth(provider).Exchange(ctx, code, oauth2.VerifierOption(c.Verifier))
 	if err != nil {
 		if refused(err) {
-			return nil, entity.ErrOIDCCeremonyInvalid
+			return nil, userentity.ErrOIDCCeremonyInvalid
 		}
 
 		return nil, unavailable(ctx, "sso - exchange - Exchange", err)
@@ -291,7 +292,7 @@ func (s *SSO) exchange(ctx context.Context, provider *gooidc.Provider, code stri
 
 	rawIDToken, ok := oauthToken.Extra("id_token").(string)
 	if !ok {
-		return nil, entity.ErrOIDCCeremonyInvalid
+		return nil, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	idToken, err := provider.Verifier(&gooidc.Config{ClientID: s.cfg.ClientID}).Verify(ctx, rawIDToken)
@@ -301,11 +302,11 @@ func (s *SSO) exchange(ctx context.Context, provider *gooidc.Provider, code stri
 			return nil, unavailable(ctx, "sso - exchange - Verify", err)
 		}
 
-		return nil, entity.ErrOIDCCeremonyInvalid
+		return nil, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	if subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(c.Nonce)) != 1 {
-		return nil, entity.ErrOIDCCeremonyInvalid
+		return nil, userentity.ErrOIDCCeremonyInvalid
 	}
 
 	return idToken, nil

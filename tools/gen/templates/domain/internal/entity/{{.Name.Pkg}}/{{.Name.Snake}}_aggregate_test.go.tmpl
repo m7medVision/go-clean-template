@@ -1,0 +1,114 @@
+package {{.Name.Pkg}}_test
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/entity/{{.Name.Pkg}}"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	_{{.Name.Lower}}ID       = "{{.Name.Kebab}}-1"
+	_{{.Name.Lower}}Owner    = "{{.Name.Kebab}}-owner"
+	_{{.Name.Lower}}Stranger = "{{.Name.Kebab}}-stranger"
+)
+
+// {{.Name.Lower}}CreatedAt and {{.Name.Lower}}LaterAt are when the tests' {{.Name.Words}} is created and next changes.
+func {{.Name.Lower}}CreatedAt() time.Time { return time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC) }
+func {{.Name.Lower}}LaterAt() time.Time   { return {{.Name.Lower}}CreatedAt().Add(time.Hour) }
+
+// given{{.Name.Go}} is one {{.Name.Words}} rebuilt from events, the way the store loads it.
+func given{{.Name.Go}}(events ...entity.Event) *{{.Name.Pkg}}.{{.Name.Go}}Aggregate {
+	a := &{{.Name.Pkg}}.{{.Name.Go}}Aggregate{}
+	entity.Replay(a, len(events), events...)
+
+	return a
+}
+
+func {{.Name.Lower}}Created() {{.Name.Pkg}}.{{.Name.Go}}Created {
+	return {{.Name.Pkg}}.{{.Name.Go}}Created{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, UserID: _{{.Name.Lower}}Owner, At: {{.Name.Lower}}CreatedAt()}
+}
+
+func TestNew{{.Name.Go}}AggregateRecords{{.Name.Go}}Created(t *testing.T) {
+	t.Parallel()
+
+	a := {{.Name.Pkg}}.New{{.Name.Go}}Aggregate(_{{.Name.Lower}}ID, _{{.Name.Lower}}Owner, {{.Name.Lower}}CreatedAt())
+
+	assert.Equal(t, []entity.Event{ {{- .Name.Lower}}Created()}, a.Pending())
+	assert.Equal(t, "{{.Name.Pkg}}-"+_{{.Name.Lower}}ID, a.StreamID())
+	assert.Equal(t, _{{.Name.Lower}}ID, a.ID())
+}
+
+func Test{{.Name.Go}}AggregateUpdateByItsOwner(t *testing.T) {
+	t.Parallel()
+
+	a := given{{.Name.Go}}({{.Name.Lower}}Created())
+
+	require.NoError(t, a.Update(_{{.Name.Lower}}Owner, {{.Name.Lower}}LaterAt()))
+
+	assert.Equal(t, []entity.Event{
+		{{.Name.Pkg}}.{{.Name.Go}}Updated{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, At: {{.Name.Lower}}LaterAt()},
+	}, a.Pending())
+}
+
+func Test{{.Name.Go}}AggregateRefusesAnotherUser(t *testing.T) {
+	t.Parallel()
+
+	a := given{{.Name.Go}}({{.Name.Lower}}Created())
+
+	require.ErrorIs(t, a.Update(_{{.Name.Lower}}Stranger, {{.Name.Lower}}LaterAt()), {{.Name.Pkg}}.Err{{.Name.Go}}Forbidden)
+	require.ErrorIs(t, a.Delete(_{{.Name.Lower}}Stranger, {{.Name.Lower}}LaterAt()), {{.Name.Pkg}}.Err{{.Name.Go}}NotFound,
+		"a delete never tells a stranger the {{.Name.Words}} exists")
+	assert.Empty(t, a.Pending())
+}
+
+func Test{{.Name.Go}}AggregateDelete(t *testing.T) {
+	t.Parallel()
+
+	a := given{{.Name.Go}}({{.Name.Lower}}Created())
+
+	require.NoError(t, a.Delete(_{{.Name.Lower}}Owner, {{.Name.Lower}}LaterAt()))
+	assert.Equal(t, []entity.Event{
+		{{.Name.Pkg}}.{{.Name.Go}}Deleted{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, At: {{.Name.Lower}}LaterAt()},
+	}, a.Pending())
+}
+
+func TestADeleted{{.Name.Go}}IsNotFound(t *testing.T) {
+	t.Parallel()
+
+	a := given{{.Name.Go}}({{.Name.Lower}}Created(), {{.Name.Pkg}}.{{.Name.Go}}Deleted{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, At: {{.Name.Lower}}LaterAt()})
+
+	require.ErrorIs(t, a.Update(_{{.Name.Lower}}Owner, {{.Name.Lower}}LaterAt()), {{.Name.Pkg}}.Err{{.Name.Go}}NotFound)
+	require.ErrorIs(t, a.Delete(_{{.Name.Lower}}Owner, {{.Name.Lower}}LaterAt()), {{.Name.Pkg}}.Err{{.Name.Go}}NotFound)
+	assert.Empty(t, a.Pending())
+}
+
+func Test{{.Name.Go}}AggregateSnapshotRestoresTheSame{{.Name.Go}}(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		last   entity.Event
+		update error
+	}{
+		"live":    {{"{"}}{{.Name.Pkg}}.{{.Name.Go}}Updated{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, At: {{.Name.Lower}}LaterAt()}, nil},
+		"deleted": {{"{"}}{{.Name.Pkg}}.{{.Name.Go}}Deleted{ {{- .Name.Go}}ID: _{{.Name.Lower}}ID, At: {{.Name.Lower}}LaterAt()}, {{.Name.Pkg}}.Err{{.Name.Go}}NotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			a := given{{.Name.Go}}({{.Name.Lower}}Created(), tc.last)
+
+			data, err := json.Marshal(a.Snapshot())
+			require.NoError(t, err)
+
+			restored := &{{.Name.Pkg}}.{{.Name.Go}}Aggregate{}
+			require.NoError(t, restored.RestoreSnapshot(data))
+			assert.Equal(t, a.StreamID(), restored.StreamID())
+			assert.ErrorIs(t, restored.Update(_{{.Name.Lower}}Owner, {{.Name.Lower}}LaterAt()), tc.update, "its owner, deleted or not, as snapshotted")
+		})
+	}
+}

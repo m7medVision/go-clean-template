@@ -7,6 +7,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +29,7 @@ func TestEncodeDecodeRoundTripsEveryEvent(t *testing.T) {
 	samples := []analytics.Properties{
 		analytics.UserRegistered{Method: analytics.SignUpOIDC},
 		analytics.TaskCreated{},
-		analytics.TaskStatusChanged{From: entity.TaskStatusTodo, To: entity.TaskStatusDone},
+		analytics.TaskStatusChanged{From: taskentity.TaskStatusTodo, To: taskentity.TaskStatusDone},
 		analytics.CurrencyConverted{From: "USD", To: "EUR"},
 	}
 	require.Len(t, samples, len(analytics.Events()))

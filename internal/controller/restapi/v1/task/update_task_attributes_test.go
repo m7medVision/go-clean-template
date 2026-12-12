@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
-	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +17,7 @@ func TestUpdateTaskAttributesPassesEachFieldsStateThrough(t *testing.T) {
 
 	high := mongotask.PriorityHigh
 	tk := &fakeTask{stored: mongotask.TaskWithAttributes{
-		Task:       entity.Task{ID: "task-1"},
+		Task:       taskentity.Task{ID: "task-1"},
 		Attributes: mongotask.Attributes{Priority: &high},
 	}}
 
@@ -63,7 +63,7 @@ func TestUpdateTaskAttributesRejects(t *testing.T) {
 func TestUpdateTaskAttributesForbiddenMapsTo403(t *testing.T) {
 	t.Parallel()
 
-	resp := resttest.Do(t.Context(), newRouter(&fakeTask{err: entity.ErrTaskForbidden}), http.MethodPatch,
+	resp := resttest.Do(t.Context(), newRouter(&fakeTask{err: taskentity.ErrTaskForbidden}), http.MethodPatch,
 		"/v1/tasks/task-1/attributes", resttest.Token(t), `{}`)
 	assert.Equal(t, http.StatusForbidden, resp.Code)
 }
@@ -71,7 +71,7 @@ func TestUpdateTaskAttributesForbiddenMapsTo403(t *testing.T) {
 func TestUpdateTaskAttributesClearsWithNull(t *testing.T) {
 	t.Parallel()
 
-	tk := &fakeTask{stored: mongotask.TaskWithAttributes{Task: entity.Task{ID: "task-1"}}}
+	tk := &fakeTask{stored: mongotask.TaskWithAttributes{Task: taskentity.Task{ID: "task-1"}}}
 
 	resp := resttest.Do(t.Context(), newRouter(tk), http.MethodPatch, "/v1/tasks/task-1/attributes", resttest.Token(t),
 		`{"priority":null,"labels":null}`)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"{{.Module}}/internal/entity"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
 	"{{.Module}}/internal/repo/persistent/{{.Name.Pkg}}"
 	"github.com/stretchr/testify/require"
 )
@@ -23,6 +23,6 @@ func TestGetOfAnIDThatIsNotAUUIDIsNotFound(t *testing.T) {
 	} {
 		_, err := {{.Name.Pkg}}.NewReadModel(nil).Get(context.Background(), id)
 
-		require.ErrorIs(t, err, entity.Err{{.Name.Go}}NotFound, name)
+		require.ErrorIs(t, err, {{.Name.Pkg}}entity.Err{{.Name.Go}}NotFound, name)
 	}
 }

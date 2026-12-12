@@ -11,6 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony/ceremonytest"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
@@ -34,15 +37,15 @@ func newCeremony(t *testing.T) *ceremony.Ceremony {
 	return c
 }
 
-func newUser() entity.User {
-	return entity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
+func newUser() userentity.User {
+	return userentity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
 }
 
 // fixture is a store, a ceremony, and the user and authenticator a test registers with.
 type fixture struct {
 	store    *memstore.Store
 	ceremony *ceremony.Ceremony
-	user     entity.User
+	user     userentity.User
 	cred     virtualwebauthn.Credential
 	auth     virtualwebauthn.Authenticator
 }
@@ -54,7 +57,7 @@ func newFixture(t *testing.T) *fixture {
 	handle := uuid.MustParse(user.ID)
 
 	return &fixture{
-		store:    memstore.New(entity.EventTypes()),
+		store:    memstore.New(catalog.EventTypes()),
 		ceremony: newCeremony(t),
 		user:     user,
 		cred:     virtualwebauthn.NewCredential(virtualwebauthn.KeyTypeEC2),
@@ -73,7 +76,7 @@ func (f *fixture) attestation(t *testing.T) (token string, body []byte) {
 }
 
 // register registers the fixture's credential through FinishPasskeyRegistration.
-func (f *fixture) register(t *testing.T) entity.PasskeyID {
+func (f *fixture) register(t *testing.T) passkeyentity.PasskeyID {
 	t.Helper()
 
 	token, body := f.attestation(t)
@@ -82,11 +85,11 @@ func (f *fixture) register(t *testing.T) entity.PasskeyID {
 		context.Background(), command.FinishPasskeyRegistration{UserID: f.user.ID, Token: token, Name: "Laptop", Body: body})
 	require.NoError(t, err)
 
-	return entity.PasskeyID(f.cred.ID)
+	return passkeyentity.PasskeyID(f.cred.ID)
 }
 
-func (f *fixture) events(id entity.PasskeyID) []entity.Event {
-	return f.store.Events(entity.PasskeyStreamID(id))
+func (f *fixture) events(id passkeyentity.PasskeyID) []entity.Event {
+	return f.store.Events(passkeyentity.PasskeyStreamID(id))
 }
 
 // burnStore is an in-memory webauthn_used_challenges: Burn succeeds once per hash, and takes the
@@ -124,7 +127,7 @@ func (b *burnStore) mark(hash []byte, expiresAt time.Time) error {
 	}
 
 	if _, ok := b.used[string(hash)]; ok {
-		return entity.ErrPasskeyChallengeUsed
+		return passkeyentity.ErrPasskeyChallengeUsed
 	}
 
 	b.used[string(hash)] = expiresAt

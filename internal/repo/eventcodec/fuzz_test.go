@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 )
 
 func FuzzCodecDecode(f *testing.F) {
-	events := entity.EventTypes()
+	events := catalog.EventTypes()
 	codec := eventcodec.New(events, entity.Upcasts()...)
 
 	for _, e := range events {

@@ -9,7 +9,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	oidcrepo "github.com/m7medvision/go-clean-template/internal/repo/oidc"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
@@ -20,7 +22,7 @@ import (
 //
 // The identity's user is found through its claim, held on the write side, so the second sign-in of
 // an identity finds its user even before the user read model has it. An email or username another
-// account holds is entity.ErrAccountConflict: accounts are never linked by email.
+// account holds is userentity.ErrAccountConflict: accounts are never linked by email.
 type FinishOIDCLogin struct {
 	cqrs.Command[entity.SignedIn]
 
@@ -31,7 +33,7 @@ type FinishOIDCLogin struct {
 
 // FinishOIDCLoginHandler's Now is the clock (time.Now when nil).
 type FinishOIDCLoginHandler struct {
-	SSO      repo.SSOProvider
+	SSO      oidcrepo.SSOProvider
 	Store    repo.EventStore
 	Sessions repo.SessionIssuer
 	Now      func() time.Time
@@ -56,10 +58,10 @@ func (h FinishOIDCLoginHandler) Handle(ctx context.Context, cmd FinishOIDCLogin)
 	return entity.SignedIn{Written: written, Token: token}, nil
 }
 
-func (h FinishOIDCLoginHandler) user(ctx context.Context, identity *entity.SSOIdentity) (entity.Written, error) {
-	claim := entity.OIDCIdentity(identity.Issuer, identity.Subject)
+func (h FinishOIDCLoginHandler) user(ctx context.Context, identity *userentity.SSOIdentity) (entity.Written, error) {
+	claim := userentity.OIDCIdentity(identity.Issuer, identity.Subject)
 
-	owner, err := h.Store.ClaimOwner(ctx, entity.ClaimOIDCIdentity, claim)
+	owner, err := h.Store.ClaimOwner(ctx, userentity.ClaimOIDCIdentity, claim)
 	if err == nil {
 		return entity.Written{ID: owner}, nil
 	}
@@ -69,13 +71,13 @@ func (h FinishOIDCLoginHandler) user(ctx context.Context, identity *entity.SSOId
 	}
 
 	id := uuid.NewString()
-	user, claims := entity.NewOIDCUserAggregate(id, identity.Username, identity.Email, identity.Issuer, identity.Subject,
+	user, claims := userentity.NewOIDCUserAggregate(id, identity.Username, identity.Email, identity.Issuer, identity.Subject,
 		aggregate.Now(h.Now))
 
 	written, err := aggregate.Save(ctx, h.Store, user, claims...)
-	if errors.Is(err, entity.ErrOIDCIdentityTaken) {
+	if errors.Is(err, userentity.ErrOIDCIdentityTaken) {
 		// A concurrent first sign-in of the same identity created its user first.
-		owner, err = h.Store.ClaimOwner(ctx, entity.ClaimOIDCIdentity, claim)
+		owner, err = h.Store.ClaimOwner(ctx, userentity.ClaimOIDCIdentity, claim)
 		if err != nil {
 			return entity.Written{}, fmt.Errorf("h.Store.ClaimOwner after a race: %w", err)
 		}

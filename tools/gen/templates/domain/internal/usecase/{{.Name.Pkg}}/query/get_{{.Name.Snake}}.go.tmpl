@@ -7,25 +7,26 @@ import (
 	"fmt"
 
 	"{{.Module}}/internal/entity"
-	"{{.Module}}/internal/repo"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
+	{{.Name.Pkg}}port "{{.Module}}/internal/repo/{{.Name.Pkg}}"
 	"{{.Module}}/pkg/cqrs"
 )
 
-// Get{{.Name.Go}} reads UserID's {{.Name.Words}}: entity.Err{{.Name.Go}}NotFound when there is none,
-// entity.Err{{.Name.Go}}Forbidden when it is another user's.
+// Get{{.Name.Go}} reads UserID's {{.Name.Words}}: {{.Name.Pkg}}entity.Err{{.Name.Go}}NotFound when there is none,
+// {{.Name.Pkg}}entity.Err{{.Name.Go}}Forbidden when it is another user's.
 type Get{{.Name.Go}} struct {
-	cqrs.Query[entity.{{.Name.Go}}]
+	cqrs.Query[{{.Name.Pkg}}entity.{{.Name.Go}}]
 
 	UserID   string
 	{{.Name.Go}}ID string
 }
 
 type Get{{.Name.Go}}Handler struct {
-	{{.Name.Plural.Go}} repo.{{.Name.Go}}ReadModel
+	{{.Name.Plural.Go}} {{.Name.Pkg}}port.{{.Name.Go}}ReadModel
 }
 
 // Handle is a stub: write it to read the {{.Name.Words}} with h.{{.Name.Plural.Go}}.Get, then ask its
 // ReadableBy(q.UserID).
-func (Get{{.Name.Go}}Handler) Handle(_ context.Context, _ Get{{.Name.Go}}) (entity.{{.Name.Go}}, error) {
-	return entity.{{.Name.Go}}{}, fmt.Errorf("Get{{.Name.Go}}: %w", entity.ErrNotImplemented)
+func (Get{{.Name.Go}}Handler) Handle(_ context.Context, _ Get{{.Name.Go}}) ({{.Name.Pkg}}entity.{{.Name.Go}}, error) {
+	return {{.Name.Pkg}}entity.{{.Name.Go}}{}, fmt.Errorf("Get{{.Name.Go}}: %w", entity.ErrNotImplemented)
 }

@@ -6,12 +6,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	oidcrepo "github.com/m7medvision/go-clean-template/internal/repo/oidc"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // BeginOIDCLogin returns the provider URL to send the browser to and the token FinishOIDCLogin
-// needs. With no provider configured it is entity.ErrOIDCDisabled.
+// needs. With no provider configured it is userentity.ErrOIDCDisabled.
 type BeginOIDCLogin struct {
 	cqrs.Query[Started]
 }
@@ -22,7 +22,7 @@ type Started struct {
 }
 
 type BeginOIDCLoginHandler struct {
-	SSO repo.SSOProvider
+	SSO oidcrepo.SSOProvider
 }
 
 func (h BeginOIDCLoginHandler) Handle(ctx context.Context, _ BeginOIDCLogin) (Started, error) {

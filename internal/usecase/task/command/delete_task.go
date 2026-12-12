@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
-// DeleteTask deletes UserID's task. Another user's task is entity.ErrTaskNotFound.
+// DeleteTask deletes UserID's task. Another user's task is taskentity.ErrTaskNotFound.
 type DeleteTask struct {
 	cqrs.Command[entity.Written]
 
@@ -26,13 +28,13 @@ func (c DeleteTask) ActorID() string { return c.UserID }
 // a failure there is logged, not returned: the task is gone, and an orphan document is unreachable.
 type DeleteTaskHandler struct {
 	Store      repo.EventStore
-	Attributes repo.TaskAttributesStore
+	Attributes taskrepo.TaskAttributesStore
 	Logger     *slog.Logger
 	Now        func() time.Time
 }
 
 func (h DeleteTaskHandler) Handle(ctx context.Context, cmd DeleteTask) (entity.Written, error) {
-	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *entity.TaskAggregate) error {
+	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *taskentity.TaskAggregate) error {
 		return t.Delete(cmd.UserID, aggregate.Now(h.Now))
 	})
 	if err != nil {

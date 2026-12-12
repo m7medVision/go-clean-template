@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/stretchr/testify/require"
 )
@@ -24,8 +26,8 @@ func now() time.Time { return createdAt().Add(time.Hour) }
 func givenTask(t *testing.T) *memstore.Store {
 	t.Helper()
 
-	store := memstore.New(entity.EventTypes())
-	_, err := store.Save(context.Background(), entity.NewTaskAggregate(taskID, owner, "Write", "the spec", createdAt()))
+	store := memstore.New(catalog.EventTypes())
+	_, err := store.Save(context.Background(), taskentity.NewTaskAggregate(taskID, owner, "Write", "the spec", createdAt()))
 	require.NoError(t, err)
 
 	return store
@@ -33,5 +35,5 @@ func givenTask(t *testing.T) *memstore.Store {
 
 // appended is what the store holds for the task after the first event.
 func appended(store *memstore.Store) []entity.Event {
-	return store.Events(entity.TaskStreamID(taskID))[1:]
+	return store.Events(taskentity.TaskStreamID(taskID))[1:]
 }

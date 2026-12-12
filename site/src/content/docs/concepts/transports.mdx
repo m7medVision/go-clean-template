@@ -89,13 +89,13 @@ Here is the same operation, creating a task, on each transport:
 
 <Tabs>
   <TabItem label="REST">
-    <RepoCode path="internal/controller/restapi/v1/task/create_task.go" symbol="createTask" />
+    <RepoCode path="internal/controller/restapi/v1/task/command/command.go" symbol="createTask" />
   </TabItem>
   <TabItem label="gRPC">
-    <RepoCode path="internal/controller/grpc/v1/task/create_task.go" symbol="CreateTask" />
+    <RepoCode path="internal/controller/grpc/v1/task/command/command.go" symbol="CreateTask" />
   </TabItem>
   <TabItem label="GraphQL">
-    <RepoCode path="internal/controller/graphql/task/create_task.go" symbol="CreateTask" />
+    <RepoCode path="internal/controller/graphql/task/command/create_task.go" symbol="CreateTask" />
   </TabItem>
 </Tabs>
 
@@ -113,7 +113,7 @@ Whether an operation needs a token is declared once, beside the operation:
 - **gRPC**: every method needs a token unless its domain's module lists it in `grpcPublic`, by
   its generated full method name:
 
-  <RepoCode path="internal/controller/grpc/v1/user/controller.go" symbol="PublicMethods" />
+  <RepoCode path="internal/controller/grpc/v1/user/server.go" symbol="PublicMethods" />
 
 - **GraphQL**: every request gets through, and each resolver asks for the caller it needs. A
   field that does not call `middleware.Caller` is public.

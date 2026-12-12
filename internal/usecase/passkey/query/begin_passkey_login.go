@@ -4,25 +4,25 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	passkeyrepo "github.com/m7medvision/go-clean-template/internal/repo/passkey"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // BeginPasskeyLogin returns the request options for a discoverable navigator.credentials.get and the
 // token FinishPasskeyLogin needs.
 type BeginPasskeyLogin struct {
-	cqrs.Query[entity.CeremonyStarted]
+	cqrs.Query[passkeyentity.CeremonyStarted]
 }
 
 type BeginPasskeyLoginHandler struct {
-	Ceremony repo.PasskeyCeremony
+	Ceremony passkeyrepo.PasskeyCeremony
 }
 
-func (h BeginPasskeyLoginHandler) Handle(context.Context, BeginPasskeyLogin) (entity.CeremonyStarted, error) {
+func (h BeginPasskeyLoginHandler) Handle(context.Context, BeginPasskeyLogin) (passkeyentity.CeremonyStarted, error) {
 	started, err := h.Ceremony.BeginLogin()
 	if err != nil {
-		return entity.CeremonyStarted{}, fmt.Errorf("BeginPasskeyLogin: %w", err)
+		return passkeyentity.CeremonyStarted{}, fmt.Errorf("BeginPasskeyLogin: %w", err)
 	}
 
 	return started, nil

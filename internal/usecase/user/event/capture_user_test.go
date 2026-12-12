@@ -6,6 +6,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/event"
 	"github.com/stretchr/testify/assert"
@@ -23,8 +24,8 @@ func TestCaptureUserSendsARegistrationWithItsMethod(t *testing.T) {
 		event entity.Event
 		want  analytics.SignUpMethod
 	}{
-		{name: "password", event: entity.UserRegistered{UserID: "u1", Email: "jo@example.com"}, want: analytics.SignUpPassword},
-		{name: "oidc", event: entity.UserRegisteredViaOIDC{UserID: "u1", Email: "jo@example.com"}, want: analytics.SignUpOIDC},
+		{name: "password", event: userentity.UserRegistered{UserID: "u1", Email: "jo@example.com"}, want: analytics.SignUpPassword},
+		{name: "oidc", event: userentity.UserRegisteredViaOIDC{UserID: "u1", Email: "jo@example.com"}, want: analytics.SignUpOIDC},
 	}
 
 	for _, tt := range tests {
@@ -47,7 +48,7 @@ func TestCaptureUserStartsAtHeadAndSkipsImports(t *testing.T) {
 
 	h := event.CaptureUser{}
 	assert.True(t, h.StartsAtHead())
-	assert.NotContains(t, h.Handles(), entity.Event(entity.UserImported{}))
+	assert.NotContains(t, h.Handles(), entity.Event(userentity.UserImported{}))
 }
 
 func TestCaptureUserReturnsAFailureForTheRunnerToRetry(t *testing.T) {
@@ -57,5 +58,5 @@ func TestCaptureUserReturnsAFailureForTheRunnerToRetry(t *testing.T) {
 	a.EXPECT().Capture(gomock.Any(), gomock.Any()).Return(errQueue)
 
 	require.ErrorIs(t, event.CaptureUser{Analytics: a}.Handle(t.Context(),
-		&entity.RecordedEvent{StreamID: "user-u1", Event: entity.UserRegistered{UserID: "u1"}}), errQueue)
+		&entity.RecordedEvent{StreamID: "user-u1", Event: userentity.UserRegistered{UserID: "u1"}}), errQueue)
 }

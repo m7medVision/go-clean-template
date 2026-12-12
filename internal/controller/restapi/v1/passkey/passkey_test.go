@@ -12,6 +12,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/passkey"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/passkey/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -23,8 +24,8 @@ import (
 type fakePasskey struct {
 	options  []byte
 	token    string
-	stored   entity.Passkey
-	passkeys []entity.Passkey
+	stored   passkeyentity.Passkey
+	passkeys []passkeyentity.Passkey
 	err      error
 
 	// gotToken, gotName and gotBody record what FinishPasskeyRegistration was sent; gotUser and gotID
@@ -38,12 +39,12 @@ type fakePasskey struct {
 
 func (f *fakePasskey) buses() cqrs.Buses {
 	b := resttest.NewBuses()
-	started := func() (entity.CeremonyStarted, error) {
-		return entity.CeremonyStarted{Options: f.options, Token: f.token}, f.err
+	started := func() (passkeyentity.CeremonyStarted, error) {
+		return passkeyentity.CeremonyStarted{Options: f.options, Token: f.token}, f.err
 	}
 
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.BeginPasskeyRegistration, entity.CeremonyStarted](
-		func(_ context.Context, q query.BeginPasskeyRegistration) (entity.CeremonyStarted, error) {
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.BeginPasskeyRegistration, passkeyentity.CeremonyStarted](
+		func(_ context.Context, q query.BeginPasskeyRegistration) (passkeyentity.CeremonyStarted, error) {
 			f.gotAuthTime = q.AuthTime
 
 			return started()
@@ -54,10 +55,10 @@ func (f *fakePasskey) buses() cqrs.Buses {
 
 			return entity.Written{ID: f.stored.ID.String()}, f.err
 		}))
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetPasskey, entity.Passkey](
-		func(context.Context, query.GetPasskey) (entity.Passkey, error) { return f.stored, f.err }))
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.ListPasskeys, []entity.Passkey](
-		func(context.Context, query.ListPasskeys) ([]entity.Passkey, error) { return f.passkeys, f.err }))
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetPasskey, passkeyentity.Passkey](
+		func(context.Context, query.GetPasskey) (passkeyentity.Passkey, error) { return f.stored, f.err }))
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.ListPasskeys, []passkeyentity.Passkey](
+		func(context.Context, query.ListPasskeys) ([]passkeyentity.Passkey, error) { return f.passkeys, f.err }))
 	cqrs.HandleCommand(b.Commands, cqrs.HandlerFunc[command.RenamePasskey, entity.Written](
 		func(_ context.Context, c command.RenamePasskey) (entity.Written, error) {
 			f.gotUser, f.gotID, f.gotName = c.UserID, c.ID, c.Name
@@ -70,8 +71,10 @@ func (f *fakePasskey) buses() cqrs.Buses {
 
 			return entity.Written{ID: c.ID}, f.err
 		}))
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.BeginPasskeyLogin, entity.CeremonyStarted](
-		func(context.Context, query.BeginPasskeyLogin) (entity.CeremonyStarted, error) { return started() }))
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.BeginPasskeyLogin, passkeyentity.CeremonyStarted](
+		func(context.Context, query.BeginPasskeyLogin) (passkeyentity.CeremonyStarted, error) {
+			return started()
+		}))
 	cqrs.HandleCommand(b.Commands, cqrs.HandlerFunc[command.FinishPasskeyLogin, entity.SignedIn](
 		func(_ context.Context, c command.FinishPasskeyLogin) (entity.SignedIn, error) {
 			f.gotToken, f.gotBody = c.Token, c.Body
@@ -160,7 +163,7 @@ func TestBeginPasskeyRegistration(t *testing.T) {
 	t.Run("a stale sign-in is a 401 asking to reauthenticate", func(t *testing.T) {
 		t.Parallel()
 
-		handler := newPasskeyRouter(t, &fakePasskey{err: entity.ErrPasskeyReauthRequired})
+		handler := newPasskeyRouter(t, &fakePasskey{err: passkeyentity.ErrPasskeyReauthRequired})
 
 		resp := resttest.Do(t.Context(), handler, http.MethodPost, "/v1/passkeys/register/begin", resttest.Token(t), "")
 		require.Equal(t, http.StatusUnauthorized, resp.Code)
@@ -181,8 +184,8 @@ func TestFinishPasskeyRegistration(t *testing.T) {
 
 	const attestation = `{"id":"AQIDBA","rawId":"AQIDBA","type":"public-key","response":{"clientDataJSON":"e30"}}`
 
-	pk := &fakePasskey{stored: entity.Passkey{
-		ID: entity.PasskeyID{1, 2, 3, 4}, UserID: "user-1", Name: "Laptop",
+	pk := &fakePasskey{stored: passkeyentity.Passkey{
+		ID: passkeyentity.PasskeyID{1, 2, 3, 4}, UserID: "user-1", Name: "Laptop",
 		Credential: []byte(`{"secret":true}`), CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	}}
 	handler := newPasskeyRouter(t, pk)
@@ -237,8 +240,8 @@ func TestRenamePasskey(t *testing.T) {
 	t.Run("passes the caller, id and name and returns the passkey", func(t *testing.T) {
 		t.Parallel()
 
-		pk := &fakePasskey{stored: entity.Passkey{
-			ID: entity.PasskeyID{1, 2, 3, 4}, UserID: "user-1", Name: "Phone",
+		pk := &fakePasskey{stored: passkeyentity.Passkey{
+			ID: passkeyentity.PasskeyID{1, 2, 3, 4}, UserID: "user-1", Name: "Phone",
 			CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 		}}
 		handler := newPasskeyRouter(t, pk)

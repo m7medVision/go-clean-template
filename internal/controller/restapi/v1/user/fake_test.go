@@ -7,6 +7,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/user"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -14,7 +15,7 @@ import (
 
 // fakeUser answers the user command and queries on real buses.
 type fakeUser struct {
-	registered entity.User
+	registered userentity.User
 	token      string
 }
 
@@ -29,8 +30,8 @@ func (f *fakeUser) buses() cqrs.Buses {
 		func(context.Context, query.LogIn) (entity.SignedIn, error) {
 			return entity.SignedIn{Token: f.token}, nil
 		}))
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetUser, entity.User](
-		func(context.Context, query.GetUser) (entity.User, error) { return f.registered, nil }))
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetUser, userentity.User](
+		func(context.Context, query.GetUser) (userentity.User, error) { return f.registered, nil }))
 
 	return b
 }

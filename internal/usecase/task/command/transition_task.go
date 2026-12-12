@@ -6,24 +6,25 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // TransitionTask moves UserID's task to Status. A move the task's status does not allow is
-// entity.ErrInvalidTransition.
+// taskentity.ErrInvalidTransition.
 type TransitionTask struct {
 	cqrs.Command[entity.Written]
 
 	UserID string
 	TaskID string
-	Status entity.TaskStatus
+	Status taskentity.TaskStatus
 }
 
 func (c TransitionTask) ActorID() string { return c.UserID }
 
-func (c TransitionTask) Validate() error { return entity.ValidateTaskStatus(c.Status) }
+func (c TransitionTask) Validate() error { return taskentity.ValidateTaskStatus(c.Status) }
 
 // TransitionTaskHandler's Now is the clock (time.Now when nil).
 type TransitionTaskHandler struct {
@@ -32,7 +33,7 @@ type TransitionTaskHandler struct {
 }
 
 func (h TransitionTaskHandler) Handle(ctx context.Context, cmd TransitionTask) (entity.Written, error) {
-	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *entity.TaskAggregate) error {
+	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *taskentity.TaskAggregate) error {
 		return t.Transition(cmd.UserID, cmd.Status, aggregate.Now(h.Now))
 	})
 	if err != nil {

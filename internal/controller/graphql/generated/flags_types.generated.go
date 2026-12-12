@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 
 	"github.com/99designs/gqlgen/graphql"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/flag"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -23,7 +23,7 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
-func (ec *executionContext) _FlagValues_taskAttributes(ctx context.Context, field graphql.CollectedField, obj *entity.FlagValues) (ret graphql.Marshaler) {
+func (ec *executionContext) _FlagValues_taskAttributes(ctx context.Context, field graphql.CollectedField, obj *flag.FlagValues) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -60,7 +60,7 @@ func (ec *executionContext) fieldContext_FlagValues_taskAttributes(_ context.Con
 
 var flagValuesImplementors = []string{"FlagValues"}
 
-func (ec *executionContext) _FlagValues(ctx context.Context, sel ast.SelectionSet, obj *entity.FlagValues) graphql.Marshaler {
+func (ec *executionContext) _FlagValues(ctx context.Context, sel ast.SelectionSet, obj *flag.FlagValues) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, flagValuesImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -95,7 +95,7 @@ func (ec *executionContext) _FlagValues(ctx context.Context, sel ast.SelectionSe
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNFlagValues2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐFlagValues(ctx context.Context, sel ast.SelectionSet, v *entity.FlagValues) graphql.Marshaler {
+func (ec *executionContext) marshalNFlagValues2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋflagᚐFlagValues(ctx context.Context, sel ast.SelectionSet, v *flag.FlagValues) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "FlagValues!")
 		return graphql.Null

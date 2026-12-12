@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/command"
@@ -25,17 +26,17 @@ func TestConvertCurrencyRecordsTheConversionAtTheRate(t *testing.T) {
 	rates := repomock.NewMockExchangeWebAPI(gomock.NewController(t))
 	rates.EXPECT().Rate(gomock.Any(), "OMR", "CNY").Return(decimal.RequireFromString("17.406483"), rateDate(), nil)
 
-	store := memstore.New(entity.EventTypes())
+	store := memstore.New(catalog.EventTypes())
 	h := command.ConvertCurrencyHandler{Store: store, Rates: rates, Now: now}
 
 	written, err := h.Handle(context.Background(),
 		command.ConvertCurrency{UserID: "u1", From: " omr", To: "cny", Amount: "100"})
 	require.NoError(t, err)
 
-	events := store.Events(entity.ConversionStreamID(written.ID))
+	events := store.Events(exchangeentity.ConversionStreamID(written.ID))
 	require.Len(t, events, 1)
 
-	converted, ok := events[0].(entity.CurrencyConverted)
+	converted, ok := events[0].(exchangeentity.CurrencyConverted)
 	require.True(t, ok)
 	assert.Equal(t, "u1", converted.UserID)
 	assert.Equal(t, "OMR", converted.From)
@@ -49,29 +50,29 @@ func TestConvertCurrencyRefusesAnInvalidRequestBeforeAskingForARate(t *testing.T
 	t.Parallel()
 
 	rates := repomock.NewMockExchangeWebAPI(gomock.NewController(t))
-	h := command.ConvertCurrencyHandler{Store: memstore.New(entity.EventTypes()), Rates: rates}
+	h := command.ConvertCurrencyHandler{Store: memstore.New(catalog.EventTypes()), Rates: rates}
 
 	_, err := h.Handle(context.Background(),
 		command.ConvertCurrency{UserID: "u1", From: "OMR", To: "OMR", Amount: "1"})
 
-	require.ErrorIs(t, err, entity.ErrInvalidConversion)
+	require.ErrorIs(t, err, exchangeentity.ErrInvalidConversion)
 
 	_, err = h.Handle(context.Background(),
 		command.ConvertCurrency{UserID: "u1", From: "OMR", To: "CNY", Amount: "ten"})
 
-	require.ErrorIs(t, err, entity.ErrInvalidAmount)
+	require.ErrorIs(t, err, exchangeentity.ErrInvalidAmount)
 }
 
 func TestConvertCurrencyKeepsTheRateProvidersError(t *testing.T) {
 	t.Parallel()
 
 	rates := repomock.NewMockExchangeWebAPI(gomock.NewController(t))
-	rates.EXPECT().Rate(gomock.Any(), "OMR", "XXX").Return(decimal.Decimal{}, time.Time{}, entity.ErrUnsupportedCurrency)
+	rates.EXPECT().Rate(gomock.Any(), "OMR", "XXX").Return(decimal.Decimal{}, time.Time{}, exchangeentity.ErrUnsupportedCurrency)
 
-	h := command.ConvertCurrencyHandler{Store: memstore.New(entity.EventTypes()), Rates: rates}
+	h := command.ConvertCurrencyHandler{Store: memstore.New(catalog.EventTypes()), Rates: rates}
 
 	_, err := h.Handle(context.Background(),
 		command.ConvertCurrency{UserID: "u1", From: "OMR", To: "XXX", Amount: "1"})
 
-	require.ErrorIs(t, err, entity.ErrUnsupportedCurrency)
+	require.ErrorIs(t, err, exchangeentity.ErrUnsupportedCurrency)
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
@@ -52,7 +53,7 @@ func newBuses(
 }
 
 func newCodec() *eventcodec.Codec {
-	return eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
+	return eventcodec.New(catalog.EventTypes(), entity.Upcasts()...)
 }
 
 func newEventStore(db *antdb.DB, snapshotEvery int) repo.EventStore {

@@ -1,0 +1,49 @@
+package api
+
+import (
+	"context"
+	"log/slog"
+
+	v1 "github.com/m7medvision/go-clean-template/docs/proto/v1"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/response"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/query"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+func NewWidgetResponse(widget *widgetentity.Widget) *v1.WidgetResponse {
+	return &v1.WidgetResponse{
+		Id:        widget.ID,
+		UserId:    widget.UserID,
+		CreatedAt: response.Time(widget.CreatedAt),
+		UpdatedAt: response.Time(widget.UpdatedAt),
+	}
+}
+
+func NewListWidgetsResponse(widgets []widgetentity.Widget, total int) *v1.ListWidgetsResponse {
+	pbWidgets := make([]*v1.WidgetResponse, len(widgets))
+	for i := range widgets {
+		pbWidgets[i] = NewWidgetResponse(&widgets[i])
+	}
+
+	return &v1.ListWidgetsResponse{
+		Widgets: pbWidgets,
+		Total:   response.Count(total),
+	}
+}
+
+// Handler is the buses and logger the widget service methods share.
+type Handler struct {
+	Cmds    *cqrs.Commands
+	Queries *cqrs.Queries
+	Log     *slog.Logger
+}
+
+func (h *Handler) ReadBack(ctx context.Context, userID, widgetID string) (*v1.WidgetResponse, error) {
+	widget, err := cqrs.SendQuery(ctx, h.Queries, query.GetWidget{UserID: userID, WidgetID: widgetID})
+	if err != nil {
+		return nil, err
+	}
+
+	return NewWidgetResponse(&widget), nil
+}

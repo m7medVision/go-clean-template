@@ -1,0 +1,16 @@
+package api
+
+import widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+
+type WidgetList struct {
+	Widgets []widgetentity.Widget `json:"widgets"`
+	Total   int                   `json:"total" example:"42"`
+}
+
+type WidgetOutput struct {
+	Body widgetentity.Widget
+}
+
+type ListWidgetsOutput struct {
+	Body WidgetList
+}

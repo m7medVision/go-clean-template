@@ -1,0 +1,20 @@
+package query
+
+import (
+	"context"
+
+	v1 "github.com/m7medvision/go-clean-template/docs/proto/v1"
+	"github.com/m7medvision/go-clean-template/internal/controller/authn"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/rpcerr"
+)
+
+func (h *Handler) GetWidget(ctx context.Context, req *v1.GetWidgetRequest) (*v1.WidgetResponse, error) {
+	userID := authn.MustCaller(ctx).UserID
+
+	resp, err := h.ReadBack(ctx, userID, req.GetId())
+	if err != nil {
+		return nil, rpcerr.Status(ctx, h.Log, err, "GetWidget")
+	}
+
+	return resp, nil
+}

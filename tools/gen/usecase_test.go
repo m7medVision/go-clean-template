@@ -263,7 +263,7 @@ func refusals() map[string]refusal {
 		},
 		"a GraphQL field on resolvers without Mutation": {
 			usecaseRequest{domain: "exchange", name: "cancel-conversion", kind: "command", transports: []string{"graphql"}},
-			rules.ErrTargets, "internal/controller/graphql/exchange declares no Mutation",
+			rules.ErrTargets, "internal/controller/graphql/exchange/command declares no Mutation",
 		},
 	}
 }
@@ -302,7 +302,7 @@ type missingAnchor struct {
 // by what is missing.
 func missingAnchors() map[string]missingAnchor {
 	const (
-		controller = "internal/controller/restapi/v1/widget/controller.go"
+		controller = "internal/controller/restapi/v1/widget/routes.go"
 		register   = "internal/usecase/widget/register.go"
 		proto      = "docs/proto/v1/widget.proto"
 	)
@@ -379,7 +379,7 @@ func TestNewUsecaseTwiceFailsR2TheSecondTimeAndWritesNothing(t *testing.T) {
 
 			var out bytes.Buffer
 			require.NoError(t, newUsecase(t.Context(), req, &out))
-			assert.Contains(t, out.String(), "created 9, edited 3")
+			assert.Contains(t, out.String(), "created 9, edited 4")
 			assert.Contains(t, out.String(), "\nNext:\n", "the checklist, after the undo")
 
 			register, err := os.ReadFile(filepath.Join(dir, "internal", "usecase", "widget", "register.go"))
@@ -479,7 +479,8 @@ func TestAUsecaseCreatesItsFilesAndEditsOnlyTheLists(t *testing.T) {
 	edits := func(domain, proto string) []string {
 		return []string{
 			"internal/usecase/" + domain + "/register.go",
-			"internal/controller/restapi/v1/" + domain + "/controller.go",
+			"internal/controller/restapi/v1/" + domain + "/routes.go",
+			"internal/controller/grpc/v1/" + domain + "/server.go",
 			"docs/proto/v1/" + proto,
 		}
 	}
@@ -493,19 +494,19 @@ func TestAUsecaseCreatesItsFilesAndEditsOnlyTheLists(t *testing.T) {
 			req:   usecaseRequest{domain: "task", name: "archive-task", kind: "command"},
 			edits: edits("task", "task.proto"),
 			creates: []string{
-				"internal/controller/restapi/v1/task/archive_task.go", "internal/controller/grpc/v1/task/archive_task_test.go",
-				"internal/controller/graphql/schema/archive_task.graphqls", "internal/controller/graphql/task/archive_task.go",
+				"internal/controller/restapi/v1/task/command/archive_task.go", "internal/controller/grpc/v1/task/archive_task_test.go",
+				"internal/controller/graphql/schema/archive_task.graphqls", "internal/controller/graphql/task/command/archive_task.go",
 			},
 		},
 		{
 			req:     usecaseRequest{domain: "user", name: "lock-user", kind: "command", path: "/v1/user/lock"},
 			edits:   edits("user", "auth.proto"),
-			creates: []string{"internal/controller/grpc/v1/user/lock_user.go", "internal/controller/grpc/v1/user/lock_user_test.go"},
+			creates: []string{"internal/controller/grpc/v1/user/command/lock_user.go", "internal/controller/grpc/v1/user/lock_user_test.go"},
 		},
 		{
 			req:     usecaseRequest{domain: "exchange", name: "cancel-conversion", kind: "command"},
 			edits:   edits("exchange", "exchange.proto"),
-			creates: []string{"internal/controller/restapi/v1/exchange/cancel_conversion.go"},
+			creates: []string{"internal/controller/restapi/v1/exchange/command/cancel_conversion.go"},
 		},
 	} {
 		pl, err := planUsecase(t.Context(), thisRepo(), &tc.req)
