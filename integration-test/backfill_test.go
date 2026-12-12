@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -12,12 +13,14 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	persistExchangeRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/exchange"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	persistPasskeyRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/shopspring/decimal"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -52,14 +55,20 @@ type renamed struct {
 
 func (r renamed) Domain() string { return r.domain }
 
-func newStore(pg *postgres.Postgres) repo.EventStore {
-	return eventstore.New(pg, eventcodec.New(entity.EventTypes()), 0)
-}
-
-func marked(ctx context.Context, t *testing.T, pg *postgres.Postgres, domain string) bool {
+func newStore(t *testing.T, db *antdb.DB) repo.EventStore {
 	t.Helper()
 
-	done, err := queries.New(pg.Executor(ctx)).HasMarker(ctx, domain)
+	require.NoError(t, eventstore.EnsureLock(context.Background(), db))
+
+	return eventstore.New(db, eventcodec.New(entity.EventTypes()), 0)
+}
+
+func marked(ctx context.Context, t *testing.T, db *antdb.DB, domain string) bool {
+	t.Helper()
+
+	done, err := db.Context(ctx).BackfillMarkers.
+		Where(ant.Eq(&models.BackfillMarkers.Domain, domain)).
+		Exists(ctx)
 	require.NoError(t, err)
 
 	return done
@@ -67,26 +76,26 @@ func marked(ctx context.Context, t *testing.T, pg *postgres.Postgres, domain str
 
 func TestBackfillRunsEachImporterOnce(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString()}
 
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 
 	assert.Equal(t, 1, imp.runs)
-	assert.True(t, marked(ctx, t, pg, imp.domain))
+	assert.True(t, marked(ctx, t, db, imp.domain))
 }
 
 func TestAFailedImportLeavesNoMarkerAndRunsAgain(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString(), fail: true}
 
-	require.ErrorIs(t, eventstore.Backfill(ctx, pg, newStore(pg), imp), errImport)
-	assert.False(t, marked(ctx, t, pg, imp.domain))
+	require.ErrorIs(t, eventstore.Backfill(ctx, db, newStore(t, db), imp), errImport)
+	assert.False(t, marked(ctx, t, db, imp.domain))
 
 	imp.fail = false
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 	assert.Equal(t, 2, imp.runs)
 }
 
@@ -94,31 +103,30 @@ func TestAFailedImportLeavesNoMarkerAndRunsAgain(t *testing.T) {
 // their own table instead of importing again, and the checkpoints keep only checkpoints.
 func TestBackfillMovesTheMarkersV03KeptAmongTheCheckpoints(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	imp := &countingImporter{domain: "test-" + uuid.NewString()}
+	name := "_backfill/" + imp.domain
 
-	require.NoError(t, queries.New(pg.Executor(ctx)).EnsureCheckpoint(ctx, "_backfill/"+imp.domain))
+	require.NoError(t, db.Context(ctx).ProjectionCheckpoints.Insert(ctx, &models.ProjectionCheckpoint{Name: name}))
 
-	require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), imp))
+	require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), imp))
 
 	assert.Zero(t, imp.runs, "a domain v0.3 imported is not imported again")
-	assert.True(t, marked(ctx, t, pg, imp.domain))
+	assert.True(t, marked(ctx, t, db, imp.domain))
 
-	var left bool
-
-	require.NoError(t, pg.Executor(ctx).QueryRow(ctx,
-		"SELECT EXISTS (SELECT 1 FROM projection_checkpoints WHERE name = $1)", "_backfill/"+imp.domain).Scan(&left))
+	left, err := db.Context(ctx).ProjectionCheckpoints.Where(ant.Eq(&models.ProjectionCheckpoints.Name, name)).Exists(ctx)
+	require.NoError(t, err)
 	assert.False(t, left)
 }
 
 // A rebuild empties the tables the importers read, so it waits until every import has run.
 func TestRebuildRefusesWhileAnImportIsPending(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	pending := &countingImporter{domain: "test-" + uuid.NewString()}
 
-	err := projection.Rebuild(ctx, pg, "task",
-		[]projection.Projector{persistTaskRepo.NewProjector(pg)}, []eventstore.Importer{pending})
+	err := projection.Rebuild(ctx, db, "task",
+		[]projection.Projector{persistTaskRepo.NewProjector(db)}, []eventstore.Importer{pending})
 
 	require.ErrorIs(t, err, eventstore.ErrImportPending)
 	assert.Contains(t, err.Error(), pending.domain)
@@ -126,24 +134,24 @@ func TestRebuildRefusesWhileAnImportIsPending(t *testing.T) {
 
 // importAll runs every domain's importer against the live database through the backfill, as the
 // app's first start on this code would, and waits for the projectors to pass what it appended.
-func importAll(t *testing.T, pg *postgres.Postgres) {
+func importAll(t *testing.T, db *antdb.DB) {
 	t.Helper()
 
 	ctx := context.Background()
 	run := uuid.NewString()
 
 	for _, imp := range []eventstore.Importer{
-		persistTaskRepo.NewImporter(pg),
-		persistUserRepo.NewImporter(pg),
-		persistExchangeRepo.NewImporter(pg),
-		persistPasskeyRepo.NewImporter(pg),
+		persistTaskRepo.NewImporter(db),
+		persistUserRepo.NewImporter(db),
+		persistExchangeRepo.NewImporter(db),
+		persistPasskeyRepo.NewImporter(db),
 	} {
 		again := renamed{Importer: imp, domain: "test-" + run + "/" + imp.Domain()}
-		require.NoError(t, eventstore.Backfill(ctx, pg, newStore(pg), again), imp.Domain())
+		require.NoError(t, eventstore.Backfill(ctx, db, newStore(t, db), again), imp.Domain())
 	}
 
-	last := lastPosition(t, pg)
-	checkpoints := projection.NewCheckpoints(pg)
+	last := lastPosition(t, db)
+	checkpoints := projection.NewCheckpoints(db)
 
 	require.Eventually(t, func() bool {
 		reached, err := checkpoints.Reached(ctx, []string{"task", "user", "exchange", "passkey"}, last)
@@ -154,82 +162,75 @@ func importAll(t *testing.T, pg *postgres.Postgres) {
 
 // lastPosition is the position of the last event a subscriber is handed: the last one outside the
 // scratch streams.
-func lastPosition(t *testing.T, pg *postgres.Postgres) int64 {
+func lastPosition(t *testing.T, db *antdb.DB) int64 {
 	t.Helper()
 
-	var last int64
-
-	err := pg.Executor(context.Background()).QueryRow(context.Background(),
-		`SELECT COALESCE(MAX(position), 0) FROM events WHERE stream_id NOT LIKE '\_%'`).Scan(&last)
+	last, err := ant.MaxOf(context.Background(),
+		db.Context(context.Background()).Events.Where(ant.Not(ant.Like(&models.Events.StreamID, `\_%`))),
+		&models.Events.Position)
 	require.NoError(t, err)
 
 	return last
 }
 
-func eventsOf(t *testing.T, pg *postgres.Postgres, stream string) []string {
+func eventsOf(t *testing.T, db *antdb.DB, stream string) []string {
 	t.Helper()
 
-	rows, err := pg.Executor(context.Background()).Query(context.Background(), "SELECT type FROM events WHERE stream_id = $1 ORDER BY stream_version", stream)
+	rows, err := db.Context(context.Background()).Events.
+		Where(ant.Eq(&models.Events.StreamID, stream)).
+		OrderBy(&models.Events.StreamVersion).
+		All(context.Background())
 	require.NoError(t, err)
 
-	defer rows.Close()
-
-	var types []string
-
-	for rows.Next() {
-		var typ string
-		require.NoError(t, rows.Scan(&typ))
-
-		types = append(types, typ)
+	types := make([]string, 0, len(rows))
+	for _, row := range rows {
+		types = append(types, row.Type)
 	}
-
-	require.NoError(t, rows.Err())
 
 	return types
 }
 
-func claimOwner(t *testing.T, pg *postgres.Postgres, scope, value string) string {
+func claimOwner(t *testing.T, db *antdb.DB, scope, value string) string {
 	t.Helper()
 
-	owner, err := queries.New(pg.Executor(context.Background())).ClaimOwner(context.Background(), queries.ClaimOwnerParams{Scope: scope, Value: value})
+	row, err := db.Context(context.Background()).Claims.
+		Where(ant.Eq(&models.Claims.Scope, scope), ant.Eq(&models.Claims.Value, value)).
+		First(context.Background())
 	require.NoError(t, err)
 
-	return owner
+	return row.OwnerID
 }
 
 // writeLegacyRows writes a user with an identity, a task, a passkey and a conversion straight into
 // the tables, as the app did before event sourcing.
-func writeLegacyRows(t *testing.T, pg *postgres.Postgres, userID, taskID, name string, credential []byte) {
+func writeLegacyRows(t *testing.T, db *antdb.DB, userID, taskID, name string, credential []byte) {
 	t.Helper()
 
+	ctx := context.Background()
 	at := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
+	userUUID := uuid.MustParse(userID)
+	taskUUID := uuid.MustParse(taskID)
+	blank := ""
+	m := db.Context(ctx)
 
-	for _, stmt := range []struct {
-		sql  string
-		args []any
-	}{
-		{
-			"INSERT INTO users (id, username, email, password_hash, created_at, updated_at) VALUES ($1, $2, $3, '', $4, $4)",
-			[]any{userID, name, name + "@test.com", at},
-		},
-		{
-			"INSERT INTO user_identities (issuer, subject, user_id) VALUES ('https://legacy.example', $1, $2)",
-			[]any{name, userID},
-		},
-		{
-			"INSERT INTO tasks (id, user_id, title, description, status, created_at, updated_at) VALUES ($1, $2, 'old', '', 'done', $3, $3)",
-			[]any{taskID, userID, at},
-		},
-		{
-			"INSERT INTO webauthn_credentials (id, user_id, name, credential, created_at) VALUES ($1, $2, 'Laptop', '{}', $3)",
-			[]any{credential, userID, at},
-		},
-		{"INSERT INTO exchange_history (user_id, from_currency, to_currency, amount, rate, result, rate_date, created_at) " +
-			"VALUES ($1, 'OMR', 'CNY', 100, 17.4, 1740, $2, $3)", []any{userID, at, at}},
-	} {
-		_, err := pg.Executor(context.Background()).Exec(context.Background(), stmt.sql, stmt.args...)
-		require.NoError(t, err, stmt.sql)
-	}
+	require.NoError(t, m.Users.Insert(ctx, &models.User{
+		ID: userUUID, Username: name, Email: name + "@test.com", CreatedAt: at, UpdatedAt: at,
+	}))
+	require.NoError(t, m.UserIdentities.Insert(ctx, &models.UserIdentity{
+		Issuer: "https://legacy.example", Subject: name, UserID: userUUID,
+	}))
+	require.NoError(t, m.Tasks.Insert(ctx, &models.Task{
+		ID: taskUUID, UserID: userUUID, Title: "old", Description: &blank, Status: entity.TaskStatusDone,
+		CreatedAt: at, UpdatedAt: at,
+	}))
+	require.NoError(t, m.WebauthnCredentials.Insert(ctx, &models.WebauthnCredential{
+		ID: credential, UserID: userUUID, Name: "Laptop", Credential: json.RawMessage(`{}`), CreatedAt: at,
+	}))
+	require.NoError(t, m.ExchangeHistories.Insert(ctx, &models.ExchangeHistory{
+		UserID: userUUID, FromCurrency: "OMR", ToCurrency: "CNY",
+		Amount: decimal.RequireFromString("100"), Rate: decimal.RequireFromString("17.4"),
+		Result: decimal.RequireFromString("1740"), RateDate: at, CreatedAt: at,
+	}))
 }
 
 // Rows written before event sourcing, straight into each domain's tables, become their streams'
@@ -237,45 +238,43 @@ func writeLegacyRows(t *testing.T, pg *postgres.Postgres, userID, taskID, name s
 // import adds nothing.
 func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 
 	userID, taskID, credential := uuid.NewString(), uuid.NewString(), []byte(uuid.NewString())
 	name := "legacy-" + userID[:8]
+	taskUUID, userUUID := uuid.MustParse(taskID), uuid.MustParse(userID)
 
-	writeLegacyRows(t, pg, userID, taskID, name, credential)
+	writeLegacyRows(t, db, userID, taskID, name, credential)
 
-	var taskBefore string
+	taskBefore, err := db.Context(ctx).Tasks.Where(ant.Eq(&models.Tasks.ID, taskUUID)).First(ctx)
+	require.NoError(t, err)
 
-	require.NoError(t, pg.Executor(ctx).QueryRow(ctx, "SELECT row_to_json(t)::text FROM tasks t WHERE id = $1", taskID).Scan(&taskBefore))
+	importAll(t, db)
 
-	importAll(t, pg)
+	assert.Equal(t, []string{"TaskImported"}, eventsOf(t, db, entity.TaskStreamID(taskID)))
+	assert.Equal(t, []string{"UserImported"}, eventsOf(t, db, entity.UserStreamID(userID)))
+	assert.Equal(t, []string{"PasskeyImported"}, eventsOf(t, db, entity.PasskeyStreamID(credential)))
 
-	assert.Equal(t, []string{"TaskImported"}, eventsOf(t, pg, entity.TaskStreamID(taskID)))
-	assert.Equal(t, []string{"UserImported"}, eventsOf(t, pg, entity.UserStreamID(userID)))
-	assert.Equal(t, []string{"PasskeyImported"}, eventsOf(t, pg, entity.PasskeyStreamID(credential)))
+	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimUserEmail, name+"@test.com"))
+	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimUserUsername, name))
+	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimOIDCIdentity, entity.OIDCIdentity("https://legacy.example", name)))
 
-	assert.Equal(t, userID, claimOwner(t, pg, entity.ClaimUserEmail, name+"@test.com"))
-	assert.Equal(t, userID, claimOwner(t, pg, entity.ClaimUserUsername, name))
-	assert.Equal(t, userID, claimOwner(t, pg, entity.ClaimOIDCIdentity, entity.OIDCIdentity("https://legacy.example", name)))
+	history, err := db.Context(ctx).ExchangeHistories.Where(ant.Eq(&models.ExchangeHistories.UserID, userUUID)).First(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, history.ConversionID)
+	conversionID := history.ConversionID.String()
+	assert.Equal(t, []string{"ConversionImported"}, eventsOf(t, db, entity.ConversionStreamID(conversionID)))
 
-	var conversionID string
+	taskAfter, err := db.Context(ctx).Tasks.Where(ant.Eq(&models.Tasks.ID, taskUUID)).First(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, taskBefore, taskAfter, "projecting the import leaves the row as it was")
 
-	require.NoError(t, pg.Executor(ctx).QueryRow(ctx,
-		"SELECT conversion_id::text FROM exchange_history WHERE user_id = $1", userID).Scan(&conversionID))
-	assert.Equal(t, []string{"ConversionImported"}, eventsOf(t, pg, entity.ConversionStreamID(conversionID)))
+	users, err := db.Context(ctx).Users.Where(ant.Eq(&models.Users.ID, userUUID)).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), users)
 
-	var taskAfter string
+	importAll(t, db)
 
-	require.NoError(t, pg.Executor(ctx).QueryRow(ctx, "SELECT row_to_json(t)::text FROM tasks t WHERE id = $1", taskID).Scan(&taskAfter))
-	assert.JSONEq(t, taskBefore, taskAfter, "projecting the import leaves the row as it was")
-
-	var users int
-
-	require.NoError(t, pg.Executor(ctx).QueryRow(ctx, "SELECT count(*) FROM users WHERE id = $1", userID).Scan(&users))
-	assert.Equal(t, 1, users)
-
-	importAll(t, pg)
-
-	assert.Len(t, eventsOf(t, pg, entity.TaskStreamID(taskID)), 1, "a second import adds nothing")
-	assert.Len(t, eventsOf(t, pg, entity.ConversionStreamID(conversionID)), 1)
+	assert.Len(t, eventsOf(t, db, entity.TaskStreamID(taskID)), 1, "a second import adds nothing")
+	assert.Len(t, eventsOf(t, db, entity.ConversionStreamID(conversionID)), 1)
 }

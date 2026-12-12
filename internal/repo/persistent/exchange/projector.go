@@ -2,33 +2,58 @@ package exchange
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/shopspring/decimal"
+	"github.com/skudra-go/ant"
 )
 
 // NewProjector keeps exchange_history, the exchange read model, up to date from the conversion
 // events. The worker runs it.
-func NewProjector(pg *postgres.Postgres) projection.Projector {
-	return projection.NewProjector("exchange", []string{"exchange_history"}, entity.ConversionEvents(), pg, project)
+func NewProjector(db *antdb.DB) projection.Projector {
+	return projection.NewProjector("exchange", []string{"exchange_history"}, entity.ConversionEvents(), db, project)
 }
 
-// project applies one event to exchange_history through q.
-func project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
+// project applies one event to exchange_history. An existing conversion is left alone, so replaying
+// one never duplicates it.
+func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
 	case entity.CurrencyConverted:
-		return q.InsertConversionRow(ctx, queries.InsertConversionRowParams{
-			ConversionID: &ev.ConversionID, UserID: ev.UserID, FromCurrency: ev.From, ToCurrency: ev.To,
-			Amount: ev.Amount, Rate: ev.Rate, Result: ev.Result, RateDate: ev.RateDate, CreatedAt: ev.At,
-		})
+		return insertConversion(ctx, db, ev.ConversionID, ev.UserID, ev.From, ev.To, ev.Amount, ev.Rate, ev.Result, ev.RateDate, ev.At)
 	case entity.ConversionImported:
-		return q.InsertConversionRow(ctx, queries.InsertConversionRowParams{
-			ConversionID: &ev.ConversionID, UserID: ev.UserID, FromCurrency: ev.From, ToCurrency: ev.To,
-			Amount: ev.Amount, Rate: ev.Rate, Result: ev.Result, RateDate: ev.RateDate, CreatedAt: ev.CreatedAt,
-		})
+		return insertConversion(ctx, db, ev.ConversionID, ev.UserID, ev.From, ev.To, ev.Amount, ev.Rate, ev.Result, ev.RateDate, ev.CreatedAt)
 	default:
 		return entity.ErrUnhandledEvent
 	}
+}
+
+func insertConversion(
+	ctx context.Context, db *models.AppDB,
+	conversionID, userID, from, to string, amount, rate, result decimal.Decimal, rateDate, created time.Time,
+) error {
+	id, err := uuid.Parse(conversionID)
+	if err != nil {
+		return fmt.Errorf("parse conversion id: %w", err)
+	}
+
+	owner, err := uuid.Parse(userID)
+	if err != nil {
+		return fmt.Errorf("parse user id: %w", err)
+	}
+
+	_, err = db.ExchangeHistories.Upsert(ctx, &models.ExchangeHistory{
+		ConversionID: &id, UserID: owner, FromCurrency: from, ToCurrency: to,
+		Amount: amount, Rate: rate, Result: result, RateDate: rateDate, CreatedAt: created,
+	}, ant.OnConflict(&models.ExchangeHistories.ConversionID).DoNothing())
+	if err != nil {
+		return fmt.Errorf("ExchangeHistories.Upsert: %w", err)
+	}
+
+	return nil
 }

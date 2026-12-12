@@ -12,7 +12,7 @@ import { FileTree } from "@astrojs/starlight/components";
 - cmd/
   - app/ the API binary: REST, GraphQL and gRPC
   - worker/ the projections and the queue consumer
-  - migrate/ applies and rolls back migrations for the `migrate-*` targets
+  - migrate/ applies migrations and checks them against the models for the `migrate-*` targets
   - openapi/ prints the REST OpenAPI document for `make openapi`
 - config/ every setting, parsed from the environment
 - internal/
@@ -29,7 +29,7 @@ import { FileTree } from "@astrojs/starlight/components";
     - persistent/
       - eventstore/ the Postgres event store
       - projection/ the projection runner the worker runs
-      - queries/ SQL files and the code sqlc generates from them
+      - models/ the ant models, one struct and probe per table
       - task/ a domain's read model, projector and importer
     - mongo/ the MongoDB stores
     - webapi/ outbound HTTP clients
@@ -43,7 +43,7 @@ import { FileTree } from "@astrojs/starlight/components";
     - authn/ the caller read from a token, shared by every transport
     - httpmw/ the middleware around every HTTP request
   - app/ the wiring: one module per domain, the buses, the servers, `Run` and `RunWorker`
-    - migrations/ goose SQL migrations, embedded in the binary
+    - migrations/ forward SQL migrations generated from the models, embedded in the binary
 - pkg/ infrastructure with no domain knowledge: buses, broker, Postgres, Valkey, Mongo, JWT, tracing
 - docs/
   - proto/v1/ the `.proto` files and the Go code generated from them
@@ -58,7 +58,6 @@ import { FileTree } from "@astrojs/starlight/components";
 - Makefile every command you run
 - docker-compose.yml the services, and the app and worker images
 - .env.example the default settings
-- sqlc.yaml the SQL code generation settings
 
 </FileTree>
 

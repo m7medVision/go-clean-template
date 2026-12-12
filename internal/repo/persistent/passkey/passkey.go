@@ -9,61 +9,80 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads webauthn_credentials. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.PasskeyReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.PasskeyReadModel {
+	return &Repo{db: db}
 }
 
 func (r *Repo) Get(ctx context.Context, id entity.PasskeyID) (entity.Passkey, error) {
-	passkey, err := r.q(ctx).GetPasskey(ctx, id)
+	row, err := r.db.Context(ctx).WebauthnCredentials.
+		Where(ant.Col(&models.WebauthnCredentials.ID).Eq(id)).
+		First(ctx)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ant.ErrNotFound) {
 			return entity.Passkey{}, entity.ErrPasskeyNotFound
 		}
 
-		return entity.Passkey{}, fmt.Errorf("PasskeyReadModel - Get - r.q(ctx).GetPasskey: %w", err)
+		return entity.Passkey{}, fmt.Errorf("PasskeyReadModel - Get - WebauthnCredentials.First: %w", err)
 	}
 
-	return entity.Passkey(passkey), nil
+	return toEntity(row), nil
 }
 
 // ListByUser returns the user's passkeys, oldest first.
 func (r *Repo) ListByUser(ctx context.Context, userID string) ([]entity.Passkey, error) {
-	rows, err := r.q(ctx).ListPasskeysByUser(ctx, userID)
+	id, err := uuid.Parse(userID)
 	if err != nil {
-		return nil, fmt.Errorf("PasskeyReadModel - ListByUser - r.q(ctx).ListPasskeysByUser: %w", err)
+		return nil, fmt.Errorf("PasskeyReadModel - ListByUser - uuid.Parse: %w", err)
+	}
+
+	rows, err := r.db.Context(ctx).WebauthnCredentials.
+		Where(ant.Eq(&models.WebauthnCredentials.UserID, id)).
+		OrderBy(&models.WebauthnCredentials.CreatedAt).
+		ThenBy(&models.WebauthnCredentials.ID).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("PasskeyReadModel - ListByUser - WebauthnCredentials.All: %w", err)
 	}
 
 	passkeys := make([]entity.Passkey, len(rows))
 	for i := range rows {
-		passkeys[i] = entity.Passkey(rows[i])
+		passkeys[i] = toEntity(rows[i])
 	}
 
 	return passkeys, nil
 }
 
-// Guard keeps the used login challenges in webauthn_used_challenges.
-type Guard struct {
-	pg *postgres.Postgres
+func toEntity(p *models.WebauthnCredential) entity.Passkey {
+	return entity.Passkey{
+		ID:         p.ID,
+		UserID:     p.UserID.String(),
+		Name:       p.Name,
+		Credential: p.Credential,
+		CreatedAt:  p.CreatedAt,
+		LastUsedAt: p.LastUsedAt,
+	}
 }
 
-func NewGuard(pg *postgres.Postgres) repo.ChallengeGuard {
-	return &Guard{pg: pg}
+// Guard keeps the used login challenges in webauthn_used_challenges.
+type Guard struct {
+	db *antdb.DB
+}
+
+func NewGuard(db *antdb.DB) repo.ChallengeGuard {
+	return &Guard{db: db}
 }
 
 // Burn forgets the challenges whose ceremonies have expired (a token that old is rejected before
@@ -71,20 +90,25 @@ func NewGuard(pg *postgres.Postgres) repo.ChallengeGuard {
 // transaction. The insert is the check: a hash already present inserts no row, so two concurrent
 // finishes of one ceremony cannot both succeed.
 func (g *Guard) Burn(ctx context.Context, hash []byte, expiresAt time.Time, then func(ctx context.Context) error) error {
-	return g.pg.InTx(ctx, func(ctx context.Context) error {
-		q := queries.New(g.pg.Executor(ctx))
+	return g.db.InTx(ctx, func(ctx context.Context) error {
+		db := g.db.Context(ctx)
 
-		if err := q.DeleteExpiredChallenges(ctx); err != nil {
-			return fmt.Errorf("ChallengeGuard - Burn - q.DeleteExpiredChallenges: %w", err)
-		}
-
-		_, err := q.BurnChallenge(ctx, queries.BurnChallengeParams{ChallengeHash: hash, ExpiresAt: expiresAt})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return entity.ErrPasskeyChallengeUsed
-		}
-
+		_, err := db.WebauthnUsedChallenges.
+			Where(ant.Past(&models.WebauthnUsedChallenges.ExpiresAt)).
+			Delete(ctx)
 		if err != nil {
-			return fmt.Errorf("ChallengeGuard - Burn - q.BurnChallenge: %w", err)
+			return fmt.Errorf("ChallengeGuard - Burn - WebauthnUsedChallenges.Delete: %w", err)
+		}
+
+		wrote, err := db.WebauthnUsedChallenges.Upsert(ctx,
+			&models.WebauthnUsedChallenge{ChallengeHash: hash, ExpiresAt: expiresAt},
+			ant.OnConflict(&models.WebauthnUsedChallenges.ChallengeHash).DoNothing())
+		if err != nil {
+			return fmt.Errorf("ChallengeGuard - Burn - WebauthnUsedChallenges.Upsert: %w", err)
+		}
+
+		if !wrote {
+			return entity.ErrPasskeyChallengeUsed
 		}
 
 		return then(ctx)

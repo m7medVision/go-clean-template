@@ -10,10 +10,10 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/sso"
 	mailcommand "github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	oidcquery "github.com/m7medvision/go-clean-template/internal/usecase/oidc/query"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
@@ -29,7 +29,7 @@ func (unknownEmail) Recipient() string { return "john@example.com" }
 // testDeps builds the modules from valid settings, on a pool that is never connected: building a
 // part opens no connection.
 func testDeps(tokens *jwt.Manager) *deps {
-	pg := &postgres.Postgres{}
+	db := &antdb.DB{}
 
 	client, err := mgo.Connect(options.Client().ApplyURI("mongodb://127.0.0.1:1"))
 	if err != nil {
@@ -46,8 +46,8 @@ func testDeps(tokens *jwt.Manager) *deps {
 			},
 			Mail: config.Mail{SMTPHost: "localhost", SMTPPort: 1025, From: "noreply@example.com"},
 		},
-		pg:     pg,
-		store:  newEventStore(pg, 0),
+		db:     db,
+		store:  newEventStore(db, 0),
 		l:      slog.New(slog.DiscardHandler),
 		tokens: tokens,
 		mongo:  client.Database("test"),
@@ -118,7 +118,7 @@ func TestTheStoredNamesStayTheSame(t *testing.T) {
 
 	var subscribers, domains []string
 
-	for _, p := range projectors(d.pg) {
+	for _, p := range projectors(d.db) {
 		subscribers = append(subscribers, p.Name())
 	}
 
@@ -126,7 +126,7 @@ func TestTheStoredNamesStayTheSame(t *testing.T) {
 		subscribers = append(subscribers, h.Name())
 	}
 
-	for _, imp := range importers(d.pg) {
+	for _, imp := range importers(d.db) {
 		domains = append(domains, imp.Domain())
 	}
 
@@ -140,15 +140,18 @@ func TestTheModulesSubscribersRunTogether(t *testing.T) {
 
 	d := testDeps(nil)
 
-	_, err := newRunner(d)
+	runner, store, names, err := newRunner(d)
 	require.NoError(t, err)
+	require.NotNil(t, runner)
+	require.NotNil(t, store)
+	require.NotEmpty(t, names)
 }
 
 // A write waits for the projector of each event type it wrote: every type has one, its domain's.
 func TestAWriteWaitsForItsDomainsProjector(t *testing.T) {
 	t.Parallel()
 
-	byEvent := projectorsByEvent(projectors(testDeps(nil).pg))
+	byEvent := projectorsByEvent(projectors(testDeps(nil).db))
 
 	assert.Len(t, byEvent, len(entity.EventTypes()))
 	assert.Equal(t, []string{"task"}, byEvent[entity.TaskCreated{}.EventType()])

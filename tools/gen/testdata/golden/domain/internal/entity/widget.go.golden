@@ -8,7 +8,7 @@ var (
 )
 
 // Widget is one widget as it is read: the shape the widgets table, and the API, hold. Its rules
-// live on WidgetAggregate. Add a field here, to the events that set it, and to the table and the
+// live on WidgetAggregate. Add a field here, to the events that set it, to the model and to the
 // projector that write it.
 type Widget struct {
 	ID        string    `json:"id"         example:"550e8400-e29b-41d4-a716-446655440000"`

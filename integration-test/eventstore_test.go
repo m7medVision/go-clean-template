@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -14,7 +15,9 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventstoretest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -30,8 +33,23 @@ const (
 
 var errRollBack = errors.New("roll back")
 
-// newPostgres connects to the stack's database with room for concurrent transactions.
-func newPostgres(t *testing.T) *postgres.Postgres {
+// openSQL opens a database/sql connection for the catalog query that sees a session waiting on the
+// append lock. ant has no model of pg_locks.
+func openSQL(t *testing.T) *sql.DB {
+	t.Helper()
+
+	pgURL := os.Getenv("PG_URL")
+	require.NotEmpty(t, pgURL, "PG_URL is not set")
+
+	raw, err := sql.Open("pgx", pgURL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = raw.Close() })
+
+	return raw
+}
+
+// newAnt connects to the stack's database the way the app does, on ant.
+func newAnt(t *testing.T) *antdb.DB {
 	t.Helper()
 
 	pgURL := os.Getenv("PG_URL")
@@ -40,30 +58,34 @@ func newPostgres(t *testing.T) *postgres.Postgres {
 	ctx, cancel := context.WithTimeout(t.Context(), connectWait)
 	defer cancel()
 
-	pg, err := postgres.New(ctx, pgURL, storePoolSize)
+	db, err := antdb.Open(ctx, pgURL, storePoolSize)
 	require.NoError(t, err)
-	t.Cleanup(pg.Close)
+	t.Cleanup(db.Close)
 
-	return pg
+	return db
 }
 
-func newSuiteStore(pg *postgres.Postgres) repo.EventStore {
-	return eventstore.New(pg, eventcodec.New(eventstoretest.Events()), eventstoretest.SnapshotEvery)
+func newSuiteStore(t *testing.T, db *antdb.DB) repo.EventStore {
+	t.Helper()
+
+	require.NoError(t, eventstore.EnsureLock(context.Background(), db))
+
+	return eventstore.New(db, eventcodec.New(eventstoretest.Events()), eventstoretest.SnapshotEvery)
 }
 
 func TestPostgresEventStorePassesTheEventStoreSuite(t *testing.T) {
-	pg := newPostgres(t)
+	db := newAnt(t)
 
-	eventstoretest.Run(t, func(*testing.T) repo.EventStore { return newSuiteStore(pg) })
+	eventstoretest.Run(t, func(*testing.T) repo.EventStore { return newSuiteStore(t, db) })
 }
 
 func TestSaveJoinsTheTransactionTheContextCarries(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
-	store := newSuiteStore(pg)
+	db := newAnt(t)
+	store := newSuiteStore(t, db)
 	n := eventstoretest.NewNote(uuid.NewString(), "never kept")
 
-	err := pg.InTx(ctx, func(ctx context.Context) error {
+	err := db.InTx(ctx, func(ctx context.Context) error {
 		_, err := store.Save(ctx, n)
 		require.NoError(t, err)
 
@@ -76,16 +98,16 @@ func TestSaveJoinsTheTransactionTheContextCarries(t *testing.T) {
 
 func TestSaveStampsTheContextsMetadata(t *testing.T) {
 	ctx := entity.ContextWithMetadata(context.Background(), entity.Metadata{UserID: "u-1", CausationID: "command Test"})
-	pg := newPostgres(t)
+	db := newAnt(t)
 	n := eventstoretest.NewNote(uuid.NewString(), "stamped")
 
-	_, err := newSuiteStore(pg).Save(ctx, n)
+	_, err := newSuiteStore(t, db).Save(ctx, n)
 	require.NoError(t, err)
 
-	var raw json.RawMessage
-
-	err = pg.Executor(ctx).QueryRow(ctx, "SELECT metadata FROM events WHERE stream_id = $1", n.StreamID()).Scan(&raw)
+	row, err := db.Context(ctx).Events.Where(ant.Eq(&models.Events.StreamID, n.StreamID())).First(ctx)
 	require.NoError(t, err)
+
+	raw := row.Metadata
 
 	var md entity.Metadata
 	require.NoError(t, json.Unmarshal(raw, &md))
@@ -96,7 +118,7 @@ func TestSaveStampsTheContextsMetadata(t *testing.T) {
 // tailer reads the positions of one run's scratch streams in order, the way the projection
 // runner reads the store: always after the last position it has seen.
 type tailer struct {
-	pg      *postgres.Postgres
+	db      *antdb.DB
 	pattern string
 	cursor  int64
 	seen    map[int64]bool
@@ -105,30 +127,35 @@ type tailer struct {
 func (tl *tailer) read(ctx context.Context, t *testing.T) {
 	t.Helper()
 
-	rows, err := tl.pg.Executor(ctx).Query(ctx,
-		"SELECT position FROM events WHERE stream_id LIKE $1 AND position > $2 ORDER BY position", tl.pattern, tl.cursor)
+	rows, err := tl.db.Context(ctx).Events.
+		Where(ant.Like(&models.Events.StreamID, tl.pattern), ant.Gt(&models.Events.Position, tl.cursor)).
+		OrderBy(&models.Events.Position).
+		All(ctx)
 	require.NoError(t, err)
 
-	defer rows.Close()
-
-	for rows.Next() {
-		var p int64
-		require.NoError(t, rows.Scan(&p))
-
-		tl.seen[p] = true
-		tl.cursor = p
+	for _, row := range rows {
+		tl.seen[row.Position] = true
+		tl.cursor = row.Position
 	}
-
-	require.NoError(t, rows.Err())
 }
 
-// waitingForAnAdvisoryLock reports whether a session waits for an advisory lock: during the ordering
-// test, only its second writer can, behind the first one's hold on the store's append lock.
-func waitingForAnAdvisoryLock(ctx context.Context, pg *postgres.Postgres) bool {
+// waitingForTheAppendLock reports whether a session waits for the append lock row: during the
+// ordering test, only its second writer can, behind the first one's hold on that row.
+func waitingForTheAppendLock(ctx context.Context, raw *sql.DB) bool {
 	var waiting bool
 
-	err := pg.Executor(ctx).QueryRow(ctx,
-		"SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted)").Scan(&waiting)
+	// FOR UPDATE waits on the holder's transaction. That session also has the tuple lock on
+	// event_store_locks, which is what ties the wait to the append row.
+	err := raw.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1
+			FROM pg_locks AS waiting
+			JOIN pg_locks AS tuple
+				ON tuple.pid = waiting.pid
+				AND tuple.locktype = 'tuple'
+				AND tuple.relation = 'event_store_locks'::regclass
+			WHERE waiting.locktype = 'transactionid' AND NOT waiting.granted
+		)`).Scan(&waiting)
 
 	return err == nil && waiting
 }
@@ -139,10 +166,11 @@ func waitingForAnAdvisoryLock(ctx context.Context, pg *postgres.Postgres) bool {
 // higher position first, the reader moves past the slow one's lower position, and never reads it.
 func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
-	store := newSuiteStore(pg)
+	db := newAnt(t)
+	raw := openSQL(t)
+	store := newSuiteStore(t, db)
 	run := uuid.NewString()
-	tl := &tailer{pg: pg, pattern: `\_note-` + run + `-%`, seen: map[int64]bool{}}
+	tl := &tailer{db: db, pattern: `\_note-` + run + `-%`, seen: map[int64]bool{}}
 
 	var slowPos, fastPos int64
 
@@ -150,7 +178,7 @@ func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 	slowDone, fastDone := make(chan error, 1), make(chan error, 1)
 
 	go func() {
-		slowDone <- pg.InTx(ctx, func(ctx context.Context) error {
+		slowDone <- db.InTx(ctx, func(ctx context.Context) error {
 			var err error
 			if slowPos, err = store.Save(ctx, eventstoretest.NewNote(run+"-slow", "slow")); err != nil {
 				return err
@@ -181,7 +209,7 @@ func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 
 			return true
 		default:
-			return waitingForAnAdvisoryLock(ctx, pg)
+			return waitingForTheAppendLock(ctx, raw)
 		}
 	}, lockWait, lockPoll, "the second writer neither committed nor waited for the append lock")
 
@@ -194,4 +222,45 @@ func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 	assert.True(t, tl.seen[slowPos], "the slow write at %d was passed by the reader", slowPos)
 	assert.True(t, tl.seen[fastPos])
 	assert.Less(t, slowPos, fastPos)
+}
+
+// A committed append writes one outbox row in the same transaction, and a rolled-back one writes none.
+func TestACommittedAppendWritesOneOutboxRow(t *testing.T) {
+	ctx := context.Background()
+	db := newAnt(t)
+	store := newSuiteStore(t, db)
+
+	before, err := db.Context(ctx).Outboxes.Count(ctx)
+	require.NoError(t, err)
+
+	err = db.InTx(ctx, func(ctx context.Context) error {
+		tx := db.Context(ctx)
+
+		_, err := tx.EventStoreLocks.OrderBy(&models.EventStoreLocks.ID).ForUpdate().First(ctx)
+		require.NoError(t, err)
+
+		held, err := tx.Outboxes.Count(ctx)
+		require.NoError(t, err)
+
+		_, err = store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "wakes"))
+		require.NoError(t, err)
+
+		after, err := tx.Outboxes.Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, held+1, after)
+
+		return errRollBack
+	})
+	require.ErrorIs(t, err, errRollBack)
+
+	after, err := db.Context(ctx).Outboxes.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, before, after, "a rolled-back append leaves no outbox row")
+
+	_, err = store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "kept"))
+	require.NoError(t, err)
+
+	kept, err := db.Context(ctx).Outboxes.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, before+1, kept)
 }

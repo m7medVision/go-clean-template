@@ -27,8 +27,8 @@ There are two kinds, and the difference matters:
 | Event handler | a side effect (a NATS publish) | no          | no         | `send-welcome-email`, the analytics `capture-*` handlers |
 
 A projector is built with `projection.NewProjector`: its name, the tables a rebuild empties, the
-events it handles and an unexported `project` function with one case per event, writing through the
-sqlc `Querier` it is handed:
+events it handles and an unexported `project` function with one case per event, writing the model
+through the transaction the context carries:
 
 <RepoCode path="internal/repo/persistent/exchange/projector.go" symbol="NewProjector" />
 

@@ -9,11 +9,11 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/notify"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	vk "github.com/valkey-io/valkey-go"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
 	"google.golang.org/grpc"
@@ -27,7 +27,7 @@ type module struct {
 	// handlers registers the domain's command and query handlers on the app's buses.
 	handlers func(d *deps, b cqrs.Buses) error
 	// importer turns the rows the domain wrote before it stored events into events.
-	importer func(pg *postgres.Postgres) eventstore.Importer
+	importer func(db *antdb.DB) eventstore.Importer
 	// rest registers its REST operations, grpc its gRPC services. A v2 registers next to v1.
 	rest func(api huma.API, b cqrs.Buses, l *slog.Logger)
 	grpc func(s grpc.ServiceRegistrar, b cqrs.Buses, l *slog.Logger)
@@ -38,7 +38,7 @@ type module struct {
 	// The worker runs these; the app builds the projectors too, to wait for them after a write.
 
 	// projector keeps the domain's read model.
-	projector func(pg *postgres.Postgres) projection.Projector
+	projector func(db *antdb.DB) projection.Projector
 	// eventHandlers are the side effects that follow its events.
 	eventHandlers func(d *deps) []repo.Subscriber
 	// queues registers the topics the domain consumes on r, and the handlers their messages send
@@ -48,8 +48,10 @@ type module struct {
 
 type deps struct {
 	cfg *config.Config
-	pg  *postgres.Postgres
-	l   *slog.Logger
+	// db is the ant handle the read models, the challenge guard, the event store and the importers
+	// read and write through.
+	db *antdb.DB
+	l  *slog.Logger
 	// store is the event store the command handlers write through. Only the app has one: the
 	// worker's handlers record no event.
 	store repo.EventStore
@@ -87,12 +89,12 @@ func modules() []module {
 }
 
 // projectors lists every read model's projector: a write waits for them, and each can be rebuilt.
-func projectors(pg *postgres.Postgres) []projection.Projector {
+func projectors(db *antdb.DB) []projection.Projector {
 	var ps []projection.Projector
 
 	for _, m := range modules() {
 		if m.projector != nil {
-			ps = append(ps, m.projector(pg))
+			ps = append(ps, m.projector(db))
 		}
 	}
 

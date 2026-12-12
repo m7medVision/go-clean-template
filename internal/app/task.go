@@ -12,8 +12,8 @@ import (
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task"
 	taskevent "github.com/m7medvision/go-clean-template/internal/usecase/task/event"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"google.golang.org/grpc"
 )
 
@@ -23,13 +23,13 @@ func taskModule() module {
 	return module{
 		handlers: func(d *deps, b cqrs.Buses) error {
 			task.Register(b.Commands, b.Queries, task.Deps{
-				Store: d.store, Tasks: persistTaskRepo.NewReadModel(d.pg),
+				Store: d.store, Tasks: persistTaskRepo.NewReadModel(d.db),
 				Attributes: mongoTaskRepo.NewAttributesStore(d.mongo), Logger: d.l, Flags: d.flags,
 			})
 
 			return nil
 		},
-		importer: func(pg *postgres.Postgres) eventstore.Importer { return persistTaskRepo.NewImporter(pg) },
+		importer: func(db *antdb.DB) eventstore.Importer { return persistTaskRepo.NewImporter(db) },
 		rest:     resttask.NewRoutes,
 		grpc: func(s grpc.ServiceRegistrar, b cqrs.Buses, l *slog.Logger) {
 			pb.RegisterTaskServiceServer(s, grpctask.New(b, l))

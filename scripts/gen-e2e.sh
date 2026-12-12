@@ -66,6 +66,12 @@ has() {
 	grep -rqF -- "$2" "$1" || { echo "gen-e2e: $3 wrote no $2 in $1" >&2; exit 1; }
 }
 
+# The Makefile exports PG_URL from .env.example, which names a database this script never starts.
+# Database tests skip when PG_URL is empty.
+gates() {
+	make linter-golangci test PG_URL=
+}
+
 commit "the working tree"
 
 cd "$wt"
@@ -87,7 +93,7 @@ f=internal/controller/graphql/generated/widget_types.generated.go
 [ -f "$f" ] || { echo "gen-e2e: make graphql wrote no $f" >&2; exit 1; }
 grep -q '^type WidgetList struct' internal/controller/graphql/model/models_gen.go ||
 	{ echo "gen-e2e: make graphql generated no WidgetList model" >&2; exit 1; }
-make linter-golangci test
+gates
 # The integration test needs the running stack, so here it is only built and vetted; make
 # compose-up-integration-test runs it.
 f=integration-test/widget_test.go
@@ -108,7 +114,7 @@ has docs/proto/v1/widget_grpc.pb.go 'WidgetService_ArchiveWidget_FullMethodName'
 # gqlgen puts a root type's fields in the file of the schema file that defines it, schema.graphqls,
 # which every field's schema file extends.
 has internal/controller/graphql/generated '_Mutation_archiveWidget(' 'make graphql'
-make linter-golangci test
+gates
 commit "new-usecase widget archive-widget"
 
 make new-usecase domain=widget name=count-widgets kind=query
@@ -116,7 +122,7 @@ git status --short
 operations count-widgets
 has docs/proto/v1/widget_grpc.pb.go 'WidgetService_CountWidgets_FullMethodName' 'make proto-v1'
 has internal/controller/graphql/model/models_gen.go 'type CountWidgetsResult struct' 'make graphql'
-make linter-golangci test
+gates
 commit "new-usecase widget count-widgets"
 
 make new-usecase domain=task name=archive-task kind=command
@@ -124,4 +130,4 @@ git status --short
 operations archive-task
 has docs/proto/v1/task_grpc.pb.go 'TaskService_ArchiveTask_FullMethodName' 'make proto-v1'
 has internal/controller/graphql/generated '_Mutation_archiveTask(' 'make graphql'
-make linter-golangci test
+gates

@@ -17,7 +17,7 @@ func migrateSchema(ctx context.Context, l *slog.Logger, databaseURL string) erro
 	ctx, cancel := context.WithTimeout(ctx, _migrateTimeout)
 	defer cancel()
 
-	m, err := migrate.Open(ctx, databaseURL, migrations.FS, l)
+	m, err := migrate.Open(ctx, databaseURL, migrations.FS)
 	if err != nil {
 		return err
 	}

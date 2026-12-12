@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/event"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -73,21 +75,19 @@ func requireNoWelcomeToFollow(t *testing.T, userID, email string) {
 	t.Helper()
 
 	ctx := t.Context()
-	db := newPostgres(t).Executor(ctx)
+	db := newAnt(t)
 
-	var registered int64
-
-	err := db.QueryRow(ctx, "SELECT max(position) FROM events WHERE stream_id = $1", entity.UserStreamID(userID)).
-		Scan(&registered)
+	registered, err := ant.MaxOf(ctx,
+		db.Context(ctx).Events.Where(ant.Eq(&models.Events.StreamID, entity.UserStreamID(userID))),
+		&models.Events.Position)
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		var at int64
+		row, err := db.Context(ctx).ProjectionCheckpoints.
+			Where(ant.Eq(&models.ProjectionCheckpoints.Name, event.SendWelcomeEmail{}.Name())).
+			First(ctx)
 
-		err := db.QueryRow(ctx, "SELECT position FROM projection_checkpoints WHERE name = $1",
-			event.SendWelcomeEmail{}.Name()).Scan(&at)
-
-		return err == nil && at >= registered
+		return err == nil && row.Position >= registered
 	}, mailWait, mailPoll, "the welcome email handler never passed position %d", registered)
 
 	require.Eventually(t, func() bool { return findMailTo(t, email) != "" },

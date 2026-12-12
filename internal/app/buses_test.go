@@ -11,8 +11,8 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
 	userquery "github.com/m7medvision/go-clean-template/internal/usecase/user/query"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +20,7 @@ import (
 )
 
 func testBuses(extra ...cqrs.Step) cqrs.Buses {
-	return newBuses(&postgres.Postgres{}, nil, time.Second, prometheus.NewRegistry(), slog.New(slog.DiscardHandler), extra...)
+	return newBuses(&antdb.DB{}, nil, time.Second, prometheus.NewRegistry(), slog.New(slog.DiscardHandler), extra...)
 }
 
 func sendSignIn(t *testing.T, b cqrs.Buses, client netip.Addr) (handled bool, err error) {

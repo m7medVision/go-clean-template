@@ -60,16 +60,16 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		return fmt.Errorf("app - Run - limiter.New: %w", err)
 	}
 
-	buses := newBuses(b.pg, projectors(b.pg), cfg.CQRS.ConsistencyTimeout, b.metrics, b.l, behavior.Limit(lim, b.l))
+	buses := newBuses(b.db, projectors(b.db), cfg.CQRS.ConsistencyTimeout, b.metrics, b.l, behavior.Limit(lim, b.l))
 
 	if err = migrateSchema(ctx, b.l, cfg.PG.URL); err != nil {
 		return fmt.Errorf("app - Run - migrateSchema: %w", err)
 	}
 
-	store := newEventStore(b.pg, cfg.CQRS.SnapshotEvery)
-	d := &deps{cfg: cfg, pg: b.pg, store: store, l: b.l, tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry), valkey: client, mongo: db, flags: stores.flags}
+	store := newEventStore(b.db, cfg.CQRS.SnapshotEvery)
+	d := &deps{cfg: cfg, db: b.db, store: store, l: b.l, tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry), valkey: client, mongo: db, flags: stores.flags}
 
-	if err = eventstore.Backfill(ctx, b.pg, store, importers(b.pg)...); err != nil {
+	if err = eventstore.Backfill(ctx, b.db, store, importers(b.db)...); err != nil {
 		return fmt.Errorf("app - Run - eventstore.Backfill: %w", err)
 	}
 
@@ -78,7 +78,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	}
 
 	// The worker runs the projections; the app serves /metrics, so it reports how far behind they are.
-	if err = b.metrics.Register(projection.NewLagCollector(b.pg)); err != nil {
+	if err = b.metrics.Register(projection.NewLagCollector(b.db)); err != nil {
 		return fmt.Errorf("app - Run - register the projection lag collector: %w", err)
 	}
 

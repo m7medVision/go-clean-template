@@ -73,12 +73,10 @@ func seedConfig(t *testing.T) *config.Config {
 func countEvents(t *testing.T) int {
 	t.Helper()
 
-	var n int
+	n, err := newAnt(t).Context(t.Context()).Events.Count(t.Context())
+	require.NoError(t, err)
 
-	pg := newPostgres(t)
-	require.NoError(t, pg.Executor(t.Context()).QueryRow(t.Context(), "SELECT count(*) FROM events").Scan(&n))
-
-	return n
+	return int(n)
 }
 
 // requireSeededTasks fails the test unless token's account has the dataset's tasks over REST and

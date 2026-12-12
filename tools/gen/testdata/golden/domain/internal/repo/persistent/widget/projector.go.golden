@@ -2,31 +2,93 @@ package widget
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // NewProjector keeps the widgets table, the widget read model, up to date from the widget events. The
 // worker runs it.
-func NewProjector(pg *postgres.Postgres) projection.Projector {
-	return projection.NewProjector("widget", []string{"widgets"}, entity.WidgetEvents(), pg, project)
+func NewProjector(db *antdb.DB) projection.Projector {
+	return projection.NewProjector("widget", []string{"widgets"}, entity.WidgetEvents(), db, project)
 }
 
-// project applies one event to the widgets table through q.
-func project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
+// project applies one event to the widgets table. Inserting leaves an existing row alone, so
+// replaying one widget's first event never overwrites it.
+func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
 	case entity.WidgetCreated:
-		return q.InsertWidgetRow(ctx, queries.InsertWidgetRowParams{
-			ID: ev.WidgetID, UserID: ev.UserID, CreatedAt: ev.At, UpdatedAt: ev.At,
-		})
+		return insertWidget(ctx, db, ev.WidgetID, ev.UserID, ev.At, ev.At)
 	case entity.WidgetUpdated:
-		return q.UpdateWidgetRow(ctx, queries.UpdateWidgetRowParams{ID: ev.WidgetID, UpdatedAt: ev.At})
+		return touchWidget(ctx, db, ev.WidgetID, ev.At)
 	case entity.WidgetDeleted:
-		return q.DeleteWidgetRow(ctx, ev.WidgetID)
+		return deleteWidget(ctx, db, ev.WidgetID)
 	default:
 		return entity.ErrUnhandledEvent
 	}
+}
+
+func insertWidget(ctx context.Context, db *models.AppDB, widgetID, userID string, created, updated time.Time) error {
+	id, err := parseUUID(widgetID, "widget id")
+	if err != nil {
+		return err
+	}
+
+	owner, err := parseUUID(userID, "user id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Widgets.Upsert(ctx, &models.Widget{
+		ID: id, UserID: owner, CreatedAt: created, UpdatedAt: updated,
+	}, ant.OnConflict(&models.Widgets.ID).DoNothing())
+	if err != nil {
+		return fmt.Errorf("Widgets.Upsert: %w", err)
+	}
+
+	return nil
+}
+
+func touchWidget(ctx context.Context, db *models.AppDB, widgetID string, at time.Time) error {
+	id, err := parseUUID(widgetID, "widget id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Widgets.Where(ant.Eq(&models.Widgets.ID, id)).Update(ctx,
+		ant.Set(&models.Widgets.UpdatedAt, at),
+	)
+	if err != nil {
+		return fmt.Errorf("Widgets.Update: %w", err)
+	}
+
+	return nil
+}
+
+func deleteWidget(ctx context.Context, db *models.AppDB, widgetID string) error {
+	id, err := parseUUID(widgetID, "widget id")
+	if err != nil {
+		return err
+	}
+
+	if _, err = db.Widgets.Where(ant.Eq(&models.Widgets.ID, id)).Delete(ctx); err != nil {
+		return fmt.Errorf("Widgets.Delete: %w", err)
+	}
+
+	return nil
+}
+
+func parseUUID(id, what string) (uuid.UUID, error) {
+	parsed, err := uuid.Parse(id)
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("parse %s: %w", what, err)
+	}
+
+	return parsed, nil
 }

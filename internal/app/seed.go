@@ -10,6 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/m7medvision/go-clean-template/internal/seed"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
 )
 
@@ -38,20 +39,20 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		return fmt.Errorf("app - Seed - migrateSchema: %w", err)
 	}
 
-	store := newEventStore(b.pg, cfg.CQRS.SnapshotEvery)
-	if err = eventstore.Backfill(ctx, b.pg, store, importers(b.pg)...); err != nil {
+	store := newEventStore(b.db, cfg.CQRS.SnapshotEvery)
+	if err = eventstore.Backfill(ctx, b.db, store, importers(b.db)...); err != nil {
 		return fmt.Errorf("app - Seed - eventstore.Backfill: %w", err)
 	}
 
-	ps := projectors(b.pg)
-	if err = projection.Check(ps, nil, entity.EventTypes()); err != nil {
-		return fmt.Errorf("app - Seed - projection.Check: %w", err)
+	ps, err := prepareProjectors(ctx, b.db)
+	if err != nil {
+		return fmt.Errorf("app - Seed: %w", err)
 	}
 
 	// No Limit step: seeding is not a sign-in attempt, and needs no Valkey counter.
-	buses := newBuses(b.pg, ps, cfg.CQRS.ConsistencyTimeout, b.metrics, b.l)
+	buses := newBuses(b.db, ps, cfg.CQRS.ConsistencyTimeout, b.metrics, b.l)
 	d := &deps{
-		cfg: cfg, pg: b.pg, store: store, l: b.l,
+		cfg: cfg, db: b.db, store: store, l: b.l,
 		tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry),
 		valkey: stores.valkey, mongo: stores.mongo, flags: stores.flags,
 	}
@@ -60,7 +61,7 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		return fmt.Errorf("app - Seed - registerHandlers: %w", err)
 	}
 
-	runner := projection.New(b.l, projection.NewStore(b.pg, eventstore.NewReader(b.pg, newCodec()), b.l),
+	runner := projection.New(b.l, projection.NewStore(b.db, eventstore.NewReader(b.db, newCodec())),
 		cfg.CQRS.ProjectionPollInterval, cfg.CQRS.ProjectionBatchSize, subscribersOf(ps)...)
 
 	runCtx, stopRunner := context.WithCancel(ctx)
@@ -74,11 +75,25 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		}
 	}()
 
-	env := seed.Env{Buses: buses, Users: persistUserRepo.NewReadModel(b.pg), Logger: b.l}
+	env := seed.Env{Buses: buses, Users: persistUserRepo.NewReadModel(b.db), Logger: b.l}
 	err = seed.Run(ctx, env, seeders)
 
 	stopRunner()
 	<-done
 
 	return err
+}
+
+// prepareProjectors checks the projectors and creates the lock row each one takes while it runs.
+func prepareProjectors(ctx context.Context, db *antdb.DB) ([]projection.Projector, error) {
+	ps := projectors(db)
+	if err := projection.Check(ps, nil, entity.EventTypes()); err != nil {
+		return nil, err
+	}
+
+	if err := projection.EnsureSubscriberLocks(ctx, db, subscriberNames(subscribersOf(ps))); err != nil {
+		return nil, err
+	}
+
+	return ps, nil
 }

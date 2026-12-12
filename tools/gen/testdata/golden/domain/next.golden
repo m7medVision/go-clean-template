@@ -8,6 +8,8 @@ Next:
       internal/usecase/widget/query/list_widgets.go
   - Once a handler is written, drop http.StatusNotImplemented from its REST operation's Errors, in
     internal/controller/restapi/v1/widget/, and make openapi.
+  - The model is internal/repo/persistent/models/widget.go. Run
+    `make migrate-new name=widgets` and apply it before the table exists.
   - Fill in internal/factory/widget/widget.go: Widget builds the create command with fake
     values, and OwnedBy names its owner. Give the definition each field the command gains.
   - Add a bullet for widget to What you get in README.md.

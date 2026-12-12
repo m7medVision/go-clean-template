@@ -15,10 +15,12 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventstoretest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/nats-io/nats.go"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -96,31 +98,62 @@ func (c *runCounter) handledExactly(want *[]int64) func() bool {
 	}
 }
 
-func startRunner(t *testing.T, pg *postgres.Postgres, c *runCounter) func() {
+func startRunner(t *testing.T, db *antdb.DB, c *runCounter) func() {
 	t.Helper()
 
 	events := append(entity.EventTypes(), eventstoretest.Events()...)
 	l := slog.New(slog.DiscardHandler)
-	store := projection.NewStore(pg, eventstore.NewReader(pg, eventcodec.New(events)).IncludingScratch(), l)
+	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(events)).IncludingScratch())
 
-	// An hour between polls: only the LISTEN notification can wake the runner in time.
-	runner := projection.New(l, store, time.Hour, projectionBatchSize, c)
+	require.NoError(t, projection.EnsureSubscriberLocks(context.Background(), db, []string{c.Name()}))
+
+	// The worker's relay may claim the outbox row first and publish it. That subject is the same
+	// wake, so a message on it wakes this runner too.
+	nc, err := nats.Connect(natsURL(t))
+	require.NoError(t, err)
+	t.Cleanup(nc.Close)
+
+	_, err = nc.Subscribe(projection.WakeTopic, func(*nats.Msg) { store.Wake() })
+	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+	relayed := make(chan error, 1)
 
-	go func() { done <- runner.Run(ctx) }()
+	// An hour between polls: only the relayed outbox row can wake the runner in time.
+	go func() {
+		relayed <- projection.Relay(ctx, db, wakePublisher{wake: store.Wake}, l)
+	}()
+
+	runner := projection.New(l, store, time.Hour, projectionBatchSize, c)
+
+	go func() {
+		done <- runner.Run(ctx)
+	}()
 
 	return func() {
 		cancel()
 		require.NoError(t, <-done)
+		require.NoError(t, <-relayed)
 	}
 }
 
-func saveNotes(ctx context.Context, t *testing.T, pg *postgres.Postgres, run string, from, to int) []int64 {
+// wakePublisher turns a published outbox row into the store's wake, which is what the worker's
+// NATS subscription does with the same topic.
+type wakePublisher struct {
+	wake func()
+}
+
+func (p wakePublisher) Publish(context.Context, string, string, []byte) error {
+	p.wake()
+
+	return nil
+}
+
+func saveNotes(ctx context.Context, t *testing.T, db *antdb.DB, run string, from, to int) []int64 {
 	t.Helper()
 
-	store := newSuiteStore(pg)
+	store := newSuiteStore(t, db)
 	positions := make([]int64, 0, to-from)
 
 	for i := from; i < to; i++ {
@@ -135,18 +168,19 @@ func saveNotes(ctx context.Context, t *testing.T, pg *postgres.Postgres, run str
 
 func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	run := uuid.NewString()
 	c := newRunCounter(run)
 
 	t.Cleanup(func() {
-		_, err := pg.Executor(context.Background()).Exec(context.Background(),
-			"DELETE FROM projection_checkpoints WHERE name = $1", c.name)
+		_, err := db.Context(context.Background()).ProjectionCheckpoints.
+			Where(ant.Eq(&models.ProjectionCheckpoints.Name, c.name)).
+			Delete(context.Background())
 		assert.NoError(t, err)
 	})
 
-	stop := startRunner(t, pg, c)
-	want := saveNotes(ctx, t, pg, run, 0, 3)
+	stop := startRunner(t, db, c)
+	want := saveNotes(ctx, t, db, run, 0, 3)
 
 	require.Eventually(t, c.handledExactly(&want), projectionWait, projectionTick,
 		"a notification wakes the runner for each append")
@@ -154,8 +188,8 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	// A restarted runner resumes after its checkpoint.
 	stop()
 
-	want = append(want, saveNotes(ctx, t, pg, run, 3, 5)...)
-	stop = startRunner(t, pg, c)
+	want = append(want, saveNotes(ctx, t, db, run, 3, 5)...)
+	stop = startRunner(t, db, c)
 
 	require.Eventually(t, c.handledExactly(&want), projectionWait, projectionTick)
 
@@ -165,7 +199,7 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 	}
 
 	// A rebuild resets the checkpoint, and the running runner replays from the first event.
-	require.NoError(t, projection.Rebuild(ctx, pg, c.name, []projection.Projector{c}, nil))
+	require.NoError(t, projection.Rebuild(ctx, db, c.name, []projection.Projector{c}, nil))
 
 	require.Eventually(t, func() bool {
 		_, counts := c.handled()
@@ -183,18 +217,20 @@ func TestTheRunnerDeliversEachEventOnceResumesAndRebuilds(t *testing.T) {
 
 func TestTheLagCollectorReportsEachCheckpoint(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	name := "lagtest-" + uuid.NewString()
-	q := queries.New(pg.Executor(ctx))
+	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(entity.EventTypes())))
 
-	require.NoError(t, q.EnsureCheckpoint(ctx, name))
+	require.NoError(t, store.EnsureCheckpoint(ctx, name))
 	t.Cleanup(func() {
-		_, err := pg.Executor(context.Background()).Exec(context.Background(), "DELETE FROM projection_checkpoints WHERE name = $1", name)
+		_, err := db.Context(context.Background()).ProjectionCheckpoints.
+			Where(ant.Eq(&models.ProjectionCheckpoints.Name, name)).
+			Delete(context.Background())
 		assert.NoError(t, err)
 	})
 
 	reg := prometheus.NewRegistry()
-	require.NoError(t, reg.Register(projection.NewLagCollector(pg)))
+	require.NoError(t, reg.Register(projection.NewLagCollector(db)))
 
 	families, err := reg.Gather()
 	require.NoError(t, err)
@@ -214,13 +250,15 @@ func TestTheLagCollectorReportsEachCheckpoint(t *testing.T) {
 
 func TestCheckpointsReachedNeedsEveryNamedProjector(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
+	db := newAnt(t)
 	a, b := "_reached-"+uuid.NewString(), "_reached-"+uuid.NewString()
-	q := queries.New(pg.Executor(ctx))
-	checkpoints := projection.NewCheckpoints(pg)
+	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(entity.EventTypes())))
+	checkpoints := projection.NewCheckpoints(db)
 
 	t.Cleanup(func() {
-		_, err := pg.Executor(context.Background()).Exec(context.Background(), "DELETE FROM projection_checkpoints WHERE name = ANY($1)", []string{a, b})
+		_, err := db.Context(context.Background()).ProjectionCheckpoints.
+			Where(ant.In(&models.ProjectionCheckpoints.Name, a, b)).
+			Delete(context.Background())
 		assert.NoError(t, err)
 	})
 
@@ -228,17 +266,19 @@ func TestCheckpointsReachedNeedsEveryNamedProjector(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, reached, "projectors with no checkpoint have reached nothing")
 
-	require.NoError(t, q.EnsureCheckpoint(ctx, a))
-	require.NoError(t, q.EnsureCheckpoint(ctx, b))
-	_, err = q.AdvanceCheckpoint(ctx, queries.AdvanceCheckpointParams{Name: a, FromPosition: 0, ToPosition: 5})
+	require.NoError(t, store.EnsureCheckpoint(ctx, a))
+	require.NoError(t, store.EnsureCheckpoint(ctx, b))
+	moved, err := store.AdvanceCheckpoint(ctx, a, 0, 5)
 	require.NoError(t, err)
+	require.True(t, moved)
 
 	reached, err = checkpoints.Reached(ctx, []string{a, b}, 5)
 	require.NoError(t, err)
 	assert.False(t, reached, "b is still at 0")
 
-	_, err = q.AdvanceCheckpoint(ctx, queries.AdvanceCheckpointParams{Name: b, FromPosition: 0, ToPosition: 6})
+	moved, err = store.AdvanceCheckpoint(ctx, b, 0, 6)
 	require.NoError(t, err)
+	require.True(t, moved)
 
 	reached, err = checkpoints.Reached(ctx, []string{a, b}, 5)
 	require.NoError(t, err)

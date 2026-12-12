@@ -23,7 +23,7 @@ import (
 func {{.Name.Lower}}Module() module {
 	return module{
 		handlers: func(d *deps, b cqrs.Buses) error {
-			{{.Name.Pkg}}.Register(b.Commands, b.Queries, {{.Name.Pkg}}.Deps{Store: d.store, {{.Name.Plural.Go}}: persist{{.Name.Go}}Repo.NewReadModel(d.pg)})
+			{{.Name.Pkg}}.Register(b.Commands, b.Queries, {{.Name.Pkg}}.Deps{Store: d.store, {{.Name.Plural.Go}}: persist{{.Name.Go}}Repo.NewReadModel(d.db)})
 
 			return nil
 		},

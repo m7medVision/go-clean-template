@@ -1,9 +1,10 @@
 package migrate_test
 
 import (
-	"log/slog"
+	"context"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/m7medvision/go-clean-template/pkg/migrate"
 	"github.com/stretchr/testify/require"
@@ -19,7 +20,10 @@ func TestOpenFails(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := migrate.Open(t.Context(), url, fstest.MapFS{}, slog.New(slog.DiscardHandler))
+			ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+			defer cancel()
+
+			_, err := migrate.Open(ctx, url, fstest.MapFS{})
 			require.Error(t, err)
 		})
 	}

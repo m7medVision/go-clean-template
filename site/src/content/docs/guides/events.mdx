@@ -51,8 +51,8 @@ The worked example is `TaskTransitioned`, which the `TransitionTask` command rec
    Test the behavior method and `Apply` in `internal/entity`.
 
 5. **Project it.** Add a case to the projector's `project` in
-   `internal/repo/persistent/<domain>/projector.go`, with any new SQL in `queries/<domain>.sql`
-   and `make sqlc`. Test it against the fake `Querier`.
+   `internal/repo/persistent/<domain>/projector.go`, writing the model. Test that the projector
+   applies every event it handles.
 
    <RepoCode path="internal/repo/persistent/task/projector.go" symbol="project" />
 

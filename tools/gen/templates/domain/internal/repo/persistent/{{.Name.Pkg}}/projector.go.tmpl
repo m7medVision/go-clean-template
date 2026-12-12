@@ -2,31 +2,93 @@ package {{.Name.Pkg}}
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/repo/persistent/models"
 	"{{.Module}}/internal/repo/persistent/projection"
-	"{{.Module}}/internal/repo/persistent/queries"
-	"{{.Module}}/pkg/postgres"
+	"{{.Module}}/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // NewProjector keeps the {{.Name.Plural.Snake}} table, the {{.Name.Words}} read model, up to date from the {{.Name.Words}} events. The
 // worker runs it.
-func NewProjector(pg *postgres.Postgres) projection.Projector {
-	return projection.NewProjector("{{.Name.Pkg}}", []string{"{{.Name.Plural.Snake}}"}, entity.{{.Name.Go}}Events(), pg, project)
+func NewProjector(db *antdb.DB) projection.Projector {
+	return projection.NewProjector("{{.Name.Pkg}}", []string{"{{.Name.Plural.Snake}}"}, entity.{{.Name.Go}}Events(), db, project)
 }
 
-// project applies one event to the {{.Name.Plural.Snake}} table through q.
-func project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
+// project applies one event to the {{.Name.Plural.Snake}} table. Inserting leaves an existing row alone, so
+// replaying one {{.Name.Words}}'s first event never overwrites it.
+func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
 	case entity.{{.Name.Go}}Created:
-		return q.Insert{{.Name.Go}}Row(ctx, queries.Insert{{.Name.Go}}RowParams{
-			ID: ev.{{.Name.Go}}ID, UserID: ev.UserID, CreatedAt: ev.At, UpdatedAt: ev.At,
-		})
+		return insert{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID, ev.UserID, ev.At, ev.At)
 	case entity.{{.Name.Go}}Updated:
-		return q.Update{{.Name.Go}}Row(ctx, queries.Update{{.Name.Go}}RowParams{ID: ev.{{.Name.Go}}ID, UpdatedAt: ev.At})
+		return touch{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID, ev.At)
 	case entity.{{.Name.Go}}Deleted:
-		return q.Delete{{.Name.Go}}Row(ctx, ev.{{.Name.Go}}ID)
+		return delete{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID)
 	default:
 		return entity.ErrUnhandledEvent
 	}
+}
+
+func insert{{.Name.Go}}(ctx context.Context, db *models.AppDB, {{.Name.Lower}}ID, userID string, created, updated time.Time) error {
+	id, err := parseUUID({{.Name.Lower}}ID, "{{.Name.Words}} id")
+	if err != nil {
+		return err
+	}
+
+	owner, err := parseUUID(userID, "user id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.{{.Name.Plural.Go}}.Upsert(ctx, &models.{{.Name.Go}}{
+		ID: id, UserID: owner, CreatedAt: created, UpdatedAt: updated,
+	}, ant.OnConflict(&models.{{.Name.Plural.Go}}.ID).DoNothing())
+	if err != nil {
+		return fmt.Errorf("{{.Name.Plural.Go}}.Upsert: %w", err)
+	}
+
+	return nil
+}
+
+func touch{{.Name.Go}}(ctx context.Context, db *models.AppDB, {{.Name.Lower}}ID string, at time.Time) error {
+	id, err := parseUUID({{.Name.Lower}}ID, "{{.Name.Words}} id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.{{.Name.Plural.Go}}.Where(ant.Eq(&models.{{.Name.Plural.Go}}.ID, id)).Update(ctx,
+		ant.Set(&models.{{.Name.Plural.Go}}.UpdatedAt, at),
+	)
+	if err != nil {
+		return fmt.Errorf("{{.Name.Plural.Go}}.Update: %w", err)
+	}
+
+	return nil
+}
+
+func delete{{.Name.Go}}(ctx context.Context, db *models.AppDB, {{.Name.Lower}}ID string) error {
+	id, err := parseUUID({{.Name.Lower}}ID, "{{.Name.Words}} id")
+	if err != nil {
+		return err
+	}
+
+	if _, err = db.{{.Name.Plural.Go}}.Where(ant.Eq(&models.{{.Name.Plural.Go}}.ID, id)).Delete(ctx); err != nil {
+		return fmt.Errorf("{{.Name.Plural.Go}}.Delete: %w", err)
+	}
+
+	return nil
+}
+
+func parseUUID(id, what string) (uuid.UUID, error) {
+	parsed, err := uuid.Parse(id)
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("parse %s: %w", what, err)
+	}
+
+	return parsed, nil
 }

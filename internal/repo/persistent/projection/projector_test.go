@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,8 +18,8 @@ func TestAProjectorProjectsEachEventItIsHanded(t *testing.T) {
 
 	var projected []int64
 
-	p := projection.NewProjector("ticks", []string{"ticks"}, []entity.Event{ticked{}}, &postgres.Postgres{},
-		func(_ context.Context, _ queries.Querier, e *entity.RecordedEvent) error {
+	p := projection.NewProjector("ticks", []string{"ticks"}, []entity.Event{ticked{}}, &antdb.DB{},
+		func(_ context.Context, _ *models.AppDB, e *entity.RecordedEvent) error {
 			projected = append(projected, e.Position)
 			if e.Position == 2 {
 				return errHandle

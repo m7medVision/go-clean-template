@@ -22,7 +22,6 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       web: ${{ steps.filter.outputs.web }}
-      sqlc: ${{ steps.codegen.outputs.sqlc }}
       schema: ${{ steps.codegen.outputs.schema }}
     steps:
       - uses: actions/checkout@v7
@@ -60,19 +59,11 @@ jobs:
         id: codegen
         with:
           filters: |
-            sqlc:
-              - 'internal/app/migrations/**'
-              - 'internal/repo/persistent/queries/**'
-              - 'sqlc.yaml'
-              - 'go.mod'
-              - 'go.sum'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
             schema:
               - 'internal/app/migrations/**'
               - 'cmd/migrate/**'
               - 'pkg/migrate/**'
-              - 'scripts/schema-roundtrip.sh'
+              - 'scripts/schema-fresh.sh'
 
   lint:
     name: runner / lint
@@ -107,6 +98,9 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           args: --timeout=15m
+      - name: antvet
+        if: needs.changes.outputs.backend == 'true'
+        run: make vet
       - name: Vulnerability scan
         if: needs.changes.outputs.backend == 'true'
         run: |
@@ -142,7 +136,10 @@ jobs:
             ${{ steps.cache.outputs.prefix }}-
             go-test-${{ runner.os }}-
       - name: Unit Tests
-        run: make test
+        # .env.example names a database, and the Makefile exports that PG_URL. Nothing is
+        # listening here, so the database tests skip. schema-fresh and the integration job
+        # are what talk to Postgres.
+        run: make test PG_URL=
       # docs/openapi/v1.json is exported from the code, so a stale copy is drift.
       - name: OpenAPI document is current
         run: |
@@ -159,28 +156,11 @@ jobs:
       - name: Upload coverage report
         run: bash <(curl -s https://codecov.io/bash)
 
-  sqlc-generated:
-    name: runner / sqlc / generated code is current
-    needs: [changes, lint]
-    if: needs.changes.outputs.sqlc == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.27.5'
-      - name: Regenerate
-        run: make sqlc
-      - name: Fail on drift
-        run: |
-          git status --porcelain
-          test -z "$(git status --porcelain)"
-
-  # Every migration up, down to zero and up again, and no migration merged on
-  # the base branch edited: catches a Down that does not undo its Up. Pull
+  # Every migration applied to an empty database, which then matches the models
+  # (check and drift), and no migration merged on the base branch edited. Pull
   # requests only; the checkout is the PR merged into its base.
-  schema-roundtrip:
-    name: runner / schema / up and down
+  schema-fresh:
+    name: runner / schema / fresh apply
     needs: [changes, lint]
     if: >-
       github.event_name == 'pull_request' &&
@@ -202,11 +182,11 @@ jobs:
         with:
           version: 18.6.0
       # The runner's fresh postgres database is the throwaway target.
-      - name: Round trip
+      - name: Fresh apply
         env:
-          ROUNDTRIP_PG_URL: >-
+          FRESH_PG_URL: >-
             postgres://postgres@localhost:5432/postgres?sslmode=disable
-        run: make schema-roundtrip BASE_REF="origin/$BASE"
+        run: make schema-fresh BASE_REF="origin/$BASE"
 
   # Also the OpenAPI drift check: `make web-api` re-exports
   # docs/openapi/v1.json first.
@@ -542,8 +522,7 @@ jobs:
       - changes
       - lint
       - unit-tests
-      - sqlc-generated
-      - schema-roundtrip
+      - schema-fresh
       - web
       - integration-tests
       - gen-check

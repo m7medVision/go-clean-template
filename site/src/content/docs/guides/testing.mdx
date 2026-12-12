@@ -17,7 +17,7 @@ each. For the reasoning behind the split, see [testing](/go-clean-template/conce
 | an aggregate rule | `internal/entity/<domain>_aggregate_test.go`          | nothing: plain values                                   |
 | a command handler | beside it in `usecase/<domain>/command/`              | `internal/repo/memstore`, the in-memory event store     |
 | a query handler   | beside it in `usecase/<domain>/query/`                | gomock read models from `internal/repo/repomock`        |
-| a projector case  | `internal/repo/persistent/<domain>/projector_test.go` | a fake of sqlc's `Querier`                              |
+| a projector case  | `internal/repo/persistent/<domain>/projector_test.go` | the events the projector applies                        |
 | a REST operation  | the domain folder in `restapi/v1/<domain>/`           | the real Huma API and buses, fake handlers (`resttest`) |
 | a gRPC method     | `grpc/v1/<domain>/`                                   | a real server over `bufconn`, fake handlers             |
 | a GraphQL field   | `graphql/<domain>/`                                   | the real gqlgen server, fake handlers (`graphqltest`)   |
@@ -49,9 +49,10 @@ A query handler reads only read models, so mock them. This one also checks the o
 <RepoCode path="internal/usecase/task/query/query_test.go" symbol="TestGetTaskReadsTheCallersTaskOnly" />
 </TabItem>
 <TabItem label="Projector">
-The unexported `project` is reached through `export_test.go` and writes to a fake `Querier`.
+A projector's test checks that it applies every event it handles, and rejects one from another
+domain. `export_test.go` exposes that check.
 
-<RepoCode path="internal/repo/persistent/task/projector_test.go" symbol="TestTaskCreatedInsertsATodoRow" />
+<RepoCode path="internal/repo/persistent/task/projector_test.go" symbol="TestTheTaskProjectorHasACaseForEveryEventItHandles" />
 </TabItem>
 <TabItem label="REST">
 `resttest` builds the real REST handler with the real buses; `fake_test.go` registers fake

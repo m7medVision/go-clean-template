@@ -9,90 +9,110 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // Repo reads the tasks table. Its queries join the transaction the context carries.
 type Repo struct {
-	pg *postgres.Postgres
+	db *antdb.DB
 }
 
-func NewReadModel(pg *postgres.Postgres) repo.TaskReadModel {
-	return &Repo{pg: pg}
-}
-
-func (r *Repo) q(ctx context.Context) *queries.Queries {
-	return queries.New(r.pg.Executor(ctx))
+func NewReadModel(db *antdb.DB) repo.TaskReadModel {
+	return &Repo{db: db}
 }
 
 // Get reads the task with taskID. An ID other than a UUID as the app writes them, in lower case,
 // names no task, so it is entity.ErrTaskNotFound, as it is on the write side, not the error
 // tasks.id would raise.
 func (r *Repo) Get(ctx context.Context, taskID string) (entity.Task, error) {
-	if id, err := uuid.Parse(taskID); err != nil || id.String() != taskID {
+	id, err := uuid.Parse(taskID)
+	if err != nil || id.String() != taskID {
 		return entity.Task{}, entity.ErrTaskNotFound
 	}
 
-	task, err := r.q(ctx).GetTask(ctx, taskID)
+	row, err := r.db.Context(ctx).Tasks.Find(ctx, id)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, ant.ErrNotFound) {
 			return entity.Task{}, entity.ErrTaskNotFound
 		}
 
-		return entity.Task{}, fmt.Errorf("TaskReadModel - Get - r.q(ctx).GetTask: %w", err)
+		return entity.Task{}, fmt.Errorf("TaskReadModel - Get - Tasks.Find: %w", err)
 	}
 
-	return entity.Task(task), nil
+	return toEntity(row), nil
 }
 
 func (r *Repo) List(
 	ctx context.Context, userID string, status *entity.TaskStatus, page entity.Page,
 ) (entity.List[entity.Task], error) {
-	total, err := r.q(ctx).CountTasks(ctx, queries.CountTasksParams{UserID: userID, Status: (*string)(status)})
+	id, err := uuid.Parse(userID)
 	if err != nil {
-		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - List - r.q(ctx).CountTasks: %w", err)
+		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - List - uuid.Parse: %w", err)
 	}
 
-	rows, err := r.q(ctx).ListTasks(ctx, queries.ListTasksParams{
-		UserID: userID,
-		Status: (*string)(status),
-		Limit:  int64(page.Size()),
-		Offset: int64(page.Offset),
-	})
-	if err != nil {
-		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - List - r.q(ctx).ListTasks: %w", err)
-	}
+	q := r.db.Context(ctx).Tasks.Where(ant.Eq(&models.Tasks.UserID, id))
 
-	return entity.List[entity.Task]{Items: tasks(rows), Total: int(total)}, nil
+	return r.page(ctx, q, status, page, "List")
 }
 
 func (r *Repo) ListAll(ctx context.Context, status *entity.TaskStatus, page entity.Page) (entity.List[entity.Task], error) {
-	total, err := r.q(ctx).CountAllTasks(ctx, (*string)(status))
-	if err != nil {
-		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - ListAll - r.q(ctx).CountAllTasks: %w", err)
+	q := r.db.Context(ctx).Tasks.Query()
+
+	return r.page(ctx, q, status, page, "ListAll")
+}
+
+// page counts the tasks q reads, then reads one page of them, newest first.
+func (r *Repo) page(
+	ctx context.Context, q *ant.Query[models.Task], status *entity.TaskStatus, page entity.Page, op string,
+) (entity.List[entity.Task], error) {
+	if status != nil {
+		q = q.Where(ant.Eq(&models.Tasks.Status, *status))
 	}
 
-	rows, err := r.q(ctx).ListAllTasks(ctx, queries.ListAllTasksParams{
-		Status: (*string)(status),
-		Limit:  int64(page.Size()),
-		Offset: int64(page.Offset),
-	})
+	total, err := q.Count(ctx)
 	if err != nil {
-		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - ListAll - r.q(ctx).ListAllTasks: %w", err)
+		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - %s - Count: %w", op, err)
+	}
+
+	rows, err := q.
+		OrderByDesc(&models.Tasks.CreatedAt).
+		ThenByDesc(&models.Tasks.ID).
+		Limit(page.Size()).
+		Offset(page.Offset).
+		All(ctx)
+	if err != nil {
+		return entity.List[entity.Task]{}, fmt.Errorf("TaskReadModel - %s - All: %w", op, err)
 	}
 
 	return entity.List[entity.Task]{Items: tasks(rows), Total: int(total)}, nil
 }
 
-func tasks(rows []queries.Task) []entity.Task {
+func tasks(rows []*models.Task) []entity.Task {
 	tasks := make([]entity.Task, len(rows))
 	for i := range rows {
-		tasks[i] = entity.Task(rows[i])
+		tasks[i] = toEntity(rows[i])
 	}
 
 	return tasks
+}
+
+func toEntity(t *models.Task) entity.Task {
+	description := ""
+	if t.Description != nil {
+		description = *t.Description
+	}
+
+	return entity.Task{
+		ID:          t.ID.String(),
+		UserID:      t.UserID.String(),
+		Title:       t.Title,
+		Description: description,
+		Status:      t.Status,
+		CreatedAt:   t.CreatedAt,
+		UpdatedAt:   t.UpdatedAt,
+	}
 }

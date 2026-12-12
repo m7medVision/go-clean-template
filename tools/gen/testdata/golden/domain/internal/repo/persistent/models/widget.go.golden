@@ -1,0 +1,28 @@
+package models
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/skudra-go/ant"
+)
+
+// Widget is one widget as the widgets table holds it. The projector is the only writer.
+type Widget struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// Widgets names the columns of Widget.
+var Widgets = ant.Fields[Widget]() //nolint:gochecknoglobals // ant identifies a column by the address of a probe's field, so a probe lives at package level.
+
+// Configure declares the widgets table.
+func (Widget) Configure(b *ant.ModelBuilder[Widget]) {
+	b.Table("widgets")
+	b.NoTimestamps()
+	b.Column(&Widgets.CreatedAt).Default("now()")
+	b.Column(&Widgets.UpdatedAt).Default("now()")
+	b.Index(&Widgets.UserID).Name("idx_widgets_user_id")
+}

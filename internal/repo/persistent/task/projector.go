@@ -2,41 +2,120 @@ package task
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
+	"github.com/skudra-go/ant"
 )
 
 // NewProjector keeps the tasks table, the task read model, up to date from the task events. The
 // worker runs it.
-func NewProjector(pg *postgres.Postgres) projection.Projector {
-	return projection.NewProjector("task", []string{"tasks"}, entity.TaskEvents(), pg, project)
+func NewProjector(db *antdb.DB) projection.Projector {
+	return projection.NewProjector("task", []string{"tasks"}, entity.TaskEvents(), db, project)
 }
 
-// project applies one event to the tasks table through q.
-func project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
+// project applies one event to the tasks table. Inserting leaves an existing row alone, so
+// replaying a task's first event never overwrites it.
+func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
 	case entity.TaskCreated:
-		return q.InsertTaskRow(ctx, queries.InsertTaskRowParams{
-			ID: ev.TaskID, UserID: ev.UserID, Title: ev.Title, Description: ev.Description,
-			Status: entity.TaskStatusTodo, CreatedAt: ev.At, UpdatedAt: ev.At,
-		})
+		return insertTask(ctx, db, ev.TaskID, ev.UserID, ev.Title, ev.Description, entity.TaskStatusTodo, ev.At, ev.At)
 	case entity.TaskImported:
-		return q.InsertTaskRow(ctx, queries.InsertTaskRowParams{
-			ID: ev.TaskID, UserID: ev.UserID, Title: ev.Title, Description: ev.Description,
-			Status: ev.Status, CreatedAt: ev.CreatedAt, UpdatedAt: ev.UpdatedAt,
-		})
+		return insertTask(ctx, db, ev.TaskID, ev.UserID, ev.Title, ev.Description, ev.Status, ev.CreatedAt, ev.UpdatedAt)
 	case entity.TaskUpdated:
-		return q.SetTaskText(ctx, queries.SetTaskTextParams{
-			ID: ev.TaskID, Title: ev.Title, Description: ev.Description, UpdatedAt: ev.At,
-		})
+		return setTaskText(ctx, db, ev.TaskID, ev.Title, ev.Description, ev.At)
 	case entity.TaskTransitioned:
-		return q.SetTaskStatus(ctx, queries.SetTaskStatusParams{ID: ev.TaskID, Status: ev.To, UpdatedAt: ev.At})
+		return setTaskStatus(ctx, db, ev.TaskID, ev.To, ev.At)
 	case entity.TaskDeleted:
-		return q.DeleteTaskRow(ctx, ev.TaskID)
+		return deleteTask(ctx, db, ev.TaskID)
 	default:
 		return entity.ErrUnhandledEvent
 	}
+}
+
+func insertTask(
+	ctx context.Context, db *models.AppDB, taskID, userID, title, description string,
+	status entity.TaskStatus, created, updated time.Time,
+) error {
+	id, err := parseUUID(taskID, "task id")
+	if err != nil {
+		return err
+	}
+
+	owner, err := parseUUID(userID, "user id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Tasks.Upsert(ctx, &models.Task{
+		ID: id, UserID: owner, Title: title, Description: &description, Status: status,
+		CreatedAt: created, UpdatedAt: updated,
+	}, ant.OnConflict(&models.Tasks.ID).DoNothing())
+	if err != nil {
+		return fmt.Errorf("Tasks.Upsert: %w", err)
+	}
+
+	return nil
+}
+
+func setTaskText(ctx context.Context, db *models.AppDB, taskID, title, description string, at time.Time) error {
+	id, err := parseUUID(taskID, "task id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Tasks.Where(ant.Eq(&models.Tasks.ID, id)).Update(ctx,
+		ant.Set(&models.Tasks.Title, title),
+		ant.Set(&models.Tasks.Description, &description),
+		ant.Set(&models.Tasks.UpdatedAt, at),
+	)
+	if err != nil {
+		return fmt.Errorf("Tasks.Update text: %w", err)
+	}
+
+	return nil
+}
+
+func setTaskStatus(ctx context.Context, db *models.AppDB, taskID string, status entity.TaskStatus, at time.Time) error {
+	id, err := parseUUID(taskID, "task id")
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Tasks.Where(ant.Eq(&models.Tasks.ID, id)).Update(ctx,
+		ant.Set(&models.Tasks.Status, status),
+		ant.Set(&models.Tasks.UpdatedAt, at),
+	)
+	if err != nil {
+		return fmt.Errorf("Tasks.Update status: %w", err)
+	}
+
+	return nil
+}
+
+func deleteTask(ctx context.Context, db *models.AppDB, taskID string) error {
+	id, err := parseUUID(taskID, "task id")
+	if err != nil {
+		return err
+	}
+
+	if _, err = db.Tasks.Where(ant.Eq(&models.Tasks.ID, id)).Delete(ctx); err != nil {
+		return fmt.Errorf("Tasks.Delete: %w", err)
+	}
+
+	return nil
+}
+
+func parseUUID(id, what string) (uuid.UUID, error) {
+	parsed, err := uuid.Parse(id)
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("parse %s: %w", what, err)
+	}
+
+	return parsed, nil
 }

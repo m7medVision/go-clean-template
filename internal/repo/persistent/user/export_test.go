@@ -1,19 +1,17 @@
 package user
 
 import (
-	"context"
-
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
-	"github.com/m7medvision/go-clean-template/internal/repo/persistent/queries"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 )
 
-// Imports is what the importer returns for the rows q holds.
-func Imports(ctx context.Context, q queries.Querier) ([]eventstore.Import, error) {
-	return imports(ctx, q)
+// ImportsFrom is what the importer returns for these rows and the identities linked to them.
+func ImportsFrom(rows []*models.User, links []*models.UserIdentity) []eventstore.Import {
+	return importsFrom(rows, links)
 }
 
-// Project is what the projector writes through q for e.
-func Project(ctx context.Context, q queries.Querier, e *entity.RecordedEvent) error {
-	return project(ctx, q, e)
+// PlanUser is the user row and identities one event writes.
+func PlanUser(e entity.Event) (*models.User, []*models.UserIdentity, error) {
+	return planUser(e)
 }

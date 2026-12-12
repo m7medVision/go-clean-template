@@ -11,8 +11,8 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
+	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel"
 )
@@ -31,7 +31,7 @@ const (
 // A write waits consistencyTimeout at most for the projectors of what it wrote to pass it. The
 // metrics step registers its collectors on metrics, so each binary builds its buses once.
 func newBuses(
-	pg *postgres.Postgres, projectors []projection.Projector, consistencyTimeout time.Duration,
+	db *antdb.DB, projectors []projection.Projector, consistencyTimeout time.Duration,
 	metrics prometheus.Registerer, l *slog.Logger, extra ...cqrs.Step,
 ) cqrs.Buses {
 	outer := slices.Concat([]cqrs.Step{
@@ -43,7 +43,7 @@ func newBuses(
 	inner := []cqrs.Step{behavior.Authorize(), behavior.Validate()}
 
 	cmds := cqrs.NewCommands(slices.Concat(outer, []cqrs.Step{
-		behavior.Wait(projection.NewCheckpoints(pg), projectorsByEvent(projectors), consistencyTimeout, _waitTick),
+		behavior.Wait(projection.NewCheckpoints(db), projectorsByEvent(projectors), consistencyTimeout, _waitTick),
 		behavior.Retry(_commandAttempts),
 	}, inner)...)
 	qs := cqrs.NewQueries(slices.Concat(outer, inner)...)
@@ -55,8 +55,8 @@ func newCodec() *eventcodec.Codec {
 	return eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
 }
 
-func newEventStore(pg *postgres.Postgres, snapshotEvery int) repo.EventStore {
-	return eventstore.New(pg, newCodec(), snapshotEvery)
+func newEventStore(db *antdb.DB, snapshotEvery int) repo.EventStore {
+	return eventstore.New(db, newCodec(), snapshotEvery)
 }
 
 // projectorsByEvent names, for each event type, the projectors that handle it: what a write of that

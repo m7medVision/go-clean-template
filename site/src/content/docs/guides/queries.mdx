@@ -1,6 +1,6 @@
 ---
 title: Add a query
-description: Write a query, the read-model method it calls and its SQL, and test it with generated mocks.
+description: Write a query, the read-model method it calls, and test it with generated mocks.
 sidebar:
   order: 4
 ---
@@ -31,14 +31,14 @@ leaves to you.
 
    <RepoCode path="internal/usecase/task/query/get_task.go" symbol="Handle" />
 
-   Ownership is the entity's `ReadableBy` rule, not a `WHERE user_id = ...` in the SQL, so every
+   Ownership is the entity's `ReadableBy` rule, not a filter in the read model, so every
    query answers the same error for the same case:
 
    <RepoCode path="internal/entity/task.go" symbol="ReadableBy" />
 
-3. **The SQL** goes in `internal/repo/persistent/queries/<domain>.sql` as an sqlc-annotated query
-   (`-- name: GetTask :one`). Run `make sqlc`; it reads the migrations as its schema and writes
-   typed Go beside the file.
+3. **The read.** The method loads the model in `internal/repo/persistent/models` through the ant
+   handle, joining the transaction the context carries. A missing row is `ant.ErrNotFound`, which the
+   read model maps to the domain's sentinel.
 
 4. **The contract.** Add the method to the domain's read-model interface in
    `internal/repo/<domain>.go`:
@@ -48,9 +48,8 @@ leaves to you.
    Then `make mock`, which regenerates `internal/repo/repomock/<domain>.go` from the file's
    `go:generate` directive.
 
-5. **The implementation** in `internal/repo/persistent/<domain>/<domain>.go` calls the generated
-   query through `pg.Executor(ctx)` (so it joins any transaction the context carries) and maps
-   driver errors such as `pgx.ErrNoRows` to the domain's sentinel.
+5. **The implementation** in `internal/repo/persistent/<domain>/<domain>.go` is that method. It
+   returns `entity` types, never a database row.
 
 6. **Register it**: one `cqrs.HandleQuery` line in `register.go`, passing the read model from
    `Deps`.
@@ -76,9 +75,9 @@ leaves to you.
 
 - A query reads only a read model and never loads an aggregate: reads and writes are separate on
   purpose.
-- Ownership is checked with the record's `ReadableBy`, never in SQL: one rule, one error per case.
-- SQL lives only in `queries/<domain>.sql` and is compiled with `make sqlc`: no query building at
-  runtime and no hand-edited generated code.
+- Ownership is checked with the record's `ReadableBy`, never as a stand-in for that rule in the
+  query: one rule, one error per case.
+- Reads go through the model. There is no generated query package to edit.
 - After a contract change, run `make mock`: the mocks are generated, never written.
 - The read model returns `entity` types: the query answers domain types, and each transport shapes
   its own response.

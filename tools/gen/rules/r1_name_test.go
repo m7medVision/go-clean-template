@@ -132,7 +132,7 @@ func TestIdentifiersFreeAcceptsDeclarationsThatAreNew(t *testing.T) {
 	p.Create("internal/entity/invoice.go", []byte("package entity\n\ntype Invoice struct{}\n\nfunc (Invoice) Version() int { return 1 }\n"))
 	p.Create("internal/entity/invoice_test.go", []byte("package entity_test\n\nfunc givenInvoice() {}\n\nfunc Record() {}\n"))
 	p.Create("internal/usecase/invoice/register.go", []byte("package invoice\n\nfunc Register() {}\n"))
-	p.Create("internal/repo/persistent/queries/invoice.sql", []byte("-- name: GetInvoice :one\n"))
+	p.Create("notes/invoice.txt", []byte("invoice\n"))
 
 	require.NoError(t, rules.IdentifiersFree(repoOf(fsys), name(t, "invoice"), p),
 		"a name the external test package declares is not the package's, and the build pair was there before")
