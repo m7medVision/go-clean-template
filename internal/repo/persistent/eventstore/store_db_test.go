@@ -12,6 +12,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventstoretest"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/dbtest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -35,6 +36,7 @@ func openDB(t *testing.T) *antdb.DB {
 	require.NoError(t, err)
 	t.Cleanup(db.Close)
 	require.NoError(t, eventstore.EnsureLock(context.Background(), db))
+	dbtest.Hold(t, db)
 
 	return db
 }

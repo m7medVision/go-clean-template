@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/dbtest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
@@ -35,6 +36,7 @@ func openDB(t *testing.T) *antdb.DB {
 	db, err := antdb.Open(ctx, url, 10)
 	require.NoError(t, err)
 	t.Cleanup(db.Close)
+	dbtest.Hold(t, db)
 
 	return db
 }
