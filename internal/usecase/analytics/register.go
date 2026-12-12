@@ -2,13 +2,13 @@
 package analytics
 
 import (
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/usecase/analytics/command"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 type Deps struct {
-	Sinks map[string]repo.AnalyticsSink
+	Sinks map[string]analyticsport.AnalyticsSink
 }
 
 // Register registers the analytics command handler; analytics answers no queries.

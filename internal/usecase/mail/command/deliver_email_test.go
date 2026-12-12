@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
+	mailrepo "github.com/m7medvision/go-clean-template/internal/repo/mail"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	"github.com/stretchr/testify/require"
@@ -35,8 +35,8 @@ func newHandler(t *testing.T) (command.DeliverEmailHandler, *repomock.MockMailRe
 
 func note() noteEmail { return noteEmail{To: "john@example.com", Body: "Hi"} }
 
-func rendered() repo.RenderedEmail {
-	return repo.RenderedEmail{To: "john@example.com", Subject: "Note", HTML: "<p>Hi</p>\n", Text: "Hi\n"}
+func rendered() mailrepo.RenderedEmail {
+	return mailrepo.RenderedEmail{To: "john@example.com", Subject: "Note", HTML: "<p>Hi</p>\n", Text: "Hi\n"}
 }
 
 // The worker drops a message whose email no template exists for, so that error must stay
@@ -45,11 +45,11 @@ func TestARenderErrorSendsNothing(t *testing.T) {
 	t.Parallel()
 
 	h, renderer, _ := newHandler(t)
-	renderer.EXPECT().Render(gomock.Any(), note()).Return(repo.RenderedEmail{}, entity.ErrUnknownEmail)
+	renderer.EXPECT().Render(gomock.Any(), note()).Return(mailrepo.RenderedEmail{}, mailentity.ErrUnknownEmail)
 
 	_, err := h.Handle(context.Background(), command.DeliverEmail{Email: note()})
 
-	require.ErrorIs(t, err, entity.ErrUnknownEmail)
+	require.ErrorIs(t, err, mailentity.ErrUnknownEmail)
 }
 
 func TestASendErrorIsReturnedForTheWorkerToRetry(t *testing.T) {

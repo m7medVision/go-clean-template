@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -23,9 +23,9 @@ type store struct {
 	coll *mgo.Collection
 }
 
-var _ repo.TaskAttributesStore = (*store)(nil)
+var _ taskrepo.TaskAttributesStore = (*store)(nil)
 
-func NewAttributesStore(db *mgo.Database) repo.TaskAttributesStore {
+func NewAttributesStore(db *mgo.Database) taskrepo.TaskAttributesStore {
 	return &store{coll: db.Collection(_collection)}
 }
 

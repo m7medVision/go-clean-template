@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	persistUserRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
@@ -87,7 +87,7 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 // prepareProjectors checks the projectors and creates the lock row each one takes while it runs.
 func prepareProjectors(ctx context.Context, db *antdb.DB) ([]projection.Projector, error) {
 	ps := projectors(db)
-	if err := projection.Check(ps, nil, entity.EventTypes()); err != nil {
+	if err := projection.Check(ps, nil, catalog.EventTypes()); err != nil {
 		return nil, err
 	}
 

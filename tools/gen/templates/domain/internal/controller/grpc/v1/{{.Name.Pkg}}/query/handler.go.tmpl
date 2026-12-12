@@ -1,0 +1,8 @@
+package query
+
+import "{{.Module}}/internal/controller/grpc/v1/{{.Name.Pkg}}/api"
+
+// Handler serves the {{.Name.Words}} querys. The server keeps it under a name.
+type Handler struct {
+	*api.Handler
+}

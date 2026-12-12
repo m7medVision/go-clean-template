@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -16,7 +17,7 @@ import (
 // NewProjector keeps the user read model, the users and user_identities tables, up to date from the
 // user events. The worker runs it.
 func NewProjector(db *antdb.DB) projection.Projector {
-	return projection.NewProjector("user", []string{"user_identities", "users"}, entity.UserEvents(), db, project)
+	return projection.NewProjector("user", []string{"user_identities", "users"}, userentity.UserEvents(), db, project)
 }
 
 // project applies one event to the user tables. An existing row is left alone, so replaying a
@@ -44,23 +45,23 @@ func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) err
 
 func planUser(e entity.Event) (*models.User, []*models.UserIdentity, error) {
 	switch ev := e.(type) {
-	case entity.UserRegistered:
+	case userentity.UserRegistered:
 		row, err := userRow(ev.UserID, ev.Username, ev.Email, ev.PasswordHash, ev.At, ev.At)
 		if err != nil {
 			return nil, nil, err
 		}
 
 		return row, nil, nil
-	case entity.UserRegisteredViaOIDC:
+	case userentity.UserRegisteredViaOIDC:
 		return planOIDC(&ev)
-	case entity.UserImported:
+	case userentity.UserImported:
 		return planImport(&ev)
 	default:
 		return nil, nil, entity.ErrUnhandledEvent
 	}
 }
 
-func planOIDC(ev *entity.UserRegisteredViaOIDC) (*models.User, []*models.UserIdentity, error) {
+func planOIDC(ev *userentity.UserRegisteredViaOIDC) (*models.User, []*models.UserIdentity, error) {
 	row, err := userRow(ev.UserID, ev.Username, ev.Email, "", ev.At, ev.At)
 	if err != nil {
 		return nil, nil, err
@@ -69,7 +70,7 @@ func planOIDC(ev *entity.UserRegisteredViaOIDC) (*models.User, []*models.UserIde
 	return row, []*models.UserIdentity{identityRow(ev.Issuer, ev.Subject, row.ID, ev.At)}, nil
 }
 
-func planImport(ev *entity.UserImported) (*models.User, []*models.UserIdentity, error) {
+func planImport(ev *userentity.UserImported) (*models.User, []*models.UserIdentity, error) {
 	row, err := userRow(ev.UserID, ev.Username, ev.Email, ev.PasswordHash, ev.CreatedAt, ev.UpdatedAt)
 	if err != nil {
 		return nil, nil, err

@@ -45,7 +45,7 @@ type Store struct {
 	claims        map[claimKey]string
 }
 
-// New returns an empty store that knows events (entity.EventTypes() for the domain's own), upcasting
+// New returns an empty store that knows events (catalog.EventTypes() for the domain's own), upcasting
 // them with the domain's entity.Upcasts as the app's store does.
 func New(events []entity.Event, opts ...Option) *Store {
 	s := &Store{

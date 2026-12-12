@@ -6,16 +6,18 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestKindOfFindsTheFirstDomainErrorInTheChain(t *testing.T) {
 	t.Parallel()
 
-	wrapped := fmt.Errorf("handler: %w", entity.ErrTaskNotFound)
+	wrapped := fmt.Errorf("handler: %w", taskentity.ErrTaskNotFound)
 	assert.Equal(t, entity.KindNotFound, entity.KindOf(wrapped))
 
-	both := fmt.Errorf("login: %w: %w", entity.ErrPasskeyLoginInvalid, entity.ErrPasskeyCeremonyInvalid)
+	both := fmt.Errorf("login: %w: %w", passkeyentity.ErrPasskeyLoginInvalid, passkeyentity.ErrPasskeyCeremonyInvalid)
 	assert.Equal(t, entity.KindUnauthenticated, entity.KindOf(both))
 }
 

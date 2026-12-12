@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/entity/catalog"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
 	"{{.Module}}/internal/repo/memstore"
 	"{{.Module}}/internal/usecase/aggregate"
 	"github.com/stretchr/testify/require"
@@ -18,14 +19,14 @@ const (
 
 // The update and delete handlers change the {{.Name.Words}} through aggregate.Change: this stops compiling
 // when the aggregate no longer fits it.
-var _ = aggregate.Change[entity.{{.Name.Go}}Aggregate]
+var _ = aggregate.Change[{{.Name.Pkg}}entity.{{.Name.Go}}Aggregate]
 
 // given{{.Name.Go}} is a store holding _owner's {{.Name.Words}}, for the commands that change one.
 func given{{.Name.Go}}(t *testing.T) *memstore.Store {
 	t.Helper()
 
-	store := memstore.New(entity.EventTypes())
-	_, err := store.Save(context.Background(), entity.New{{.Name.Go}}Aggregate(_{{.Name.Lower}}ID, _owner, time.Now()))
+	store := memstore.New(catalog.EventTypes())
+	_, err := store.Save(context.Background(), {{.Name.Pkg}}entity.New{{.Name.Go}}Aggregate(_{{.Name.Lower}}ID, _owner, time.Now()))
 	require.NoError(t, err)
 
 	return store

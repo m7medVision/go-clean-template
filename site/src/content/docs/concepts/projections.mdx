@@ -34,7 +34,7 @@ through the transaction the context carries:
 
 An event handler lives in `internal/usecase/<domain>/event/` and is returned by its module's
 `eventHandlers` in `internal/app/<domain>.go`. Each domain's projector is returned by the module's
-`projector`. The worker refuses to start when an event type in `entity.EventTypes()` has no
+`projector`. The worker refuses to start when an event type in `catalog.EventTypes()` has no
 projector, or when two subscribers share a name (`projection.Check`).
 
 ## Checkpoints

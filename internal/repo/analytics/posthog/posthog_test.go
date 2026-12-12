@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/repo/analytics/posthog"
 	"github.com/m7medvision/go-clean-template/internal/repo/analytics/sinktest"
 	"github.com/stretchr/testify/assert"
@@ -62,7 +62,7 @@ func (f *fakePostHog) Answer(status int) {
 func TestSink(t *testing.T) {
 	t.Parallel()
 
-	sinktest.Run(t, func(t *testing.T) (repo.AnalyticsSink, sinktest.Vendor) {
+	sinktest.Run(t, func(t *testing.T) (analyticsport.AnalyticsSink, sinktest.Vendor) {
 		t.Helper()
 
 		fake := &fakePostHog{}

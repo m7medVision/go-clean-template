@@ -1,0 +1,3 @@
+func (s *Server) {{.Usecase.Name.Go}}(ctx context.Context, req *v1.{{.Usecase.Name.Go}}Request) (*v1.{{.Usecase.Name.Go}}Response, error) {
+	return s.queries.{{.Usecase.Name.Go}}(ctx, req)
+}

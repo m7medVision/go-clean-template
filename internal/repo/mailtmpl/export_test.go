@@ -3,11 +3,11 @@ package mailtmpl
 import (
 	"io/fs"
 
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	mailrepo "github.com/m7medvision/go-clean-template/internal/repo/mail"
 )
 
 // Load builds a Renderer from fsys, laid out like the embedded templates/.
-func Load(fsys fs.FS) (repo.MailRenderer, error) {
+func Load(fsys fs.FS) (mailrepo.MailRenderer, error) {
 	return load(fsys)
 }
 

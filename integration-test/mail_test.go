@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/event"
 	"github.com/skudra-go/ant"
@@ -78,7 +78,7 @@ func requireNoWelcomeToFollow(t *testing.T, userID, email string) {
 	db := newAnt(t)
 
 	registered, err := ant.MaxOf(ctx,
-		db.Context(ctx).Events.Where(ant.Eq(&models.Events.StreamID, entity.UserStreamID(userID))),
+		db.Context(ctx).Events.Where(ant.Eq(&models.Events.StreamID, userentity.UserStreamID(userID))),
 		&models.Events.Position)
 	require.NoError(t, err)
 

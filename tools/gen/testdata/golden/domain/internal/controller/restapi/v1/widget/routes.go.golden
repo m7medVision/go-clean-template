@@ -1,0 +1,24 @@
+// Package widget serves the v1 widget operations over REST.
+package widget
+
+import (
+	"log/slog"
+
+	"github.com/danielgtaylor/huma/v2"
+	httpapi "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/widget/api"
+	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/widget/command"
+	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/widget/query"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+// NewRoutes registers the widget operations. Until its handler is written, each answers 501, which
+// its Errors list: drop http.StatusNotImplemented from them once it no longer can.
+func NewRoutes(api huma.API, b cqrs.Buses, l *slog.Logger) {
+	h := &httpapi.Handler{Cmds: b.Commands, Queries: b.Queries, Log: l}
+
+	command.CreateWidget(h, api)
+	command.UpdateWidget(h, api)
+	command.DeleteWidget(h, api)
+	query.ListWidgets(h, api)
+	query.GetWidget(h, api)
+}

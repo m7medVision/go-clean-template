@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/repo/session"
 	"github.com/m7medvision/go-clean-template/internal/usecase/behavior"
@@ -38,7 +38,7 @@ func TestLogInIssuesATokenWithTheLocalRoles(t *testing.T) {
 
 	read := users(t)
 	read.EXPECT().ByEmail(gomock.Any(), "jo@example.com").
-		Return(entity.User{ID: "u1", PasswordHash: hashed(t, "secret")}, nil)
+		Return(userentity.User{ID: "u1", PasswordHash: hashed(t, "secret")}, nil)
 
 	tokens := jwt.New("key", time.Hour)
 	signedIn, err := query.LogInHandler{Users: read, Sessions: session.New(tokens)}.Handle(context.Background(),
@@ -56,12 +56,12 @@ func TestLogInRefusesEveryWrongCredentialAlike(t *testing.T) {
 	t.Parallel()
 
 	for name, found := range map[string]struct {
-		user entity.User
+		user userentity.User
 		err  error
 	}{
-		"unknown email":   {err: entity.ErrUserNotFound},
-		"wrong password":  {user: entity.User{ID: "u1", PasswordHash: hashed(t, "other")}},
-		"no password set": {user: entity.User{ID: "u1"}},
+		"unknown email":   {err: userentity.ErrUserNotFound},
+		"wrong password":  {user: userentity.User{ID: "u1", PasswordHash: hashed(t, "other")}},
+		"no password set": {user: userentity.User{ID: "u1"}},
 	} {
 		read := users(t)
 		read.EXPECT().ByEmail(gomock.Any(), "jo@example.com").Return(found.user, found.err)
@@ -69,7 +69,7 @@ func TestLogInRefusesEveryWrongCredentialAlike(t *testing.T) {
 		_, err := query.LogInHandler{Users: read, Sessions: session.New(jwt.New("key", time.Hour))}.Handle(context.Background(),
 			query.LogIn{Email: "jo@example.com", Password: "secret"})
 
-		require.ErrorIs(t, err, entity.ErrInvalidCredentials, name)
+		require.ErrorIs(t, err, userentity.ErrInvalidCredentials, name)
 	}
 }
 
@@ -78,13 +78,13 @@ func TestLogInReturnsAReadFailure(t *testing.T) {
 	t.Parallel()
 
 	read := users(t)
-	read.EXPECT().ByEmail(gomock.Any(), "jo@example.com").Return(entity.User{}, io.ErrUnexpectedEOF)
+	read.EXPECT().ByEmail(gomock.Any(), "jo@example.com").Return(userentity.User{}, io.ErrUnexpectedEOF)
 
 	_, err := query.LogInHandler{Users: read, Sessions: session.New(jwt.New("key", time.Hour))}.Handle(context.Background(),
 		query.LogIn{Email: "jo@example.com", Password: "secret"})
 
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
-	assert.NotErrorIs(t, err, entity.ErrInvalidCredentials)
+	assert.NotErrorIs(t, err, userentity.ErrInvalidCredentials)
 }
 
 func TestLogInIsLimitedBySignInAndItsEmail(t *testing.T) {

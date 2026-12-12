@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	protov1 "github.com/m7medvision/go-clean-template/docs/proto/v1"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
 	mongoTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/mongo/task"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/pkg/mongo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,7 +32,7 @@ type taskWithAttributes struct {
 	Attributes attributesResponse `json:"attributes"`
 }
 
-func attributesStore(t *testing.T) repo.TaskAttributesStore {
+func attributesStore(t *testing.T) taskrepo.TaskAttributesStore {
 	t.Helper()
 
 	mongoURL := os.Getenv("MONGO_URL")

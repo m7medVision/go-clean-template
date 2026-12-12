@@ -6,7 +6,8 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 )
@@ -19,7 +20,7 @@ type ListAllTasks struct {
 	entity.Page
 
 	Principal entity.Principal
-	Status    *entity.TaskStatus
+	Status    *taskentity.TaskStatus
 }
 
 func (ListAllTasks) AdminOnly() {}
@@ -29,8 +30,8 @@ func (q ListAllTasks) Caller() entity.Principal { return q.Principal }
 func (q ListAllTasks) Validate() error { return validateList(q.Status, q.Page) }
 
 type ListAllTasksHandler struct {
-	Tasks      repo.TaskReadModel
-	Attributes repo.TaskAttributesStore
+	Tasks      taskrepo.TaskReadModel
+	Attributes taskrepo.TaskAttributesStore
 	Flags      *flags.Client
 }
 

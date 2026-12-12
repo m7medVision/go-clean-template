@@ -1,12 +1,14 @@
 package analytics
 
-import "github.com/m7medvision/go-clean-template/internal/entity"
+import (
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+)
 
 type TaskCreated struct{}
 
 type TaskStatusChanged struct {
-	From entity.TaskStatus `json:"from"`
-	To   entity.TaskStatus `json:"to"`
+	From taskentity.TaskStatus `json:"from"`
+	To   taskentity.TaskStatus `json:"to"`
 }
 
 func (TaskCreated) Name() string { return "task_created" }

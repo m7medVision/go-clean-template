@@ -7,6 +7,7 @@ import (
 	grpctask "github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/task"
 	resttask "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/task"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	mongoTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/mongo/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
@@ -36,7 +37,7 @@ func taskModule() module {
 		},
 		projector: persistTaskRepo.NewProjector,
 		eventHandlers: func(d *deps) []repo.Subscriber {
-			return capture(d, func(a repo.Analytics) repo.Subscriber { return taskevent.CaptureTask{Analytics: a} })
+			return capture(d, func(a analyticsport.Analytics) repo.Subscriber { return taskevent.CaptureTask{Analytics: a} })
 		},
 	}
 }

@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
+	taskseed "github.com/m7medvision/go-clean-template/internal/seed/task"
+	userseed "github.com/m7medvision/go-clean-template/internal/seed/user"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/factory"
 )
@@ -16,7 +18,7 @@ import (
 // UserFinder reads a user by email, to skip one a previous run created. internal/app passes the
 // user read model; a seeder never builds a repository itself.
 type UserFinder interface {
-	ByEmail(ctx context.Context, email string) (entity.User, error)
+	ByEmail(ctx context.Context, email string) (userentity.User, error)
 }
 
 // Env is what a seeder runs against.
@@ -32,22 +34,26 @@ type Seeder struct {
 	Run  func(ctx context.Context, env Env) error
 }
 
-// dataset is what the seeders share: the faker every fake value comes from, and the users the
-// users seeder made or found, whose tasks the tasks seeder makes.
-type dataset struct {
-	faker   *factory.Faker
-	userIDs []string
-}
-
 // All lists the seeders of the development dataset, in the order they run: users first, then the
 // tasks of the users it made or found. f makes every fake value, so the same seed builds the same
-// dataset.
+// dataset. The user ids the users step made or found are passed to the tasks step.
 func All(f *factory.Faker) []Seeder {
-	d := &dataset{faker: f}
+	var userIDs []string
 
 	return []Seeder{
-		{Name: "users", Run: d.users},
-		{Name: "tasks", Run: d.tasks},
+		{Name: "users", Run: func(ctx context.Context, env Env) error {
+			ids, err := userseed.Run(ctx, env.Buses, env.Users, env.Logger, f)
+			if err != nil {
+				return err
+			}
+
+			userIDs = ids
+
+			return nil
+		}},
+		{Name: "tasks", Run: func(ctx context.Context, env Env) error {
+			return taskseed.Run(ctx, env.Buses, env.Logger, f, userIDs)
+		}},
 	}
 }
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/widget"
 	"github.com/stretchr/testify/require"
 )
@@ -23,6 +23,6 @@ func TestGetOfAnIDThatIsNotAUUIDIsNotFound(t *testing.T) {
 	} {
 		_, err := widget.NewReadModel(nil).Get(context.Background(), id)
 
-		require.ErrorIs(t, err, entity.ErrWidgetNotFound, name)
+		require.ErrorIs(t, err, widgetentity.ErrWidgetNotFound, name)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/entity/catalog"
 	"{{.Module}}/internal/repo/memstore"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ import (
 func Test{{.Usecase.Name.Go}}IsNotImplementedYet(t *testing.T) {
 	t.Parallel()
 
-	h := command.{{.Usecase.Name.Go}}Handler{Store: memstore.New(entity.EventTypes())}
+	h := command.{{.Usecase.Name.Go}}Handler{Store: memstore.New(catalog.EventTypes())}
 
 	_, err := h.Handle(context.Background(), command.{{.Usecase.Name.Go}}{UserID: "user-1"{{if .Usecase.ByID}}, {{.Name.Go}}ID: "{{.Name.Kebab}}-1"{{end}}})
 

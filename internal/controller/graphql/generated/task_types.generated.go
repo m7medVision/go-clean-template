@@ -11,8 +11,8 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/model"
-	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	task1 "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -130,8 +130,8 @@ func (ec *executionContext) _Task_status(ctx context.Context, field graphql.Coll
 			return obj.Status, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v entity.TaskStatus) graphql.Marshaler {
-			return ec.marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v task1.TaskStatus) graphql.Marshaler {
+			return ec.marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx, selections, v)
 		},
 		true,
 		true,
@@ -548,15 +548,15 @@ func (ec *executionContext) marshalNTaskList2ᚖgithubᚗcomᚋm7medvisionᚋgo�
 	return ec._TaskList(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx context.Context, v any) (entity.TaskStatus, error) {
+func (ec *executionContext) unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx context.Context, v any) (task1.TaskStatus, error) {
 	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus[tmp]
+	res := unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus[tmp]
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v entity.TaskStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v task1.TaskStatus) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus[v])
+	res := graphql.MarshalString(marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus[v])
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "TaskStatus!")
 	}
@@ -564,15 +564,15 @@ func (ec *executionContext) marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgo�
 }
 
 var (
-	unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus = map[string]entity.TaskStatus{
-		"TODO":        entity.TaskStatusTodo,
-		"IN_PROGRESS": entity.TaskStatusInProgress,
-		"DONE":        entity.TaskStatusDone,
+	unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus = map[string]task1.TaskStatus{
+		"TODO":        task1.TaskStatusTodo,
+		"IN_PROGRESS": task1.TaskStatusInProgress,
+		"DONE":        task1.TaskStatusDone,
 	}
-	marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus = map[entity.TaskStatus]string{
-		entity.TaskStatusTodo:       "TODO",
-		entity.TaskStatusInProgress: "IN_PROGRESS",
-		entity.TaskStatusDone:       "DONE",
+	marshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus = map[task1.TaskStatus]string{
+		task1.TaskStatusTodo:       "TODO",
+		task1.TaskStatusInProgress: "IN_PROGRESS",
+		task1.TaskStatusDone:       "DONE",
 	}
 )
 
@@ -608,35 +608,35 @@ var (
 	}
 )
 
-func (ec *executionContext) unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx context.Context, v any) (*entity.TaskStatus, error) {
+func (ec *executionContext) unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx context.Context, v any) (*task1.TaskStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
 	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus[tmp]
+	res := unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus[tmp]
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v *entity.TaskStatus) graphql.Marshaler {
+func (ec *executionContext) marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v *task1.TaskStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus[*v])
+	res := graphql.MarshalString(marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus[*v])
 	return res
 }
 
 var (
-	unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus = map[string]entity.TaskStatus{
-		"TODO":        entity.TaskStatusTodo,
-		"IN_PROGRESS": entity.TaskStatusInProgress,
-		"DONE":        entity.TaskStatusDone,
+	unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus = map[string]task1.TaskStatus{
+		"TODO":        task1.TaskStatusTodo,
+		"IN_PROGRESS": task1.TaskStatusInProgress,
+		"DONE":        task1.TaskStatusDone,
 	}
-	marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus = map[entity.TaskStatus]string{
-		entity.TaskStatusTodo:       "TODO",
-		entity.TaskStatusInProgress: "IN_PROGRESS",
-		entity.TaskStatusDone:       "DONE",
+	marshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus = map[task1.TaskStatus]string{
+		task1.TaskStatusTodo:       "TODO",
+		task1.TaskStatusInProgress: "IN_PROGRESS",
+		task1.TaskStatusDone:       "DONE",
 	}
 )
 

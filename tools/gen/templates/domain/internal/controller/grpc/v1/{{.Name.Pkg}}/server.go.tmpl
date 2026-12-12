@@ -1,0 +1,52 @@
+// Package {{.Name.Pkg}} serves {{.Name.Go}}Service (docs/proto/v1/{{.Name.Snake}}.proto) over gRPC.
+package {{.Name.Pkg}}
+
+import (
+	"context"
+	"log/slog"
+
+	v1 "{{.Module}}/docs/proto/v1"
+	"{{.Module}}/internal/controller/grpc/v1/{{.Name.Pkg}}/api"
+	"{{.Module}}/internal/controller/grpc/v1/{{.Name.Pkg}}/command"
+	"{{.Module}}/internal/controller/grpc/v1/{{.Name.Pkg}}/query"
+	"{{.Module}}/pkg/cqrs"
+)
+
+// Server is {{.Name.Go}}Service. Each method forwards to the command or query handler: the unimplemented
+// server already declares every method, so embedding both handlers would make those selectors
+// ambiguous.
+type Server struct {
+	v1.Unimplemented{{.Name.Go}}ServiceServer
+
+	commands command.Handler
+	queries  query.Handler
+}
+
+func New(b cqrs.Buses, l *slog.Logger) v1.{{.Name.Go}}ServiceServer {
+	h := &api.Handler{Cmds: b.Commands, Queries: b.Queries, Log: l}
+
+	return &Server{
+		commands: command.Handler{Handler: h},
+		queries:  query.Handler{Handler: h},
+	}
+}
+
+func (s *Server) Create{{.Name.Go}}(ctx context.Context, req *v1.Create{{.Name.Go}}Request) (*v1.{{.Name.Go}}Response, error) {
+	return s.commands.Create{{.Name.Go}}(ctx, req)
+}
+
+func (s *Server) Update{{.Name.Go}}(ctx context.Context, req *v1.Update{{.Name.Go}}Request) (*v1.{{.Name.Go}}Response, error) {
+	return s.commands.Update{{.Name.Go}}(ctx, req)
+}
+
+func (s *Server) Delete{{.Name.Go}}(ctx context.Context, req *v1.Delete{{.Name.Go}}Request) (*v1.Delete{{.Name.Go}}Response, error) {
+	return s.commands.Delete{{.Name.Go}}(ctx, req)
+}
+
+func (s *Server) Get{{.Name.Go}}(ctx context.Context, req *v1.Get{{.Name.Go}}Request) (*v1.{{.Name.Go}}Response, error) {
+	return s.queries.Get{{.Name.Go}}(ctx, req)
+}
+
+func (s *Server) List{{.Name.Plural.Go}}(ctx context.Context, req *v1.List{{.Name.Plural.Go}}Request) (*v1.List{{.Name.Plural.Go}}Response, error) {
+	return s.queries.List{{.Name.Plural.Go}}(ctx, req)
+}

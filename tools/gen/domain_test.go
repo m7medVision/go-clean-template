@@ -101,19 +101,16 @@ func TestPlanningWidgetAgainstThisRepositoryPassesEveryRule(t *testing.T) {
 	require.NoError(t, rules.Check(t.Context(), r, pl.plan, pl.errs))
 }
 
-// A name can own no file and still clash with what a package declares: record would declare the
-// type entity.Record, and the entity package has a function called Record.
-func TestNewDomainRefusesANameWhoseIdentifiersAPackageHas(t *testing.T) {
+// A domain's types live in their own package, so a name the entity package already uses is free:
+// record's type Record does not join the function entity.Record.
+func TestNewDomainAllowsANameTheEntityPackageAlreadyUses(t *testing.T) {
 	t.Parallel()
 
 	r := thisRepo()
 	n := parseName(t, "record")
 	require.NoError(t, rules.DomainFree(t.Context(), r, n), "no file or folder is called record")
 
-	err := rules.IdentifiersFree(r, n, planOf(t, r, n, rules.Transports()).plan)
-
-	require.ErrorIs(t, err, names.ErrInvalid)
-	assert.Contains(t, err.Error(), "internal/entity/record.go would declare Record, which internal/entity/aggregate.go")
+	require.NoError(t, rules.IdentifiersFree(r, n, planOf(t, r, n, rules.Transports()).plan))
 }
 
 // Every .proto in docs/proto/v1 is the proto package grpc.v1, so a name free of files can still
@@ -447,7 +444,7 @@ func TestCreatedGoFilesAlignForALongerName(t *testing.T) {
 
 	require.Empty(t, pl.errs)
 	require.NoError(t, rules.Check(t.Context(), thisRepo(), pl.plan, pl.errs))
-	assert.Contains(t, string(createdFiles(t, pl.plan)["internal/entity/line_item_events.go"]),
+	assert.Contains(t, string(createdFiles(t, pl.plan)["internal/entity/lineitem/line_item_events.go"]),
 		"\tLineItemID string    `json:\"line_item_id\"`\n\tUserID     string    `json:\"user_id\"`\n")
 }
 
@@ -466,16 +463,16 @@ func TestATransportLayerRunsOnlyForItsTransport(t *testing.T) {
 		test           string
 	}{
 		{
-			transport: "rest", dir: "internal/controller/restapi/v1/widget/", files: 10,
+			transport: "rest", dir: "internal/controller/restapi/v1/widget/", files: 11,
 			test: "func TestHTTPWidget",
 		},
 		{
-			transport: "grpc", dir: "internal/controller/grpc/v1/widget/", files: 8,
+			transport: "grpc", dir: "internal/controller/grpc/v1/widget/", files: 10,
 			elsewhere: []string{"docs/proto/v1/widget.proto"},
 			test:      "func TestGRPCWidget",
 		},
 		{
-			transport: "graphql", dir: "internal/controller/graphql/widget/", files: 9,
+			transport: "graphql", dir: "internal/controller/graphql/widget/", files: 10,
 			elsewhere: []string{
 				"internal/controller/graphql/schema/widget_types.graphqls",
 				"internal/controller/graphql/schema/widget.graphqls",
@@ -611,8 +608,8 @@ func TestPlanningKeepsAMissingFileAndAMissingAnchorForTheRules(t *testing.T) {
 	t.Parallel()
 
 	fsys := fstest.MapFS{
-		"go.mod":                   {Data: []byte("module example.com/app\n")},
-		"internal/entity/event.go": {Data: []byte("package entity\n\nfunc EventTypes() []Event { return nil }\n")},
+		"go.mod":                             {Data: []byte("module example.com/app\n")},
+		"internal/entity/catalog/catalog.go": {Data: []byte("package catalog\n\nimport (\n\t\"slices\"\n)\n\nfunc EventTypes() []Event { return nil }\n")},
 	}
 
 	pl := planOf(t, rules.Repo{FS: fsys}, parseName(t, "widget"), nil)
@@ -630,11 +627,11 @@ func TestNewDomainTwiceFailsR1TheSecondTimeAndWritesNothing(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, newDomain(t.Context(), &domainRequest{root: dir, name: "invoice", transports: rules.Transports()}, &out))
-	assert.Contains(t, out.String(), "created 60, edited 5")
+	assert.Contains(t, out.String(), "created 64, edited 6")
 
-	events, err := os.ReadFile(filepath.Join(dir, "internal", "entity", "event.go"))
+	events, err := os.ReadFile(filepath.Join(dir, "internal", "entity", "catalog", "catalog.go"))
 	require.NoError(t, err)
-	assert.Contains(t, string(events), "\t\tInvoiceEvents(),\n\t)")
+	assert.Contains(t, string(events), "\t\tinvoice.InvoiceEvents(),\n\t)")
 
 	modules, err := os.ReadFile(filepath.Join(dir, "internal", "app", "modules.go"))
 	require.NoError(t, err)
@@ -644,11 +641,12 @@ func TestNewDomainTwiceFailsR1TheSecondTimeAndWritesNothing(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, want := range []string{
-		"\tinvoiceQuery    = invoice.Query\n\tinvoiceMutation = invoice.Mutation\n)",
+		"\tinvoiceQuery    = invoicequery.Query\n\tinvoiceMutation = invoicecommand.Mutation\n)",
 		"\tflagsQuery\n\tinvoiceQuery\n}",
 		"\ttaskMutation\n\tinvoiceMutation\n}",
-		"flags.New(b, l)\n\tr.query.invoiceQuery, r.mutation.invoiceMutation = invoice.New(b, l)\n",
-		"\t\"github.com/m7medvision/go-clean-template/internal/controller/graphql/invoice\"\n",
+		"flagsquery.New(b, l)\n\tr.query.invoiceQuery = invoicequery.New(b, l)\n\tr.mutation.invoiceMutation = invoicecommand.New(b, l)\n",
+		"invoicecommand \"github.com/m7medvision/go-clean-template/internal/controller/graphql/invoice/command\"",
+		"invoicequery \"github.com/m7medvision/go-clean-template/internal/controller/graphql/invoice/query\"",
 	} {
 		assert.Contains(t, string(resolver), want)
 	}

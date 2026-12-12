@@ -21,7 +21,7 @@ The worked example is `TaskTransitioned`, which the `TransitionTask` command rec
 
 1. **Declare the type** in `internal/entity/<domain>_events.go`, with JSON tags on every field:
 
-   <RepoCode path="internal/entity/task_events.go" symbol="TaskTransitioned" />
+   <RepoCode path="internal/entity/task/task_events.go" symbol="TaskTransitioned" />
 
    Give it `EventType()` (the name in the store, which never changes once events of the type are
    stored) and `SchemaVersion()` (start at 1):
@@ -35,18 +35,18 @@ The worked example is `TaskTransitioned`, which the `TransitionTask` command rec
 2. **List it.** Add a zero value to the domain's list (`TaskEvents()`), which `EventTypes()` joins.
    The store decodes only these types, so an unlisted event fails to load.
 
-   <RepoCode path="internal/entity/event.go" symbol="EventTypes" />
+   <RepoCode path="internal/entity/catalog/catalog.go" symbol="EventTypes" />
 
 3. **Record it from a behavior method** on the aggregate in `<domain>_aggregate.go`. The method
    checks the rules first, then calls `entity.Record`, which applies the event and queues it for
    the store:
 
-   <RepoCode path="internal/entity/task_aggregate.go" symbol="Transition" />
+   <RepoCode path="internal/entity/task/task_aggregate.go" symbol="Transition" />
 
 4. **Apply it.** Add a case to the aggregate's `Apply` that changes only the state its rules read.
    `Apply` runs both when recording and when loading the stream, so it must not check rules or fail.
 
-   <RepoCode path="internal/entity/task_aggregate.go" symbol="Apply" />
+   <RepoCode path="internal/entity/task/task_aggregate.go" symbol="Apply" />
 
    Test the behavior method and `Apply` in `internal/entity`.
 

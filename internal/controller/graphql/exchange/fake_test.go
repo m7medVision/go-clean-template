@@ -6,21 +6,22 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/graphqltest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // fakeExchange answers GetExchangeHistory on real buses, and keeps what it was asked.
 type fakeExchange struct {
-	history             entity.List[entity.Conversion]
+	history             entity.List[exchangeentity.Conversion]
 	called              bool
 	gotLimit, gotOffset int
 }
 
 func (f *fakeExchange) buses() cqrs.Buses {
 	qs := cqrs.NewQueries()
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetExchangeHistory, entity.List[entity.Conversion]](
-		func(_ context.Context, q query.GetExchangeHistory) (entity.List[entity.Conversion], error) {
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetExchangeHistory, entity.List[exchangeentity.Conversion]](
+		func(_ context.Context, q query.GetExchangeHistory) (entity.List[exchangeentity.Conversion], error) {
 			f.called = true
 			f.gotLimit, f.gotOffset = q.Limit, q.Offset
 

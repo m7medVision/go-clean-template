@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -17,16 +18,16 @@ import (
 // NewProjector keeps exchange_history, the exchange read model, up to date from the conversion
 // events. The worker runs it.
 func NewProjector(db *antdb.DB) projection.Projector {
-	return projection.NewProjector("exchange", []string{"exchange_history"}, entity.ConversionEvents(), db, project)
+	return projection.NewProjector("exchange", []string{"exchange_history"}, exchangeentity.ConversionEvents(), db, project)
 }
 
 // project applies one event to exchange_history. An existing conversion is left alone, so replaying
 // one never duplicates it.
 func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
-	case entity.CurrencyConverted:
+	case exchangeentity.CurrencyConverted:
 		return insertConversion(ctx, db, ev.ConversionID, ev.UserID, ev.From, ev.To, ev.Amount, ev.Rate, ev.Result, ev.RateDate, ev.At)
-	case entity.ConversionImported:
+	case exchangeentity.ConversionImported:
 		return insertConversion(ctx, db, ev.ConversionID, ev.UserID, ev.From, ev.To, ev.Amount, ev.Rate, ev.Result, ev.RateDate, ev.CreatedAt)
 	default:
 		return entity.ErrUnhandledEvent

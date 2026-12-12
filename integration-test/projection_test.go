@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventstoretest"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
@@ -55,7 +56,7 @@ func (c *runCounter) Name() string { return c.name }
 func (*runCounter) Tables() []string { return nil }
 
 func (*runCounter) Handles() []entity.Event {
-	return append(entity.EventTypes(), eventstoretest.Events()...)
+	return append(catalog.EventTypes(), eventstoretest.Events()...)
 }
 
 func (c *runCounter) Handle(_ context.Context, e *entity.RecordedEvent) error {
@@ -101,7 +102,7 @@ func (c *runCounter) handledExactly(want *[]int64) func() bool {
 func startRunner(t *testing.T, db *antdb.DB, c *runCounter) func() {
 	t.Helper()
 
-	events := append(entity.EventTypes(), eventstoretest.Events()...)
+	events := append(catalog.EventTypes(), eventstoretest.Events()...)
 	l := slog.New(slog.DiscardHandler)
 	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(events)).IncludingScratch())
 
@@ -219,7 +220,7 @@ func TestTheLagCollectorReportsEachCheckpoint(t *testing.T) {
 	ctx := context.Background()
 	db := newAnt(t)
 	name := "lagtest-" + uuid.NewString()
-	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(entity.EventTypes())))
+	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(catalog.EventTypes())))
 
 	require.NoError(t, store.EnsureCheckpoint(ctx, name))
 	t.Cleanup(func() {
@@ -252,7 +253,7 @@ func TestCheckpointsReachedNeedsEveryNamedProjector(t *testing.T) {
 	ctx := context.Background()
 	db := newAnt(t)
 	a, b := "_reached-"+uuid.NewString(), "_reached-"+uuid.NewString()
-	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(entity.EventTypes())))
+	store := projection.NewStore(db, eventstore.NewReader(db, eventcodec.New(catalog.EventTypes())))
 	checkpoints := projection.NewCheckpoints(db)
 
 	t.Cleanup(func() {

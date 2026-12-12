@@ -13,6 +13,7 @@ import (
 	grpcmw "{{.Module}}/internal/controller/grpc/middleware"
 	grpc{{.Name.Pkg}} "{{.Module}}/internal/controller/grpc/v1/{{.Name.Pkg}}"
 	"{{.Module}}/internal/entity"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/query"
 	"{{.Module}}/pkg/cqrs"
@@ -37,10 +38,10 @@ const (
 )
 
 // stored is the {{.Name.Words}} the fake handlers answer with.
-func stored() entity.{{.Name.Go}} {
+func stored() {{.Name.Pkg}}entity.{{.Name.Go}} {
 	at := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
 
-	return entity.{{.Name.Go}}{ID: "{{.Name.Kebab}}-1", UserID: _owner, CreatedAt: at, UpdatedAt: at}
+	return {{.Name.Pkg}}entity.{{.Name.Go}}{ID: "{{.Name.Kebab}}-1", UserID: _owner, CreatedAt: at, UpdatedAt: at}
 }
 
 // storedResponse is stored as the service answers with it.
@@ -51,7 +52,7 @@ func storedResponse() *pb.{{.Name.Go}}Response {
 // fake{{.Name.Go}} answers every {{.Name.Words}} command and query: commands write stored's ID, queries read
 // stored, and every one of them fails with err when it is set. It keeps every message it is sent.
 type fake{{.Name.Go}} struct {
-	stored entity.{{.Name.Go}}
+	stored {{.Name.Pkg}}entity.{{.Name.Go}}
 	err    error
 
 	sent []any
@@ -69,11 +70,11 @@ func (f *fake{{.Name.Go}}) buses() cqrs.Buses {
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.Delete{{.Name.Go}}, entity.Written](
 		func(ctx context.Context, _ command.Delete{{.Name.Go}}) (entity.Written, error) { return write(ctx) }))
 
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.Get{{.Name.Go}}, entity.{{.Name.Go}}](
-		func(context.Context, query.Get{{.Name.Go}}) (entity.{{.Name.Go}}, error) { return f.stored, f.err }))
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.List{{.Name.Plural.Go}}, entity.List[entity.{{.Name.Go}}]](
-		func(context.Context, query.List{{.Name.Plural.Go}}) (entity.List[entity.{{.Name.Go}}], error) {
-			return entity.List[entity.{{.Name.Go}}]{Items: []entity.{{.Name.Go}}{f.stored}, Total: 1}, f.err
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.Get{{.Name.Go}}, {{.Name.Pkg}}entity.{{.Name.Go}}](
+		func(context.Context, query.Get{{.Name.Go}}) ({{.Name.Pkg}}entity.{{.Name.Go}}, error) { return f.stored, f.err }))
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.List{{.Name.Plural.Go}}, entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}]](
+		func(context.Context, query.List{{.Name.Plural.Go}}) (entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}], error) {
+			return entity.List[{{.Name.Pkg}}entity.{{.Name.Go}}]{Items: []{{.Name.Pkg}}entity.{{.Name.Go}}{f.stored}, Total: 1}, f.err
 		}))
 
 	return cqrs.Buses{Commands: cmds, Queries: qs}

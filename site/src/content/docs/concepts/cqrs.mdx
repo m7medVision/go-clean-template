@@ -131,16 +131,16 @@ Aggregates and their events live in `internal/entity`, next to the read shapes t
   checks the rule and calls `entity.Record`, which applies the event and queues it for the store.
   `Apply` changes the state for one event, the same way whether the event is new or replayed.
 
-  <RepoCode path="internal/entity/task_aggregate.go" symbol="Transition" />
+  <RepoCode path="internal/entity/task/task_aggregate.go" symbol="Transition" />
 
 - **An aggregate keeps only what its rules need.** `TaskAggregate` keeps the owner and the status,
   not the title. The read shapes (`entity.Task`, `entity.User`, …) are separate, so renaming an API
   field changes no stored event.
-- **Every event type is registered.** Each domain lists its events (`entity.TaskEvents()`), and
-  `entity.EventTypes()` joins the lists. The codec decodes only those types, so an unknown event
+- **Every event type is registered.** Each domain lists its events (`task.TaskEvents()`), and
+  `catalog.EventTypes()` joins the lists. The codec decodes only those types, so an unknown event
   fails to load.
 
-  <RepoCode path="internal/entity/event.go" symbol="EventTypes" />
+  <RepoCode path="internal/entity/catalog/catalog.go" symbol="EventTypes" />
 
 ## The event store
 

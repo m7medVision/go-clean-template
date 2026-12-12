@@ -1,0 +1,18 @@
+// Package query resolves the {{.Name.Words}} queries.
+package query
+
+import (
+	"log/slog"
+
+	"{{.Module}}/pkg/cqrs"
+)
+
+// Query resolves the {{.Name.Words}} queries.
+type Query struct {
+	qs *cqrs.Queries
+	l  *slog.Logger
+}
+
+func New(b cqrs.Buses, l *slog.Logger) Query {
+	return Query{qs: b.Queries, l: l}
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/graphqltest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -23,16 +24,16 @@ const (
 )
 
 // stored is the widget the fake handlers answer with, which graphqltest.UserID owns.
-func stored() entity.Widget {
+func stored() widgetentity.Widget {
 	at := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
 
-	return entity.Widget{ID: "widget-1", UserID: graphqltest.UserID, CreatedAt: at, UpdatedAt: at}
+	return widgetentity.Widget{ID: "widget-1", UserID: graphqltest.UserID, CreatedAt: at, UpdatedAt: at}
 }
 
 // fakeWidget answers every widget command and query: commands write stored's ID, queries read
 // stored, and every one of them fails with err when it is set. It keeps every message it is sent.
 type fakeWidget struct {
-	stored entity.Widget
+	stored widgetentity.Widget
 	err    error
 
 	sent []any
@@ -50,11 +51,11 @@ func (f *fakeWidget) buses() cqrs.Buses {
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.DeleteWidget, entity.Written](
 		func(ctx context.Context, _ command.DeleteWidget) (entity.Written, error) { return write(ctx) }))
 
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetWidget, entity.Widget](
-		func(context.Context, query.GetWidget) (entity.Widget, error) { return f.stored, f.err }))
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.ListWidgets, entity.List[entity.Widget]](
-		func(context.Context, query.ListWidgets) (entity.List[entity.Widget], error) {
-			return entity.List[entity.Widget]{Items: []entity.Widget{f.stored}, Total: 1}, f.err
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetWidget, widgetentity.Widget](
+		func(context.Context, query.GetWidget) (widgetentity.Widget, error) { return f.stored, f.err }))
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.ListWidgets, entity.List[widgetentity.Widget]](
+		func(context.Context, query.ListWidgets) (entity.List[widgetentity.Widget], error) {
+			return entity.List[widgetentity.Widget]{Items: []widgetentity.Widget{f.stored}, Total: 1}, f.err
 		}))
 
 	return cqrs.Buses{Commands: cmds, Queries: qs}

@@ -7,6 +7,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/graphqltest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -16,17 +17,17 @@ import (
 // change it as the aggregate would and GetTask reads it back. Every message fails with err when it
 // is set, and called records that one reached a handler.
 type fakeTask struct {
-	stored     entity.Task
+	stored     taskentity.Task
 	attrs      mongotask.Attributes
 	gotPatch   mongotask.AttributesPatch
 	err        error
 	called     bool
-	listStatus *entity.TaskStatus
+	listStatus *taskentity.TaskStatus
 	listCaller entity.Principal
 }
 
 // write runs change on stored, as a command handler would, unless err is set.
-func (f *fakeTask) write(change func(t *entity.Task)) (entity.Written, error) {
+func (f *fakeTask) write(change func(t *taskentity.Task)) (entity.Written, error) {
 	f.called = true
 	if f.err != nil {
 		return entity.Written{}, f.err
@@ -46,30 +47,30 @@ func (f *fakeTask) buses() cqrs.Buses {
 
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.CreateTask, entity.Written](
 		func(_ context.Context, c command.CreateTask) (entity.Written, error) {
-			return f.write(func(t *entity.Task) {
-				*t = entity.Task{
-					ID: "task-1", UserID: c.UserID, Title: c.Title, Description: c.Description, Status: entity.TaskStatusTodo,
+			return f.write(func(t *taskentity.Task) {
+				*t = taskentity.Task{
+					ID: "task-1", UserID: c.UserID, Title: c.Title, Description: c.Description, Status: taskentity.TaskStatusTodo,
 				}
 			})
 		}))
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.UpdateTask, entity.Written](
 		func(_ context.Context, c command.UpdateTask) (entity.Written, error) {
-			return f.write(func(t *entity.Task) { t.Title, t.Description = c.Title, c.Description })
+			return f.write(func(t *taskentity.Task) { t.Title, t.Description = c.Title, c.Description })
 		}))
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.TransitionTask, entity.Written](
 		func(_ context.Context, c command.TransitionTask) (entity.Written, error) {
-			return f.write(func(t *entity.Task) { t.Status = c.Status })
+			return f.write(func(t *taskentity.Task) { t.Status = c.Status })
 		}))
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.DeleteTask, entity.Written](
 		func(context.Context, command.DeleteTask) (entity.Written, error) {
-			return f.write(func(*entity.Task) {})
+			return f.write(func(*taskentity.Task) {})
 		}))
 
 	cqrs.HandleCommand(cmds, cqrs.HandlerFunc[command.SetTaskAttributes, entity.Written](
 		func(_ context.Context, c command.SetTaskAttributes) (entity.Written, error) {
 			f.gotPatch = c.Patch
 
-			return f.write(func(*entity.Task) {})
+			return f.write(func(*taskentity.Task) {})
 		}))
 
 	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetTask, mongotask.TaskWithAttributes](

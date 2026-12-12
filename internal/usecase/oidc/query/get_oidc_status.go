@@ -3,7 +3,7 @@ package query
 import (
 	"context"
 
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	oidcrepo "github.com/m7medvision/go-clean-template/internal/repo/oidc"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
@@ -13,7 +13,7 @@ type GetOIDCStatus struct {
 }
 
 type GetOIDCStatusHandler struct {
-	SSO repo.SSOProvider
+	SSO oidcrepo.SSOProvider
 }
 
 func (h GetOIDCStatusHandler) Handle(context.Context, GetOIDCStatus) (bool, error) {

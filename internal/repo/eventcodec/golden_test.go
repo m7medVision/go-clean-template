@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,9 +24,9 @@ func sampleName(e entity.Event) string {
 func TestEveryEventTypeStoresTheShapeItsSampleHolds(t *testing.T) {
 	t.Parallel()
 
-	codec := eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
+	codec := eventcodec.New(catalog.EventTypes(), entity.Upcasts()...)
 
-	for _, e := range entity.EventTypes() {
+	for _, e := range catalog.EventTypes() {
 		stored, err := codec.Encode(e)
 		require.NoError(t, err, e.EventType())
 
@@ -39,7 +40,7 @@ func TestEveryEventTypeStoresTheShapeItsSampleHolds(t *testing.T) {
 func TestEveryStoredSampleStillDecodes(t *testing.T) {
 	t.Parallel()
 
-	codec := eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
+	codec := eventcodec.New(catalog.EventTypes(), entity.Upcasts()...)
 
 	paths, err := filepath.Glob(filepath.Join(_samplesDir, "*.json"))
 	require.NoError(t, err)
@@ -71,11 +72,11 @@ func TestWriteEventSamples(t *testing.T) {
 		t.Skip("UPDATE_GOLDEN=1 writes the samples")
 	}
 
-	codec := eventcodec.New(entity.EventTypes(), entity.Upcasts()...)
+	codec := eventcodec.New(catalog.EventTypes(), entity.Upcasts()...)
 
 	require.NoError(t, os.MkdirAll(_samplesDir, 0o750))
 
-	for _, e := range entity.EventTypes() {
+	for _, e := range catalog.EventTypes() {
 		stored, err := codec.Encode(e)
 		require.NoError(t, err, e.EventType())
 		require.NoError(t, os.WriteFile(filepath.Join(_samplesDir, sampleName(e)), stored.Payload, 0o600))

@@ -1,11 +1,14 @@
 package widget
 
-import "github.com/m7medvision/go-clean-template/internal/entity"
+import (
+	"github.com/m7medvision/go-clean-template/internal/entity"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+)
 
 // ApplyWidget reports whether e is an event the projector applies. A parse failure is not "unhandled".
 func ApplyWidget(e entity.Event) error {
 	switch e.(type) {
-	case entity.WidgetCreated, entity.WidgetUpdated, entity.WidgetDeleted:
+	case widgetentity.WidgetCreated, widgetentity.WidgetUpdated, widgetentity.WidgetDeleted:
 		return nil
 	default:
 		return entity.ErrUnhandledEvent

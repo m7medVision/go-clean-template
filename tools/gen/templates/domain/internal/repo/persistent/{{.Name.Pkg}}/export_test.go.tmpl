@@ -1,11 +1,14 @@
 package {{.Name.Pkg}}
 
-import "{{.Module}}/internal/entity"
+import (
+	"{{.Module}}/internal/entity"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
+)
 
 // Apply{{.Name.Go}} reports whether e is an event the projector applies. A parse failure is not "unhandled".
 func Apply{{.Name.Go}}(e entity.Event) error {
 	switch e.(type) {
-	case entity.{{.Name.Go}}Created, entity.{{.Name.Go}}Updated, entity.{{.Name.Go}}Deleted:
+	case {{.Name.Pkg}}entity.{{.Name.Go}}Created, {{.Name.Pkg}}entity.{{.Name.Go}}Updated, {{.Name.Pkg}}entity.{{.Name.Go}}Deleted:
 		return nil
 	default:
 		return entity.ErrUnhandledEvent

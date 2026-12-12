@@ -4,7 +4,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 )
 
 type Priority string
@@ -36,8 +36,8 @@ type Attributes struct {
 	Labels   []string  `json:"labels,omitempty"   bson:"labels,omitempty"`
 }
 
-type TaskWithAttributes struct { //nolint:revive // named beside entity.Task, which it extends
-	entity.Task
+type TaskWithAttributes struct {
+	taskentity.Task
 
 	Attributes Attributes `json:"attributes"`
 }
@@ -63,11 +63,11 @@ func (p AttributesPatch) Empty() bool {
 
 func (p AttributesPatch) Validate() error {
 	if p.Priority.Value != nil && !p.Priority.Value.Valid() {
-		return entity.ErrInvalidTaskPriority
+		return taskentity.ErrInvalidTaskPriority
 	}
 
 	if p.Estimate.Value != nil && (*p.Estimate.Value < MinEstimate || *p.Estimate.Value > MaxEstimate) {
-		return entity.ErrInvalidTaskEstimate
+		return taskentity.ErrInvalidTaskEstimate
 	}
 
 	if p.Labels.Value != nil {
@@ -79,18 +79,18 @@ func (p AttributesPatch) Validate() error {
 
 func validateLabels(labels []string) error {
 	if len(labels) > MaxLabels {
-		return entity.ErrInvalidTaskLabels
+		return taskentity.ErrInvalidTaskLabels
 	}
 
 	seen := make(map[string]struct{}, len(labels))
 
 	for _, l := range labels {
 		if n := utf8.RuneCountInString(l); n == 0 || n > MaxLabelLength {
-			return entity.ErrInvalidTaskLabels
+			return taskentity.ErrInvalidTaskLabels
 		}
 
 		if _, dup := seen[l]; dup {
-			return entity.ErrInvalidTaskLabels
+			return taskentity.ErrInvalidTaskLabels
 		}
 
 		seen[l] = struct{}{}

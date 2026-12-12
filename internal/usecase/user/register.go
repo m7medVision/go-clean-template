@@ -2,6 +2,7 @@ package user
 
 import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	userrepo "github.com/m7medvision/go-clean-template/internal/repo/user"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -9,7 +10,7 @@ import (
 
 type Deps struct {
 	Store    repo.EventStore
-	Users    repo.UserReadModel
+	Users    userrepo.UserReadModel
 	Sessions repo.SessionIssuer
 }
 

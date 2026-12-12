@@ -5,8 +5,10 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 )
@@ -17,14 +19,14 @@ type ListTasks struct {
 	entity.Page
 
 	UserID string
-	Status *entity.TaskStatus
+	Status *taskentity.TaskStatus
 }
 
 func (q ListTasks) Validate() error { return validateList(q.Status, q.Page) }
 
 type ListTasksHandler struct {
-	Tasks      repo.TaskReadModel
-	Attributes repo.TaskAttributesStore
+	Tasks      taskrepo.TaskReadModel
+	Attributes taskrepo.TaskAttributesStore
 	Flags      *flags.Client
 }
 
@@ -38,7 +40,7 @@ func (h ListTasksHandler) Handle(ctx context.Context, q ListTasks) (entity.List[
 }
 
 func withAttributes(
-	ctx context.Context, store repo.TaskAttributesStore, tasks entity.List[entity.Task], on bool, op string,
+	ctx context.Context, store taskrepo.TaskAttributesStore, tasks entity.List[taskentity.Task], on bool, op string,
 ) (entity.List[mongotask.TaskWithAttributes], error) {
 	if !on {
 		items := make([]mongotask.TaskWithAttributes, len(tasks.Items))
@@ -67,9 +69,9 @@ func withAttributes(
 	return entity.List[mongotask.TaskWithAttributes]{Items: items, Total: tasks.Total}, nil
 }
 
-func validateList(status *entity.TaskStatus, page entity.Page) error {
+func validateList(status *taskentity.TaskStatus, page entity.Page) error {
 	if status != nil {
-		if err := entity.ValidateTaskStatus(*status); err != nil {
+		if err := taskentity.ValidateTaskStatus(*status); err != nil {
 			return err
 		}
 	}
@@ -78,7 +80,7 @@ func validateList(status *entity.TaskStatus, page entity.Page) error {
 }
 
 func attributesOn(ctx context.Context, ff *flags.Client, userID string) bool {
-	f := entity.FlagTaskAttributes()
+	f := flagentity.FlagTaskAttributes()
 
 	return ff.Bool(ctx, f.Key, f.Default, userID)
 }

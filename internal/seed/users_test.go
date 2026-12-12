@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	userfactory "github.com/m7medvision/go-clean-template/internal/factory/user"
 	"github.com/m7medvision/go-clean-template/internal/seed"
 	usercommand "github.com/m7medvision/go-clean-template/internal/usecase/user/command"
@@ -32,7 +32,7 @@ func TestAnAccountThatExistsIsReused(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
-	f.users.add(&entity.User{ID: "existing-user", Username: userfactory.DemoUsername, Email: userfactory.DemoEmail})
+	f.users.add(&userentity.User{ID: "existing-user", Username: userfactory.DemoUsername, Email: userfactory.DemoEmail})
 
 	require.NoError(t, seed.Run(t.Context(), f.env, seed.All(factory.NewFaker(1))))
 
@@ -55,15 +55,15 @@ func TestAnAccountWhoseUsernameIsTakenIsSkipped(t *testing.T) {
 	assert.Equal(t, _accounts-1, f.users.count())
 
 	_, err := f.users.ByEmail(t.Context(), taken)
-	assert.ErrorIs(t, err, entity.ErrUserNotFound)
+	assert.ErrorIs(t, err, userentity.ErrUserNotFound)
 }
 
-// refuse answers entity.ErrUserAlreadyExists to the registration of email, as a username another
+// refuse answers userentity.ErrUserAlreadyExists to the registration of email, as a username another
 // account holds does.
 func refuse(email string) cqrs.Step {
 	return func(ctx context.Context, msg cqrs.Message, next cqrs.Next) (any, error) {
 		if cmd, ok := msg.Body.(usercommand.RegisterUser); ok && cmd.Email == email {
-			return nil, entity.ErrUserAlreadyExists
+			return nil, userentity.ErrUserAlreadyExists
 		}
 
 		return next(ctx)

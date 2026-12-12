@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
+	exchangerepo "github.com/m7medvision/go-clean-template/internal/repo/exchange"
 	"github.com/shopspring/decimal"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
@@ -41,8 +41,8 @@ type Cache interface {
 // ExchangeWebAPI reads daily rates from the open access ExchangeRate-API endpoint
 // (https://www.exchangerate-api.com/docs/free): keyless, about 160 currencies. It caches a base's
 // rates until the provider's next update. Its terms ask every page that shows the rates to link
-// back to it. A currency the provider does not know is entity.ErrUnsupportedCurrency. Any other
-// failure of the provider is entity.ErrRatesUnavailable: one that cannot be reached or times out,
+// back to it. A currency the provider does not know is exchangeentity.ErrUnsupportedCurrency. Any other
+// failure of the provider is exchangeentity.ErrRatesUnavailable: one that cannot be reached or times out,
 // answers a status other than 200, reports another error, or sends a body that does not decode.
 type ExchangeWebAPI struct {
 	baseURL string
@@ -63,7 +63,7 @@ type latestResponse struct {
 
 // New returns an ExchangeRate-API client for baseURL (e.g. https://open.er-api.com). Its transport
 // opens an OpenTelemetry client span per request.
-func New(baseURL string, cache Cache) repo.ExchangeWebAPI {
+func New(baseURL string, cache Cache) exchangerepo.ExchangeWebAPI {
 	return &ExchangeWebAPI{
 		baseURL: strings.TrimSuffix(baseURL, "/"),
 		client:  &http.Client{Timeout: Timeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
@@ -85,16 +85,16 @@ func (w *ExchangeWebAPI) Rate(ctx context.Context, from, to string) (decimal.Dec
 	// the caller's input; any other is the provider failing.
 	if body.Result != _resultSuccess {
 		if body.ErrorType == _unsupportedCode {
-			return decimal.Decimal{}, time.Time{}, entity.ErrUnsupportedCurrency
+			return decimal.Decimal{}, time.Time{}, exchangeentity.ErrUnsupportedCurrency
 		}
 
 		return decimal.Decimal{}, time.Time{},
-			fmt.Errorf("ExchangeWebAPI - Rate - %w: error-type %q", entity.ErrRatesUnavailable, body.ErrorType)
+			fmt.Errorf("ExchangeWebAPI - Rate - %w: error-type %q", exchangeentity.ErrRatesUnavailable, body.ErrorType)
 	}
 
 	rate, ok := body.Rates[to]
 	if !ok {
-		return decimal.Decimal{}, time.Time{}, entity.ErrUnsupportedCurrency
+		return decimal.Decimal{}, time.Time{}, exchangeentity.ErrUnsupportedCurrency
 	}
 
 	updated := time.Unix(body.LastUpdate, 0).UTC()
@@ -154,7 +154,7 @@ func (w *ExchangeWebAPI) fetch(ctx context.Context, base string) ([]byte, latest
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, latestResponse{}, fmt.Errorf("ExchangeWebAPI - fetch - %w: status %d", entity.ErrRatesUnavailable, resp.StatusCode)
+		return nil, latestResponse{}, fmt.Errorf("ExchangeWebAPI - fetch - %w: status %d", exchangeentity.ErrRatesUnavailable, resp.StatusCode)
 	}
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, _maxBody))
@@ -177,12 +177,12 @@ func (w *ExchangeWebAPI) store(ctx context.Context, key string, raw []byte, next
 	_ = w.cache.Set(ctx, key, raw, next) //nolint:errcheck // a cache that fails only costs the next conversion a request to the provider
 }
 
-// unavailable is err, from op's exchange with the provider, as entity.ErrRatesUnavailable, unless
+// unavailable is err, from op's exchange with the provider, as exchangeentity.ErrRatesUnavailable, unless
 // the caller went away first: a canceled request is not the provider's failure.
 func unavailable(ctx context.Context, op string, err error) error {
 	if ctx.Err() != nil && !errors.Is(context.Cause(ctx), errTimedOut) {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	return fmt.Errorf("%s: %w: %w", op, entity.ErrRatesUnavailable, err)
+	return fmt.Errorf("%s: %w: %w", op, exchangeentity.ErrRatesUnavailable, err)
 }

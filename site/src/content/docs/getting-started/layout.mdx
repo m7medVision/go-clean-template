@@ -16,7 +16,9 @@ import { FileTree } from "@astrojs/starlight/components";
   - openapi/ prints the REST OpenAPI document for `make openapi`
 - config/ every setting, parsed from the environment
 - internal/
-  - entity/ domain types, aggregates, events and sentinel errors; imports nothing from the module
+  - entity/ the kernel: aggregate base, errors, claims, paging, roles. Imports nothing from the module
+    - task/ one domain: its read shape, aggregate, events and tests
+    - catalog/ `EventTypes`, the list every domain's events join
     - mongo/ documents kept in MongoDB (task attributes)
   - usecase/
     - task/ one domain: `command/`, `query/`, `event/` and `register.go`
@@ -24,7 +26,7 @@ import { FileTree } from "@astrojs/starlight/components";
     - behavior/ the app's pipeline steps (authorize, limit, wait for projections)
     - …
   - repo/
-    - task.go a domain's ports: its read model and outbound interfaces
+    - task/ a domain's ports: its read model and outbound interfaces
     - contracts.go the ports every domain shares (event store, subscriber, …)
     - persistent/
       - eventstore/ the Postgres event store
@@ -35,10 +37,11 @@ import { FileTree } from "@astrojs/starlight/components";
     - webapi/ outbound HTTP clients
     - memstore/ the in-memory event store for tests
     - repomock/ generated mocks
+  - seed/ the development dataset. `user/` and `task/` are their own packages
   - controller/
-    - restapi/v1/ REST on Huma, one folder per domain
-    - grpc/v1/ gRPC, one folder per domain
-    - graphql/ gqlgen schema, generated code and resolvers
+    - restapi/v1/ REST on Huma, one folder per domain, with `command/` and `query/`
+    - grpc/v1/ gRPC, one folder per domain, with `command/` and `query/`
+    - graphql/ gqlgen schema, generated code, and resolvers in `command/` and `query/`
     - worker/v1/ queue message handlers
     - authn/ the caller read from a token, shared by every transport
     - httpmw/ the middleware around every HTTP request

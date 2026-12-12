@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/graphqltest"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	"github.com/m7medvision/go-clean-template/internal/usecase/flags/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/stretchr/testify/assert"
@@ -16,11 +16,11 @@ const _flags = `query { flags { taskAttributes } }`
 
 func buses(gotUser *string) cqrs.Buses {
 	qs := cqrs.NewQueries()
-	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetFlags, entity.FlagValues](
-		func(_ context.Context, q query.GetFlags) (entity.FlagValues, error) {
+	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetFlags, flagentity.FlagValues](
+		func(_ context.Context, q query.GetFlags) (flagentity.FlagValues, error) {
 			*gotUser = q.UserID
 
-			return entity.FlagValues{TaskAttributes: true}, nil
+			return flagentity.FlagValues{TaskAttributes: true}, nil
 		}))
 
 	return cqrs.Buses{Commands: cqrs.NewCommands(), Queries: qs}

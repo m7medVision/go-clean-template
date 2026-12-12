@@ -1,7 +1,7 @@
 package app
 
 import (
-	restflags "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/flags"
+	restflags "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/flags/query"
 	"github.com/m7medvision/go-clean-template/internal/usecase/flags"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )

@@ -7,7 +7,11 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/app"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -73,7 +77,7 @@ func TestEveryLimitDocumentsTheDomainsPage(t *testing.T) {
 }
 
 // The query parameters' hints document the domain's rules: every status filter lists
-// entity.TaskStatuses, and a passkey's name is at most entity.MaxPasskeyNameLen.
+// taskentity.TaskStatuses, and a passkey's name is at most passkeyentity.MaxPasskeyNameLen.
 func TestQueryParameterHintsDocumentTheDomainsRules(t *testing.T) {
 	t.Parallel()
 
@@ -102,12 +106,12 @@ func TestQueryParameterHintsDocumentTheDomainsRules(t *testing.T) {
 
 	require.NotNil(t, name, "finish-passkey-registration's name")
 	require.NotNil(t, name.Schema.MaxLength)
-	assert.Equal(t, entity.MaxPasskeyNameLen, *name.Schema.MaxLength)
+	assert.Equal(t, passkeyentity.MaxPasskeyNameLen, *name.Schema.MaxLength)
 }
 
 func taskStatuses() []string {
 	var names []string
-	for _, s := range entity.TaskStatuses() {
+	for _, s := range taskentity.TaskStatuses() {
 		names = append(names, string(s))
 	}
 
@@ -115,8 +119,8 @@ func taskStatuses() []string {
 }
 
 // The REST schema's length, pattern and enum hints document the domain's rules
-// (entity.ValidateTaskText, entity.ValidateSignUp, entity.NewConversion, the passkey name,
-// entity.TaskStatuses), which every transport enforces.
+// (taskentity.ValidateTaskText, userentity.ValidateSignUp, exchangeentity.NewConversion, the passkey name,
+// taskentity.TaskStatuses), which every transport enforces.
 func TestBodyLengthHintsDocumentTheDomainsRules(t *testing.T) {
 	t.Parallel()
 
@@ -145,15 +149,15 @@ func TestBodyLengthHintsDocumentTheDomainsRules(t *testing.T) {
 
 	for _, name := range []string{"CreateTask", "UpdateTask"} {
 		assert.Equal(t, 1, *schemas[name].Properties["title"].MinLength, name)
-		assert.Equal(t, entity.MaxTaskTitleLen, *schemas[name].Properties["title"].MaxLength, name)
-		assert.Equal(t, entity.MaxTaskDescriptionLen, *schemas[name].Properties["description"].MaxLength, name)
+		assert.Equal(t, taskentity.MaxTaskTitleLen, *schemas[name].Properties["title"].MaxLength, name)
+		assert.Equal(t, taskentity.MaxTaskDescriptionLen, *schemas[name].Properties["description"].MaxLength, name)
 	}
 
-	assert.Equal(t, entity.MinUsernameLen, *schemas["Register"].Properties["username"].MinLength)
-	assert.Equal(t, entity.MaxUsernameLen, *schemas["Register"].Properties["username"].MaxLength)
-	assert.Equal(t, entity.MinPasswordLen, *schemas["Register"].Properties["password"].MinLength)
-	assert.Equal(t, entity.MaxPasskeyNameLen, *schemas["RenamePasskey"].Properties["name"].MaxLength)
-	assert.Equal(t, fmt.Sprintf(`^[0-9]{1,%d}(\.[0-9]{1,%d})?$`, entity.MaxAmountDigits, entity.MaxAmountScale),
+	assert.Equal(t, userentity.MinUsernameLen, *schemas["Register"].Properties["username"].MinLength)
+	assert.Equal(t, userentity.MaxUsernameLen, *schemas["Register"].Properties["username"].MaxLength)
+	assert.Equal(t, userentity.MinPasswordLen, *schemas["Register"].Properties["password"].MinLength)
+	assert.Equal(t, passkeyentity.MaxPasskeyNameLen, *schemas["RenamePasskey"].Properties["name"].MaxLength)
+	assert.Equal(t, fmt.Sprintf(`^[0-9]{1,%d}(\.[0-9]{1,%d})?$`, exchangeentity.MaxAmountDigits, exchangeentity.MaxAmountScale),
 		schemas["Convert"].Properties["amount"].Pattern)
 
 	for _, name := range []string{"Task", "TransitionTask"} {

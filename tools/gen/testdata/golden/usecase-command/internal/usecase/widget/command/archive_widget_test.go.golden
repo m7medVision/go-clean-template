@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
 	"github.com/m7medvision/go-clean-template/internal/repo/memstore"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ import (
 func TestArchiveWidgetIsNotImplementedYet(t *testing.T) {
 	t.Parallel()
 
-	h := command.ArchiveWidgetHandler{Store: memstore.New(entity.EventTypes())}
+	h := command.ArchiveWidgetHandler{Store: memstore.New(catalog.EventTypes())}
 
 	_, err := h.Handle(context.Background(), command.ArchiveWidget{UserID: "user-1", WidgetID: "widget-1"})
 

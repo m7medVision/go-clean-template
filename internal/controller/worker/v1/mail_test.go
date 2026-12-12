@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	v1 "github.com/m7medvision/go-clean-template/internal/controller/worker/v1"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
 	"github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -20,7 +20,7 @@ import (
 // err.
 type fakeMail struct {
 	err       error
-	delivered []entity.Email
+	delivered []mailentity.Email
 }
 
 func (f *fakeMail) commands() *cqrs.Commands {
@@ -63,8 +63,8 @@ func TestMailController_Handle(t *testing.T) {
 		{
 			name:          "a delivery that reports an unknown email is poison",
 			body:          welcomeBody,
-			deliverErr:    fmt.Errorf("render: %w", entity.ErrUnknownEmail),
-			wantErr:       entity.ErrUnknownEmail,
+			deliverErr:    fmt.Errorf("render: %w", mailentity.ErrUnknownEmail),
+			wantErr:       mailentity.ErrUnknownEmail,
 			wantPermanent: true,
 			wantDelivered: 1,
 		},

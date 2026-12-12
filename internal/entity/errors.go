@@ -35,6 +35,12 @@ func newError(kind Kind, msg string) *Error {
 	return &Error{kind: kind, msg: msg}
 }
 
+// NewError returns an error of kind whose message is safe to show the caller. Domain packages use
+// it for their sentinel errors. kind and msg stay unexported on the value.
+func NewError(kind Kind, msg string) *Error {
+	return newError(kind, msg)
+}
+
 func (e *Error) Error() string { return e.msg }
 
 func (e *Error) Kind() Kind { return e.kind }

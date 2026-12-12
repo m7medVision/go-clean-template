@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,6 @@ func TestUpdateTaskRecordsTaskUpdated(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, taskID, written.ID)
 	assert.Equal(t, []entity.Event{
-		entity.TaskUpdated{TaskID: taskID, Title: "Edit", Description: "the plan", At: now()},
+		taskentity.TaskUpdated{TaskID: taskID, Title: "Edit", Description: "the plan", At: now()},
 	}, appended(store))
 }

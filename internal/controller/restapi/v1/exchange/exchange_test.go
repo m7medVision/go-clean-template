@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,7 +17,7 @@ func TestConvertExchange(t *testing.T) {
 
 	token := resttest.Token(t)
 	body := `{"from":"eur","to":"USD","amount":"100.10"}`
-	converted := entity.Conversion{
+	converted := exchangeentity.Conversion{
 		From: "EUR", To: "USD",
 		Amount:   decimal.RequireFromString("100.10"),
 		Rate:     decimal.RequireFromString("1.1225"),
@@ -51,7 +51,7 @@ func TestConvertExchange(t *testing.T) {
 func TestExchangeHistory(t *testing.T) {
 	t.Parallel()
 
-	exchange := &fakeExchange{converted: entity.Conversion{
+	exchange := &fakeExchange{converted: exchangeentity.Conversion{
 		From: "EUR", To: "USD", Amount: decimal.RequireFromString("1"),
 		Rate: decimal.RequireFromString("1.1225"), Result: decimal.RequireFromString("1.12"),
 		RateDate: time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC),

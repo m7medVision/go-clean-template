@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"{{.Module}}/internal/entity"
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
 	"{{.Module}}/internal/repo/persistent/models"
 	"{{.Module}}/internal/repo/persistent/projection"
 	"{{.Module}}/pkg/antdb"
@@ -16,18 +17,18 @@ import (
 // NewProjector keeps the {{.Name.Plural.Snake}} table, the {{.Name.Words}} read model, up to date from the {{.Name.Words}} events. The
 // worker runs it.
 func NewProjector(db *antdb.DB) projection.Projector {
-	return projection.NewProjector("{{.Name.Pkg}}", []string{"{{.Name.Plural.Snake}}"}, entity.{{.Name.Go}}Events(), db, project)
+	return projection.NewProjector("{{.Name.Pkg}}", []string{"{{.Name.Plural.Snake}}"}, {{.Name.Pkg}}entity.{{.Name.Go}}Events(), db, project)
 }
 
 // project applies one event to the {{.Name.Plural.Snake}} table. Inserting leaves an existing row alone, so
 // replaying one {{.Name.Words}}'s first event never overwrites it.
 func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
-	case entity.{{.Name.Go}}Created:
+	case {{.Name.Pkg}}entity.{{.Name.Go}}Created:
 		return insert{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID, ev.UserID, ev.At, ev.At)
-	case entity.{{.Name.Go}}Updated:
+	case {{.Name.Pkg}}entity.{{.Name.Go}}Updated:
 		return touch{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID, ev.At)
-	case entity.{{.Name.Go}}Deleted:
+	case {{.Name.Pkg}}entity.{{.Name.Go}}Deleted:
 		return delete{{.Name.Go}}(ctx, db, ev.{{.Name.Go}}ID)
 	default:
 		return entity.ErrUnhandledEvent

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/webapi"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -172,8 +173,8 @@ func TestExchangeWebAPI_Rate(t *testing.T) {
 
 			_, _, err := webapi.New(srv.URL, &fakeCache{}).Rate(t.Context(), "OMR", "CNY")
 
-			require.ErrorIs(t, err, entity.ErrRatesUnavailable, status)
-			assert.NotErrorIs(t, err, entity.ErrUnsupportedCurrency, status)
+			require.ErrorIs(t, err, exchangeentity.ErrRatesUnavailable, status)
+			assert.NotErrorIs(t, err, exchangeentity.ErrUnsupportedCurrency, status)
 		}
 	})
 
@@ -185,7 +186,7 @@ func TestExchangeWebAPI_Rate(t *testing.T) {
 
 		_, _, err := webapi.New(srv.URL, &fakeCache{}).Rate(t.Context(), "OMR", "CNY")
 
-		require.ErrorIs(t, err, entity.ErrRatesUnavailable)
+		require.ErrorIs(t, err, exchangeentity.ErrRatesUnavailable)
 	})
 
 	t.Run("a canceled context stops the call, and is not the provider's failure", func(t *testing.T) {
@@ -199,7 +200,7 @@ func TestExchangeWebAPI_Rate(t *testing.T) {
 		_, _, err := webapi.New(srv.URL, &fakeCache{}).Rate(ctx, "OMR", "CNY")
 
 		require.ErrorIs(t, err, context.Canceled)
-		assert.NotErrorIs(t, err, entity.ErrRatesUnavailable)
+		assert.NotErrorIs(t, err, exchangeentity.ErrRatesUnavailable)
 	})
 }
 
@@ -215,22 +216,22 @@ func TestExchangeWebAPI_RateErrorBodies(t *testing.T) {
 		{
 			"unsupported-code means an unsupported currency",
 			`{"result":"error","error-type":"unsupported-code"}`,
-			entity.ErrUnsupportedCurrency,
+			exchangeentity.ErrUnsupportedCurrency,
 		},
 		{
 			"a missing target rate means an unsupported currency",
 			`{"result":"success","base_code":"OMR","time_last_update_unix":1792368152,"rates":{}}`,
-			entity.ErrUnsupportedCurrency,
+			exchangeentity.ErrUnsupportedCurrency,
 		},
 		{
 			"any other error is the provider being unavailable",
 			`{"result":"error","error-type":"rate-limited"}`,
-			entity.ErrRatesUnavailable,
+			exchangeentity.ErrRatesUnavailable,
 		},
 		{
 			"a body that does not decode is the provider being unavailable",
 			`{"result":"success","base_code":"OMR","rates":{"CNY":`,
-			entity.ErrRatesUnavailable,
+			exchangeentity.ErrRatesUnavailable,
 		},
 	}
 
@@ -290,7 +291,7 @@ func TestExchangeWebAPI_RateHits(t *testing.T) {
 		err  error
 	}{
 		{"a hit returns the cached rate and date", "CNY", "18.1", time.Date(2026, 10, 25, 0, 0, 0, 0, time.UTC), nil},
-		{"a target missing from the cached rates is an unsupported currency", "EUR", "0", time.Time{}, entity.ErrUnsupportedCurrency},
+		{"a target missing from the cached rates is an unsupported currency", "EUR", "0", time.Time{}, exchangeentity.ErrUnsupportedCurrency},
 	}
 
 	for _, tt := range tests {
@@ -323,15 +324,15 @@ func TestExchangeWebAPI_RateNeverStores(t *testing.T) {
 		err    error
 	}{
 		{"the recorded fixture, whose next update has passed", http.StatusOK, fixture, nil},
-		{"an unsupported-code body", http.StatusOK, errorBody("unsupported-code", next), entity.ErrUnsupportedCurrency},
-		{"any other error body", http.StatusOK, errorBody("rate-limited", next), entity.ErrRatesUnavailable},
-		{"a status other than 200", http.StatusInternalServerError, freshBody(next), entity.ErrRatesUnavailable},
-		{"a body that does not decode", http.StatusOK, []byte(`{"result":"success","rates":{"CNY":`), entity.ErrRatesUnavailable},
+		{"an unsupported-code body", http.StatusOK, errorBody("unsupported-code", next), exchangeentity.ErrUnsupportedCurrency},
+		{"any other error body", http.StatusOK, errorBody("rate-limited", next), exchangeentity.ErrRatesUnavailable},
+		{"a status other than 200", http.StatusInternalServerError, freshBody(next), exchangeentity.ErrRatesUnavailable},
+		{"a body that does not decode", http.StatusOK, []byte(`{"result":"success","rates":{"CNY":`), exchangeentity.ErrRatesUnavailable},
 		{
 			"a body over 1 MiB",
 			http.StatusOK,
 			successBody(next, next, `"CNY":`+_freshRate+strings.Repeat(" ", _maxBody)),
-			entity.ErrRatesUnavailable,
+			exchangeentity.ErrRatesUnavailable,
 		},
 	}
 
@@ -410,6 +411,6 @@ func TestExchangeWebAPI_RateTimeout(t *testing.T) {
 	start := time.Now()
 	_, _, err := api.Rate(t.Context(), "OMR", "CNY")
 
-	require.ErrorIs(t, err, entity.ErrRatesUnavailable)
+	require.ErrorIs(t, err, exchangeentity.ErrRatesUnavailable)
 	assert.Less(t, time.Since(start), webapi.Timeout)
 }

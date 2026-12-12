@@ -6,6 +6,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/internal/repo/notify"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
@@ -65,8 +66,8 @@ type deps struct {
 	broker notify.Publisher
 	// sinks are the analytics vendors configured, and analytics publishes to them; only the worker
 	// has them, and analytics is nil when there is none.
-	sinks     map[string]repo.AnalyticsSink
-	analytics repo.Analytics
+	sinks     map[string]analyticsport.AnalyticsSink
+	analytics analyticsport.Analytics
 }
 
 type queueRouter interface {

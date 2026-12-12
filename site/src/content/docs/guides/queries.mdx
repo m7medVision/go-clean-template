@@ -34,16 +34,16 @@ leaves to you.
    Ownership is the entity's `ReadableBy` rule, not a filter in the read model, so every
    query answers the same error for the same case:
 
-   <RepoCode path="internal/entity/task.go" symbol="ReadableBy" />
+   <RepoCode path="internal/entity/task/task.go" symbol="ReadableBy" />
 
 3. **The read.** The method loads the model in `internal/repo/persistent/models` through the ant
    handle, joining the transaction the context carries. A missing row is `ant.ErrNotFound`, which the
    read model maps to the domain's sentinel.
 
 4. **The contract.** Add the method to the domain's read-model interface in
-   `internal/repo/<domain>.go`:
+   `internal/repo/<domain>/<domain>.go`:
 
-   <RepoCode path="internal/repo/task.go" symbol="TaskReadModel" />
+   <RepoCode path="internal/repo/task/task.go" symbol="TaskReadModel" />
 
    Then `make mock`, which regenerates `internal/repo/repomock/<domain>.go` from the file's
    `go:generate` directive.

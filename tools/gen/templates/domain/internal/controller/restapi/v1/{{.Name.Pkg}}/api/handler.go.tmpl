@@ -1,0 +1,23 @@
+package api
+
+import (
+	"context"
+	"log/slog"
+
+	{{.Name.Pkg}}entity "{{.Module}}/internal/entity/{{.Name.Pkg}}"
+	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/query"
+	"{{.Module}}/pkg/cqrs"
+)
+
+const Tag = "{{.Name.Plural.Kebab}}"
+
+// Handler is the buses and logger the {{.Name.Words}} operations share.
+type Handler struct {
+	Cmds    *cqrs.Commands
+	Queries *cqrs.Queries
+	Log     *slog.Logger
+}
+
+func (h *Handler) ReadBack(ctx context.Context, userID, {{.Name.Lower}}ID string) ({{.Name.Pkg}}entity.{{.Name.Go}}, error) {
+	return cqrs.SendQuery(ctx, h.Queries, query.Get{{.Name.Go}}{UserID: userID, {{.Name.Go}}ID: {{.Name.Lower}}ID})
+}

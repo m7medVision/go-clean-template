@@ -1,0 +1,36 @@
+package query
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"{{.Module}}/internal/controller/authn"
+	"{{.Module}}/internal/controller/restapi/v1/apidoc"
+	"{{.Module}}/internal/controller/restapi/v1/apierr"
+	httpapi "{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/api"
+	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/query"
+	"{{.Module}}/pkg/cqrs"
+)
+
+func List{{.Name.Plural.Go}}(h *httpapi.Handler, api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-{{.Name.Plural.Kebab}}",
+		Summary:     "List {{.Name.Plural.Words}}",
+		Description: "List the current user's {{.Name.Plural.Words}}, newest first",
+		Method:      http.MethodGet,
+		Path:        "/v1/{{.Name.Plural.Kebab}}",
+		Tags:        []string{httpapi.Tag},
+		Security:    []map[string][]string{{"{{"}}apidoc.BearerAuthScheme: {}}},
+		Errors:      apierr.QueryErrors(http.StatusUnauthorized, http.StatusNotImplemented),
+	}, func(ctx context.Context, input *httpapi.List{{.Name.Plural.Go}}Input) (*httpapi.List{{.Name.Plural.Go}}Output, error) {
+		userID := authn.MustCaller(ctx).UserID
+
+		page, err := cqrs.SendQuery(ctx, h.Queries, query.List{{.Name.Plural.Go}}{UserID: userID, Limit: input.Limit, Offset: input.Offset})
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "list{{.Name.Plural.Go}}")
+		}
+
+		return &httpapi.List{{.Name.Plural.Go}}Output{Body: httpapi.{{.Name.Go}}List{ {{- .Name.Plural.Go}}: page.Items, Total: page.Total}}, nil
+	})
+}

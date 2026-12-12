@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
 	"github.com/stretchr/testify/assert"
@@ -19,8 +20,8 @@ func TestEachTaskRowBecomesAStreamHoldingTaskImported(t *testing.T) {
 	second := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2")
 
 	imports := task.ImportsFrom([]*models.Task{
-		{ID: first, UserID: owner, Title: "t1", Status: entity.TaskStatusDone, CreatedAt: at(), UpdatedAt: at()},
-		{ID: second, UserID: owner, Title: "t2", Status: entity.TaskStatusDone, CreatedAt: at(), UpdatedAt: at()},
+		{ID: first, UserID: owner, Title: "t1", Status: taskentity.TaskStatusDone, CreatedAt: at(), UpdatedAt: at()},
+		{ID: second, UserID: owner, Title: "t2", Status: taskentity.TaskStatusDone, CreatedAt: at(), UpdatedAt: at()},
 	})
 	require.Len(t, imports, 2)
 
@@ -28,9 +29,9 @@ func TestEachTaskRowBecomesAStreamHoldingTaskImported(t *testing.T) {
 		id    uuid.UUID
 		title string
 	}{{first, "t1"}, {second, "t2"}} {
-		assert.Equal(t, entity.TaskStreamID(row.id.String()), imports[i].Aggregate.StreamID())
-		assert.Equal(t, []entity.Event{entity.TaskImported{
-			TaskID: row.id.String(), UserID: owner.String(), Title: row.title, Status: entity.TaskStatusDone,
+		assert.Equal(t, taskentity.TaskStreamID(row.id.String()), imports[i].Aggregate.StreamID())
+		assert.Equal(t, []entity.Event{taskentity.TaskImported{
+			TaskID: row.id.String(), UserID: owner.String(), Title: row.title, Status: taskentity.TaskStatusDone,
 			CreatedAt: at(), UpdatedAt: at(),
 		}}, imports[i].Aggregate.Pending())
 		assert.Empty(t, imports[i].Claims)

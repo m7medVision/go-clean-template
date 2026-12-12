@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
 	"github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -29,17 +29,17 @@ func NewMailController(cmds *cqrs.Commands, l *slog.Logger) *MailController {
 }
 
 func NewMailRoutes(r Router, cmds *cqrs.Commands, l *slog.Logger) {
-	r.Handle(entity.EmailQueue, NewMailController(cmds, l).Handle)
+	r.Handle(mailentity.EmailQueue, NewMailController(cmds, l).Handle)
 }
 
-// Handle delivers one email from entity.EmailQueue. The body is the envelope entity.EncodeEmail
-// wrote, decoded with entity.DecodeEmail rather than a request DTO: both ends are this codebase.
+// Handle delivers one email from mailentity.EmailQueue. The body is the envelope mailentity.EncodeEmail
+// wrote, decoded with mailentity.DecodeEmail rather than a request DTO: both ends are this codebase.
 //
 // Delivery is at-least-once. A worker that stops after the relay accepts the email but before the
 // message is acknowledged sends it again, so the recipient can get a duplicate; for transactional
 // email that is accepted rather than tracked.
 func (c *MailController) Handle(ctx context.Context, body []byte) error {
-	email, err := entity.DecodeEmail(body)
+	email, err := mailentity.DecodeEmail(body)
 	// A body that does not decode, or names an email this build does not know, never will: it goes
 	// to the poison topic without retries, kept rather than dropped.
 	if err != nil {
@@ -47,7 +47,7 @@ func (c *MailController) Handle(ctx context.Context, body []byte) error {
 	}
 
 	_, err = cqrs.SendCommand(ctx, c.cmds, command.DeliverEmail{Email: email})
-	if errors.Is(err, entity.ErrUnknownEmail) {
+	if errors.Is(err, mailentity.ErrUnknownEmail) {
 		return broker.Permanent(fmt.Errorf("worker - v1 - mail - deliver: %w", err))
 	}
 

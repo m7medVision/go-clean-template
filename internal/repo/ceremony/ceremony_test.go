@@ -10,7 +10,8 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony"
 	"github.com/m7medvision/go-clean-template/internal/repo/ceremony/ceremonytest"
 	"github.com/stretchr/testify/assert"
@@ -37,8 +38,8 @@ func newCeremony(t *testing.T, ttl time.Duration, now func() time.Time) *ceremon
 	return c
 }
 
-func newUser() entity.User {
-	return entity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
+func newUser() userentity.User {
+	return userentity.User{ID: uuid.NewString(), Username: "alice", Email: "alice@example.com"}
 }
 
 func TestRegistrationReturnsTheCredentialToStore(t *testing.T) {
@@ -55,7 +56,7 @@ func TestRegistrationReturnsTheCredentialToStore(t *testing.T) {
 
 	id, record, err := c.FinishRegistration(user.ID, started.Token, ceremonytest.Attest(t, started.Options, cred))
 	require.NoError(t, err)
-	assert.Equal(t, entity.PasskeyID(cred.ID), id)
+	assert.Equal(t, passkeyentity.PasskeyID(cred.ID), id)
 
 	var stored webauthn.Credential
 
@@ -72,7 +73,7 @@ func TestRegistrationOptions(t *testing.T) {
 	existing, err := json.Marshal(webauthn.Credential{ID: []byte{1, 2, 3, 4}})
 	require.NoError(t, err)
 
-	started, err := c.BeginRegistration(&user, []entity.Passkey{{ID: entity.PasskeyID{1, 2, 3, 4}, Credential: existing}})
+	started, err := c.BeginRegistration(&user, []passkeyentity.Passkey{{ID: passkeyentity.PasskeyID{1, 2, 3, 4}, Credential: existing}})
 	require.NoError(t, err)
 
 	parsed, err := virtualwebauthn.ParseAttestationOptions(string(started.Options))
@@ -109,7 +110,7 @@ func TestAStoredCredentialThatDoesNotDecodeFailsRegistration(t *testing.T) {
 	c := newCeremony(t, ceremonytest.CeremonyTimeout, nil)
 	user := newUser()
 
-	_, err := c.BeginRegistration(&user, []entity.Passkey{{ID: entity.PasskeyID{1}, Credential: json.RawMessage(`"x"`)}})
+	_, err := c.BeginRegistration(&user, []passkeyentity.Passkey{{ID: passkeyentity.PasskeyID{1}, Credential: json.RawMessage(`"x"`)}})
 
 	require.Error(t, err)
 }
@@ -129,9 +130,9 @@ func TestCheckReauth(t *testing.T) {
 		{name: "signed in exactly the max age ago", authTime: now.Add(-ceremonytest.ReauthMaxAge)},
 		{
 			name: "signed in longer ago", authTime: now.Add(-ceremonytest.ReauthMaxAge - time.Second),
-			wantErr: entity.ErrPasskeyReauthRequired,
+			wantErr: passkeyentity.ErrPasskeyReauthRequired,
 		},
-		{name: "token without an issue time", authTime: time.Time{}, wantErr: entity.ErrPasskeyReauthRequired},
+		{name: "token without an issue time", authTime: time.Time{}, wantErr: passkeyentity.ErrPasskeyReauthRequired},
 	} {
 		err := c.CheckReauth(tt.authTime)
 		if tt.wantErr != nil {
@@ -149,7 +150,7 @@ func TestCheckReauth(t *testing.T) {
 type registrationCase struct {
 	name   string
 	ttl    time.Duration
-	finish func(t *testing.T, c *ceremony.Ceremony, user *entity.User, started entity.CeremonyStarted) (string, string, []byte)
+	finish func(t *testing.T, c *ceremony.Ceremony, user *userentity.User, started passkeyentity.CeremonyStarted) (string, string, []byte)
 }
 
 func newCred() virtualwebauthn.Credential {
@@ -160,7 +161,7 @@ func registrationInvalidCases() []registrationCase {
 	return []registrationCase{
 		{
 			name: "tampered token", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, user *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, user *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				return user.ID, ceremonytest.Tamper(t, s.Token), ceremonytest.Attest(t, s.Options, newCred())
@@ -168,7 +169,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "expired token", ttl: -time.Minute,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, user *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, user *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				return user.ID, s.Token, ceremonytest.Attest(t, s.Options, newCred())
@@ -176,7 +177,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "token for another user", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, _ *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, _ *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				return uuid.NewString(), s.Token, ceremonytest.Attest(t, s.Options, newCred())
@@ -184,7 +185,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "attestation for another ceremony's challenge", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, c *ceremony.Ceremony, user *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, c *ceremony.Ceremony, user *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				other, err := c.BeginRegistration(user, nil)
@@ -195,7 +196,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "body that is not a credential", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, user *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, user *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				return user.ID, s.Token, []byte(`{"id":"nope"}`)
@@ -203,7 +204,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "attestation without user verification", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, user *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, user *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				unverified := virtualwebauthn.NewAuthenticatorWithOptions(virtualwebauthn.AuthenticatorOptions{UserNotVerified: true})
@@ -213,7 +214,7 @@ func registrationInvalidCases() []registrationCase {
 		},
 		{
 			name: "user ID that is not a UUID", ttl: ceremonytest.CeremonyTimeout,
-			finish: func(t *testing.T, _ *ceremony.Ceremony, _ *entity.User, s entity.CeremonyStarted) (string, string, []byte) {
+			finish: func(t *testing.T, _ *ceremony.Ceremony, _ *userentity.User, s passkeyentity.CeremonyStarted) (string, string, []byte) {
 				t.Helper()
 
 				return "not-a-uuid", s.Token, ceremonytest.Attest(t, s.Options, newCred())
@@ -238,7 +239,7 @@ func TestFinishRegistrationRefusesAnInvalidCeremony(t *testing.T) {
 			userID, token, body := tc.finish(t, c, &user, started)
 
 			_, _, err = c.FinishRegistration(userID, token, body)
-			require.ErrorIs(t, err, entity.ErrPasskeyCeremonyInvalid)
+			require.ErrorIs(t, err, passkeyentity.ErrPasskeyCeremonyInvalid)
 		})
 	}
 }
@@ -246,8 +247,8 @@ func TestFinishRegistrationRefusesAnInvalidCeremony(t *testing.T) {
 // account is a user with a passkey registered through the real ceremony, the record stored for it,
 // and the virtual authenticator holding it.
 type account struct {
-	user    entity.User
-	passkey entity.Passkey
+	user    userentity.User
+	passkey passkeyentity.Passkey
 	cred    virtualwebauthn.Credential
 	auth    virtualwebauthn.Authenticator
 }
@@ -269,7 +270,7 @@ func register(t *testing.T, c *ceremony.Ceremony) *account {
 
 	return &account{
 		user:    user,
-		passkey: entity.Passkey{ID: id, UserID: user.ID, Name: "Laptop", Credential: record},
+		passkey: passkeyentity.Passkey{ID: id, UserID: user.ID, Name: "Laptop", Credential: record},
 		cred:    cred,
 		auth:    virtualwebauthn.NewAuthenticatorWithOptions(virtualwebauthn.AuthenticatorOptions{UserHandle: handle[:]}),
 	}
@@ -277,9 +278,9 @@ func register(t *testing.T, c *ceremony.Ceremony) *account {
 
 // finish reads who the assertion names and verifies it against acc's user and passkey, as the
 // login handler does once it has loaded them.
-func (acc *account) finish(c *ceremony.Ceremony, token string, body []byte) (entity.PasskeyLogin, error) {
+func (acc *account) finish(c *ceremony.Ceremony, token string, body []byte) (passkeyentity.PasskeyLogin, error) {
 	if _, _, err := c.LoginFor(body); err != nil {
-		return entity.PasskeyLogin{}, err
+		return passkeyentity.PasskeyLogin{}, err
 	}
 
 	return c.FinishLogin(token, body, &acc.user, &acc.passkey)
@@ -396,14 +397,14 @@ func TestLoginForNamesTheUserAndPasskeyOfAnAssertion(t *testing.T) {
 type loginCase struct {
 	name    string
 	ttl     time.Duration
-	prepare func(t *testing.T, c *ceremony.Ceremony, acc *account, started entity.CeremonyStarted) (string, []byte)
+	prepare func(t *testing.T, c *ceremony.Ceremony, acc *account, started passkeyentity.CeremonyStarted) (string, []byte)
 }
 
 func loginTokenCases() []loginCase {
 	return []loginCase{
 		{
 			name: "tampered token", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				return ceremonytest.Tamper(t, s.Token), acc.assert(t, s.Options)
@@ -411,7 +412,7 @@ func loginTokenCases() []loginCase {
 		},
 		{
 			name: "expired token", ttl: -time.Minute,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				return s.Token, acc.assert(t, s.Options)
@@ -419,7 +420,7 @@ func loginTokenCases() []loginCase {
 		},
 		{
 			name: "registration token", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, c *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, c *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				other, err := c.BeginRegistration(&acc.user, nil)
@@ -430,7 +431,7 @@ func loginTokenCases() []loginCase {
 		},
 		{
 			name: "body that is not an assertion", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, _ *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, _ *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				return s.Token, []byte(`{"id":"nope"}`)
@@ -438,7 +439,7 @@ func loginTokenCases() []loginCase {
 		},
 		{
 			name: "assertion for another ceremony's challenge", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, c *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, c *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				other, err := c.BeginLogin()
@@ -454,7 +455,7 @@ func loginAccountCases() []loginCase {
 	return []loginCase{
 		{
 			name: "assertion without user verification", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				acc.auth.Options.UserNotVerified = true
@@ -464,7 +465,7 @@ func loginAccountCases() []loginCase {
 		},
 		{
 			name: "no user handle", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				acc.auth.Options.UserHandle = nil
@@ -474,7 +475,7 @@ func loginAccountCases() []loginCase {
 		},
 		{
 			name: "user handle that is not a UUID", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				acc.auth.Options.UserHandle = []byte("short")
@@ -484,7 +485,7 @@ func loginAccountCases() []loginCase {
 		},
 		{
 			name: "unknown user handle", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				other := uuid.New()
@@ -501,17 +502,17 @@ func loginCredentialCases() []loginCase {
 	return []loginCase{
 		{
 			name: "unknown credential", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
-				acc.passkey.ID = entity.PasskeyID{9, 9, 9}
+				acc.passkey.ID = passkeyentity.PasskeyID{9, 9, 9}
 
 				return s.Token, acc.assert(t, s.Options)
 			},
 		},
 		{
 			name: "credential signed by another key", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				forged := newCred()
@@ -523,7 +524,7 @@ func loginCredentialCases() []loginCase {
 		},
 		{
 			name: "sign count regression", ttl: ceremonytest.CeremonyTimeout,
-			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s entity.CeremonyStarted) (string, []byte) {
+			prepare: func(t *testing.T, _ *ceremony.Ceremony, acc *account, s passkeyentity.CeremonyStarted) (string, []byte) {
 				t.Helper()
 
 				acc.passkey.Credential = ceremonytest.WithSignCount(t, acc.passkey.Credential, 5)
@@ -552,7 +553,7 @@ func TestFinishLoginRefusesAnInvalidCeremony(t *testing.T) {
 			token, body := tc.prepare(t, c, acc, started)
 
 			_, err = acc.finish(c, token, body)
-			require.ErrorIs(t, err, entity.ErrPasskeyCeremonyInvalid)
+			require.ErrorIs(t, err, passkeyentity.ErrPasskeyCeremonyInvalid)
 		})
 	}
 }

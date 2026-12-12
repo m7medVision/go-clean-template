@@ -12,7 +12,10 @@ type Aggregate interface {
 	Version() int
 	Pending() []Event
 
-	base() *AggregateBase
+	// Base is the shared version and pending list. AggregateBase provides it, so a domain package
+	// implements Aggregate by embedding AggregateBase. version and pending stay unexported: Record
+	// is still the only way to queue an event.
+	Base() *AggregateBase
 }
 
 // Snapshotter is an aggregate the store can save whole, so loading a long stream replays only the
@@ -44,7 +47,8 @@ func (a *AggregateBase) Pending() []Event {
 	return a.pending
 }
 
-func (a *AggregateBase) base() *AggregateBase {
+// Base returns the shared version and pending list.
+func (a *AggregateBase) Base() *AggregateBase {
 	return a
 }
 
@@ -55,13 +59,13 @@ func Replay(a Aggregate, version int, events ...Event) {
 		a.Apply(e)
 	}
 
-	a.base().version = version
+	a.Base().version = version
 }
 
 // Saved tells a that the store appended its pending events: its version moves past them and
 // nothing is pending any more.
 func Saved(a Aggregate) {
-	b := a.base()
+	b := a.Base()
 	b.version += len(b.pending)
 	b.pending = nil
 }
@@ -71,7 +75,7 @@ func Saved(a Aggregate) {
 func Record(a Aggregate, e Event) {
 	a.Apply(e)
 
-	b := a.base()
+	b := a.Base()
 	b.pending = append(b.pending, e)
 }
 

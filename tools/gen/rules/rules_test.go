@@ -16,29 +16,30 @@ import (
 
 // fixtureRoot is a repository with three domains: task on every transport, exchange on every
 // transport with no GraphQL mutations, and user without GraphQL. Each declares what the code
-// new-usecase generates uses: its Deps fields, its REST _tag and its GraphQL resolver types.
+// new-usecase generates uses: its Deps fields, its REST Tag and its GraphQL resolver types.
 func fixtureRoot() fstest.MapFS {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 
 	return fstest.MapFS{
-		"internal/entity/task.go":                             file("package entity\n"),
-		"internal/usecase/task/register.go":                   file("package task\n\ntype Deps struct {\n\tStore int\n\tTasks int\n}\n"),
-		"internal/usecase/task/command/create_task.go":        file("package command\n\ntype CreateTask struct{}\n"),
-		"internal/usecase/task/query/list_tasks.go":           file("package query\n\ntype ListTasks struct{}\n\ntype GetTask struct{}\n"),
-		"internal/usecase/exchange/register.go":               file("package exchange\n\ntype Deps struct{ Store, Exchanges int }\n"),
-		"internal/usecase/user/register.go":                   file("package user\n\ntype Deps struct{ Store, Users int }\n"),
-		"internal/repo/persistent/conversion/conversion.go":   file("package conversion\n"),
-		"internal/repo/persistent/models/task.go":             file("package models\n"),
-		"docs/proto/v1/task.proto":                            file("syntax = \"proto3\";\n\nservice TaskService {}\n"),
-		"internal/controller/graphql/schema/task.graphqls":    file("type Task { id: ID! }\n"),
-		"internal/controller/restapi/v1/task/controller.go":   file("package task\n\nconst _tag = \"tasks\"\n"),
-		"internal/controller/grpc/v1/task/controller.go":      file("package task\n"),
-		"internal/controller/graphql/task/resolver.go":        file("package task\n\ntype Query struct{}\n\ntype Mutation struct{}\n"),
-		"internal/controller/restapi/v1/exchange/exchange.go": file("package exchange\n\nconst _tag = \"exchange\"\n"),
-		"internal/controller/grpc/v1/exchange/exchange.go":    file("package exchange\n"),
-		"internal/controller/graphql/exchange/resolver.go":    file("package exchange\n\ntype Query struct{}\n"),
-		"internal/controller/restapi/v1/user/controller.go":   file("package user\n\nconst _tag = \"users\"\n"),
-		"internal/controller/grpc/v1/user/controller.go":      file("package user\n"),
+		"internal/entity/task.go":                              file("package entity\n"),
+		"internal/usecase/task/register.go":                    file("package task\n\ntype Deps struct {\n\tStore int\n\tTasks int\n}\n"),
+		"internal/usecase/task/command/create_task.go":         file("package command\n\ntype CreateTask struct{}\n"),
+		"internal/usecase/task/query/list_tasks.go":            file("package query\n\ntype ListTasks struct{}\n\ntype GetTask struct{}\n"),
+		"internal/usecase/exchange/register.go":                file("package exchange\n\ntype Deps struct{ Store, Exchanges int }\n"),
+		"internal/usecase/user/register.go":                    file("package user\n\ntype Deps struct{ Store, Users int }\n"),
+		"internal/repo/persistent/conversion/conversion.go":    file("package conversion\n"),
+		"internal/repo/persistent/models/task.go":              file("package models\n"),
+		"docs/proto/v1/task.proto":                             file("syntax = \"proto3\";\n\nservice TaskService {}\n"),
+		"internal/controller/graphql/schema/task.graphqls":     file("type Task { id: ID! }\n"),
+		"internal/controller/restapi/v1/task/api/api.go":       file("package api\n\nconst Tag = \"tasks\"\n"),
+		"internal/controller/grpc/v1/task/controller.go":       file("package task\n"),
+		"internal/controller/graphql/task/command/mutation.go": file("package command\n\ntype Mutation struct{}\n"),
+		"internal/controller/graphql/task/query/query.go":      file("package query\n\ntype Query struct{}\n"),
+		"internal/controller/restapi/v1/exchange/api/api.go":   file("package api\n\nconst Tag = \"exchange\"\n"),
+		"internal/controller/grpc/v1/exchange/exchange.go":     file("package exchange\n"),
+		"internal/controller/graphql/exchange/query/query.go":  file("package query\n\ntype Query struct{}\n"),
+		"internal/controller/restapi/v1/user/api/api.go":       file("package api\n\nconst Tag = \"users\"\n"),
+		"internal/controller/grpc/v1/user/controller.go":       file("package user\n"),
 	}
 }
 
@@ -218,7 +219,7 @@ func TestUsecaseTargetsCheckTheDomainTheMessageAndTheTransports(t *testing.T) {
 		"message taken":            {"task", "command", "create-task", []string{"rest"}, "already declares CreateTask"},
 		"declared in another file": {"task", "query", "get-task", nil, "already declares GetTask"},
 		"transport it lacks":       {"user", "command", "lock-user", []string{"graphql"}, "user has no graphql controllers"},
-		"no resolver type":         {"exchange", "command", "cancel-conversion", []string{"graphql"}, "graphql/exchange declares no Mutation"},
+		"no resolver type":         {"exchange", "command", "cancel-conversion", []string{"graphql"}, "graphql/exchange/command declares no Mutation"},
 	} {
 		err := rules.UsecaseTargets(r, name(t, args.domain), args.kind, name(t, args.msg), args.transports)
 		require.ErrorIs(t, err, rules.ErrTargets, what)
@@ -252,9 +253,9 @@ func TestUsecaseTargetsNeedWhatTheGeneratedCodeUses(t *testing.T) {
 			"internal/usecase/task declares no Deps.Tasks",
 		},
 		"the REST tag": {
-			"internal/controller/restapi/v1/task/controller.go", "package task\n\nconst _tasksTag = \"tasks\"\n", "query",
+			"internal/controller/restapi/v1/task/api/api.go", "package api\n\nconst _tasksTag = \"tasks\"\n", "query",
 			[]string{"rest"},
-			"internal/controller/restapi/v1/task declares no _tag",
+			"internal/controller/restapi/v1/task/api declares no Tag",
 		},
 	} {
 		fsys := fixtureRoot()
@@ -294,10 +295,10 @@ func TestUsecaseTransportsLeaveOutGraphQLWithoutTheRootType(t *testing.T) {
 func TestUsecaseTransportsNeedTheResolversToParse(t *testing.T) {
 	t.Parallel()
 
-	const resolver = "internal/controller/graphql/exchange/resolver.go"
+	const resolver = "internal/controller/graphql/exchange/command/mutation.go"
 
 	fsys := fixtureRoot()
-	fsys[resolver] = &fstest.MapFile{Data: []byte("package exchange\n\ntype Query struct {")}
+	fsys[resolver] = &fstest.MapFile{Data: []byte("package command\n\ntype Mutation struct {")}
 
 	_, err := rules.UsecaseTransports(repoOf(fsys), name(t, "exchange"), "command")
 	require.Error(t, err)

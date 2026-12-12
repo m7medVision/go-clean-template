@@ -5,8 +5,9 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 )
@@ -29,14 +30,14 @@ func (c SetTaskAttributes) ActorID() string { return c.UserID }
 func (c SetTaskAttributes) Validate() error { return c.Patch.Validate() }
 
 type SetTaskAttributesHandler struct {
-	Tasks      repo.TaskReadModel
-	Attributes repo.TaskAttributesStore
+	Tasks      taskrepo.TaskReadModel
+	Attributes taskrepo.TaskAttributesStore
 	Flags      *flags.Client
 }
 
 //nolint:gocritic // the buses pass every message by value
 func (h SetTaskAttributesHandler) Handle(ctx context.Context, cmd SetTaskAttributes) (entity.Written, error) {
-	if f := entity.FlagTaskAttributes(); !h.Flags.Bool(ctx, f.Key, f.Default, cmd.UserID) {
+	if f := flagentity.FlagTaskAttributes(); !h.Flags.Bool(ctx, f.Key, f.Default, cmd.UserID) {
 		return entity.Written{}, fmt.Errorf("SetTaskAttributes: %w", entity.ErrFeatureDisabled)
 	}
 

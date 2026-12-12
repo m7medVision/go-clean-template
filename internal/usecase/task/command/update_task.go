@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // UpdateTask replaces the title and description of UserID's task. Another user's task is
-// entity.ErrTaskForbidden.
+// taskentity.ErrTaskForbidden.
 type UpdateTask struct {
 	cqrs.Command[entity.Written]
 
@@ -24,7 +25,7 @@ type UpdateTask struct {
 
 func (c UpdateTask) ActorID() string { return c.UserID }
 
-func (c UpdateTask) Validate() error { return entity.ValidateTaskText(c.Title, c.Description) }
+func (c UpdateTask) Validate() error { return taskentity.ValidateTaskText(c.Title, c.Description) }
 
 // UpdateTaskHandler's Now is the clock (time.Now when nil).
 type UpdateTaskHandler struct {
@@ -33,7 +34,7 @@ type UpdateTaskHandler struct {
 }
 
 func (h UpdateTaskHandler) Handle(ctx context.Context, cmd UpdateTask) (entity.Written, error) {
-	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *entity.TaskAggregate) error {
+	written, err := aggregate.Change(ctx, h.Store, cmd.TaskID, func(t *taskentity.TaskAggregate) error {
 		return t.Update(cmd.UserID, cmd.Title, cmd.Description, aggregate.Now(h.Now))
 	})
 	if err != nil {

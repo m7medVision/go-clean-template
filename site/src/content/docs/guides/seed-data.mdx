@@ -55,7 +55,7 @@ seeded data.
    A factory is a function that takes the faker, not a package variable: the repo's linter forbids
    package-level state.
 
-2. **Add a seeder** to the dataset in `internal/seed`, and list it in `All`. A seeder builds
+2. **Add a seeder** in `internal/seed/<name>/`, and call it from `All`. A seeder builds
    messages with the factories, then sends them on the buses in `Env`, as a transport does.
 
    <RepoCode path="internal/seed/seed.go" symbol="All" />
@@ -64,7 +64,7 @@ seeded data.
    asks the user read model for the email first, and the tasks seeder skips a user who already has
    a task.
 
-   <RepoCode path="internal/seed/users.go" symbol="findOrCreate" />
+   <RepoCode path="internal/seed/user/user.go" symbol="findOrCreate" />
 
 3. **Run it.** `make seed` builds `cmd/seed` with the `migrate` tag, so it applies the schema
    itself, and needs Postgres, Valkey and MongoDB running. It needs no worker: it runs the

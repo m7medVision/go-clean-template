@@ -1,0 +1,50 @@
+package command
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/m7medvision/go-clean-template/internal/controller/authn"
+	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/apidoc"
+	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/apierr"
+	httpapi "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/widget/api"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+type updateWidgetInput struct {
+	ID   string `path:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Body httpapi.UpdateWidget
+}
+
+// updateWidget sends UpdateWidget, then reads the widget back. As in createWidget, the fields
+// of the request body go into the command once they are added.
+func UpdateWidget(h *httpapi.Handler, api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "update-widget",
+		Summary:     "Update widget",
+		Description: "Update one of the current user's widgets by ID",
+		Method:      http.MethodPut,
+		Path:        "/v1/widgets/{id}",
+		Tags:        []string{httpapi.Tag},
+		Security:    []map[string][]string{{apidoc.BearerAuthScheme: {}}},
+		Errors: apierr.CommandErrors(
+			http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusNotImplemented,
+		),
+	}, func(ctx context.Context, input *updateWidgetInput) (*httpapi.WidgetOutput, error) {
+		userID := authn.MustCaller(ctx).UserID
+
+		_, err := cqrs.SendCommand(ctx, h.Cmds, command.UpdateWidget{UserID: userID, WidgetID: input.ID})
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "updateWidget")
+		}
+
+		widget, err := h.ReadBack(ctx, userID, input.ID)
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "updateWidget")
+		}
+
+		return &httpapi.WidgetOutput{Body: widget}, nil
+	})
+}

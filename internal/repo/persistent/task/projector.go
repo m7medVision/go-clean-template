@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -16,22 +17,22 @@ import (
 // NewProjector keeps the tasks table, the task read model, up to date from the task events. The
 // worker runs it.
 func NewProjector(db *antdb.DB) projection.Projector {
-	return projection.NewProjector("task", []string{"tasks"}, entity.TaskEvents(), db, project)
+	return projection.NewProjector("task", []string{"tasks"}, taskentity.TaskEvents(), db, project)
 }
 
 // project applies one event to the tasks table. Inserting leaves an existing row alone, so
 // replaying a task's first event never overwrites it.
 func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) error {
 	switch ev := e.Event.(type) {
-	case entity.TaskCreated:
-		return insertTask(ctx, db, ev.TaskID, ev.UserID, ev.Title, ev.Description, entity.TaskStatusTodo, ev.At, ev.At)
-	case entity.TaskImported:
+	case taskentity.TaskCreated:
+		return insertTask(ctx, db, ev.TaskID, ev.UserID, ev.Title, ev.Description, taskentity.TaskStatusTodo, ev.At, ev.At)
+	case taskentity.TaskImported:
 		return insertTask(ctx, db, ev.TaskID, ev.UserID, ev.Title, ev.Description, ev.Status, ev.CreatedAt, ev.UpdatedAt)
-	case entity.TaskUpdated:
+	case taskentity.TaskUpdated:
 		return setTaskText(ctx, db, ev.TaskID, ev.Title, ev.Description, ev.At)
-	case entity.TaskTransitioned:
+	case taskentity.TaskTransitioned:
 		return setTaskStatus(ctx, db, ev.TaskID, ev.To, ev.At)
-	case entity.TaskDeleted:
+	case taskentity.TaskDeleted:
 		return deleteTask(ctx, db, ev.TaskID)
 	default:
 		return entity.ErrUnhandledEvent
@@ -40,7 +41,7 @@ func project(ctx context.Context, db *models.AppDB, e *entity.RecordedEvent) err
 
 func insertTask(
 	ctx context.Context, db *models.AppDB, taskID, userID, title, description string,
-	status entity.TaskStatus, created, updated time.Time,
+	status taskentity.TaskStatus, created, updated time.Time,
 ) error {
 	id, err := parseUUID(taskID, "task id")
 	if err != nil {
@@ -81,7 +82,7 @@ func setTaskText(ctx context.Context, db *models.AppDB, taskID, title, descripti
 	return nil
 }
 
-func setTaskStatus(ctx context.Context, db *models.AppDB, taskID string, status entity.TaskStatus, at time.Time) error {
+func setTaskStatus(ctx context.Context, db *models.AppDB, taskID string, status taskentity.TaskStatus, at time.Time) error {
 	id, err := parseUUID(taskID, "task id")
 	if err != nil {
 		return err

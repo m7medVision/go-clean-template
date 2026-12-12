@@ -3,7 +3,7 @@ import { excerpt } from "./repo-code";
 
 describe("excerpt", () => {
   it("returns a Go function with its doc comment", () => {
-    const { code, lang } = excerpt("internal/entity/task.go", { symbol: "ValidateTaskText" });
+    const { code, lang } = excerpt("internal/entity/task/task.go", { symbol: "ValidateTaskText" });
     expect(lang).toBe("go");
     expect(code).toMatch(/func ValidateTaskText/);
     expect(code.trimEnd().endsWith("}")).toBe(true);

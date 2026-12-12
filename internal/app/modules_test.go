@@ -6,7 +6,10 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/config"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/sso"
 	mailcommand "github.com/m7medvision/go-clean-template/internal/usecase/mail/command"
 	oidcquery "github.com/m7medvision/go-clean-template/internal/usecase/oidc/query"
@@ -80,10 +83,10 @@ func TestTheWorkerInstallsOnlyWhatItsQueuesSendTo(t *testing.T) {
 	b := newTestBuses()
 	r := &fakeRouter{}
 	require.NoError(t, registerQueues(testDeps(nil), b, r))
-	assert.Contains(t, r.topics, entity.EmailQueue)
+	assert.Contains(t, r.topics, mailentity.EmailQueue)
 
 	_, err := cqrs.SendCommand(t.Context(), b.Commands, mailcommand.DeliverEmail{Email: unknownEmail{}})
-	require.ErrorIs(t, err, entity.ErrUnknownEmail)
+	require.ErrorIs(t, err, mailentity.ErrUnknownEmail)
 
 	_, err = cqrs.SendQuery(t.Context(), b.Queries, oidcquery.GetOIDCStatus{})
 	require.ErrorIs(t, err, cqrs.ErrNoHandler)
@@ -153,9 +156,9 @@ func TestAWriteWaitsForItsDomainsProjector(t *testing.T) {
 
 	byEvent := projectorsByEvent(projectors(testDeps(nil).db))
 
-	assert.Len(t, byEvent, len(entity.EventTypes()))
-	assert.Equal(t, []string{"task"}, byEvent[entity.TaskCreated{}.EventType()])
-	assert.Equal(t, []string{"passkey"}, byEvent[entity.PasskeyUsed{}.EventType()])
+	assert.Len(t, byEvent, len(catalog.EventTypes()))
+	assert.Equal(t, []string{"task"}, byEvent[taskentity.TaskCreated{}.EventType()])
+	assert.Equal(t, []string{"passkey"}, byEvent[passkeyentity.PasskeyUsed{}.EventType()])
 }
 
 type fakeRouter struct {

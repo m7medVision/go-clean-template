@@ -8,14 +8,16 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 )
 
 // CaptureExchange sends the exchange domain's analytics events: the currencies, never the amount.
 // It starts at the store's head, so the conversions made before analytics was configured are never
 // sent.
 type CaptureExchange struct {
-	Analytics repo.Analytics
+	Analytics analyticsport.Analytics
 }
 
 var (
@@ -28,11 +30,11 @@ func (CaptureExchange) Name() string { return "capture-exchange" }
 func (CaptureExchange) StartsAtHead() bool { return true }
 
 func (CaptureExchange) Handles() []entity.Event {
-	return []entity.Event{entity.CurrencyConverted{}}
+	return []entity.Event{exchangeentity.CurrencyConverted{}}
 }
 
 func (h CaptureExchange) Handle(ctx context.Context, e *entity.RecordedEvent) error {
-	converted, ok := e.Event.(entity.CurrencyConverted)
+	converted, ok := e.Event.(exchangeentity.CurrencyConverted)
 	if !ok {
 		return fmt.Errorf("CaptureExchange - %s: %w", e.Event.EventType(), entity.ErrUnhandledEvent)
 	}

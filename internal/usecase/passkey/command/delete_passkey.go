@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/usecase/aggregate"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -13,7 +14,7 @@ import (
 
 // DeletePasskey deletes UserID's passkey ID (base64url): it can no longer sign in. Deleting the last
 // passkey is allowed, since every account still has its password. Any other ID, including another
-// user's passkey, is entity.ErrPasskeyNotFound.
+// user's passkey, is passkeyentity.ErrPasskeyNotFound.
 type DeletePasskey struct {
 	cqrs.Command[entity.Written]
 
@@ -30,7 +31,7 @@ type DeletePasskeyHandler struct {
 }
 
 func (h DeletePasskeyHandler) Handle(ctx context.Context, cmd DeletePasskey) (entity.Written, error) {
-	written, err := aggregate.Change(ctx, h.Store, cmd.ID, func(p *entity.PasskeyAggregate) error {
+	written, err := aggregate.Change(ctx, h.Store, cmd.ID, func(p *passkeyentity.PasskeyAggregate) error {
 		return p.Delete(cmd.UserID, aggregate.Now(h.Now))
 	})
 	if err != nil {

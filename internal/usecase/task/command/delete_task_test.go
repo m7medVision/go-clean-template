@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/stretchr/testify/assert"
@@ -33,7 +34,7 @@ func TestDeleteTaskRecordsTaskDeletedAndDeletesItsAttributes(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, taskID, written.ID)
-			assert.Equal(t, []entity.Event{entity.TaskDeleted{TaskID: taskID, At: now()}}, appended(store))
+			assert.Equal(t, []entity.Event{taskentity.TaskDeleted{TaskID: taskID, At: now()}}, appended(store))
 		})
 	}
 }

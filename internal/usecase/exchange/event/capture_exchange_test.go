@@ -7,6 +7,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/event"
 	"github.com/shopspring/decimal"
@@ -29,7 +30,7 @@ func TestCaptureExchangeSendsTheCurrenciesNotTheAmount(t *testing.T) {
 
 	require.NoError(t, event.CaptureExchange{Analytics: a}.Handle(t.Context(), &entity.RecordedEvent{
 		StreamID: "conversion-c1", StreamVersion: 1, RecordedAt: at,
-		Event: entity.CurrencyConverted{ConversionID: "c1", UserID: "u1", From: "USD", To: "EUR", Amount: decimal.NewFromInt(10)},
+		Event: exchangeentity.CurrencyConverted{ConversionID: "c1", UserID: "u1", From: "USD", To: "EUR", Amount: decimal.NewFromInt(10)},
 	}))
 }
 
@@ -38,7 +39,7 @@ func TestCaptureExchangeStartsAtHeadAndSkipsImports(t *testing.T) {
 
 	h := event.CaptureExchange{}
 	assert.True(t, h.StartsAtHead())
-	assert.NotContains(t, h.Handles(), entity.Event(entity.ConversionImported{}))
+	assert.NotContains(t, h.Handles(), entity.Event(exchangeentity.ConversionImported{}))
 }
 
 func TestCaptureExchangeReturnsAFailureForTheRunnerToRetry(t *testing.T) {
@@ -48,5 +49,5 @@ func TestCaptureExchangeReturnsAFailureForTheRunnerToRetry(t *testing.T) {
 	a.EXPECT().Capture(gomock.Any(), gomock.Any()).Return(errQueue)
 
 	require.ErrorIs(t, event.CaptureExchange{Analytics: a}.Handle(t.Context(),
-		&entity.RecordedEvent{StreamID: "conversion-c1", Event: entity.CurrencyConverted{}}), errQueue)
+		&entity.RecordedEvent{StreamID: "conversion-c1", Event: exchangeentity.CurrencyConverted{}}), errQueue)
 }

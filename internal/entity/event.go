@@ -3,7 +3,6 @@ package entity
 import (
 	"context"
 	"encoding/json"
-	"slices"
 	"time"
 )
 
@@ -31,17 +30,6 @@ type Upcast struct {
 // events stay as they were written. Every event is at its first version, so there are none yet.
 func Upcasts() []Upcast {
 	return nil
-}
-
-// EventTypes lists one zero value of every Event type. The store decodes only these, so a new
-// event needs an entry here; each domain's events live in its <name>_events.go file.
-func EventTypes() []Event {
-	return slices.Concat(
-		TaskEvents(),
-		UserEvents(),
-		ConversionEvents(),
-		PasskeyEvents(),
-	)
 }
 
 // Metadata travels with every stored event: who caused it, the trace it belongs to

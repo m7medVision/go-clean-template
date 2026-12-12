@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
 	"github.com/m7medvision/go-clean-template/internal/repo/mailtmpl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,7 +16,7 @@ func TestRender_WelcomeContent(t *testing.T) {
 	r, err := mailtmpl.New()
 	require.NoError(t, err)
 
-	msg, err := r.Render(context.Background(), entity.WelcomeEmail{
+	msg, err := r.Render(context.Background(), mailentity.WelcomeEmail{
 		To:       "john@example.com",
 		Username: "<b>johndoe</b>",
 		LoginURL: "https://example.com/login",

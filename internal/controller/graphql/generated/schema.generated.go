@@ -12,8 +12,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/model"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/flag"
 	"github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	task1 "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -22,16 +23,16 @@ import (
 type MutationResolver interface {
 	CreateTask(ctx context.Context, input model.CreateTaskInput) (*task.TaskWithAttributes, error)
 	DeleteTask(ctx context.Context, id string) (bool, error)
-	TransitionTask(ctx context.Context, id string, status entity.TaskStatus) (*task.TaskWithAttributes, error)
+	TransitionTask(ctx context.Context, id string, status task1.TaskStatus) (*task.TaskWithAttributes, error)
 	UpdateTask(ctx context.Context, id string, input model.UpdateTaskInput) (*task.TaskWithAttributes, error)
 	UpdateTaskAttributes(ctx context.Context, id string, input model.TaskAttributesInput) (*task.TaskWithAttributes, error)
 }
 type QueryResolver interface {
-	AllTasks(ctx context.Context, status *entity.TaskStatus, limit int, offset int) (*model.TaskList, error)
+	AllTasks(ctx context.Context, status *task1.TaskStatus, limit int, offset int) (*model.TaskList, error)
 	ExchangeHistory(ctx context.Context, limit int, offset int) (*model.ConversionList, error)
-	Flags(ctx context.Context) (*entity.FlagValues, error)
+	Flags(ctx context.Context) (*flag.FlagValues, error)
 	Task(ctx context.Context, id string) (*task.TaskWithAttributes, error)
-	Tasks(ctx context.Context, status *entity.TaskStatus, limit int, offset int) (*model.TaskList, error)
+	Tasks(ctx context.Context, status *task1.TaskStatus, limit int, offset int) (*model.TaskList, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -78,8 +79,8 @@ func (ec *executionContext) field_Mutation_transitionTask_args(ctx context.Conte
 	}
 	args["id"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status",
-		func(ctx context.Context, v any) (entity.TaskStatus, error) {
-			return ec.unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx, v)
+		func(ctx context.Context, v any) (task1.TaskStatus, error) {
+			return ec.unmarshalNTaskStatus2githubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -150,8 +151,8 @@ func (ec *executionContext) field_Query_allTasks_args(ctx context.Context, rawAr
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "status",
-		func(ctx context.Context, v any) (*entity.TaskStatus, error) {
-			return ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx, v)
+		func(ctx context.Context, v any) (*task1.TaskStatus, error) {
+			return ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -216,8 +217,8 @@ func (ec *executionContext) field_Query_tasks_args(ctx context.Context, rawArgs 
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "status",
-		func(ctx context.Context, v any) (*entity.TaskStatus, error) {
-			return ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐTaskStatus(ctx, v)
+		func(ctx context.Context, v any) (*task1.TaskStatus, error) {
+			return ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋtaskᚐTaskStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -344,7 +345,7 @@ func (ec *executionContext) _Mutation_transitionTask(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().TransitionTask(ctx, fc.Args["id"].(string), fc.Args["status"].(entity.TaskStatus))
+			return ec.Resolvers.Mutation().TransitionTask(ctx, fc.Args["id"].(string), fc.Args["status"].(task1.TaskStatus))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *task.TaskWithAttributes) graphql.Marshaler {
@@ -476,7 +477,7 @@ func (ec *executionContext) _Query_allTasks(ctx context.Context, field graphql.C
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().AllTasks(ctx, fc.Args["status"].(*entity.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
+			return ec.Resolvers.Query().AllTasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskList) graphql.Marshaler {
@@ -566,8 +567,8 @@ func (ec *executionContext) _Query_flags(ctx context.Context, field graphql.Coll
 			return ec.Resolvers.Query().Flags(ctx)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *entity.FlagValues) graphql.Marshaler {
-			return ec.marshalNFlagValues2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚐFlagValues(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *flag.FlagValues) graphql.Marshaler {
+			return ec.marshalNFlagValues2ᚖgithubᚗcomᚋm7medvisionᚋgoᚑcleanᚑtemplateᚋinternalᚋentityᚋflagᚐFlagValues(ctx, selections, v)
 		},
 		true,
 		true,
@@ -640,7 +641,7 @@ func (ec *executionContext) _Query_tasks(ctx context.Context, field graphql.Coll
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().Tasks(ctx, fc.Args["status"].(*entity.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
+			return ec.Resolvers.Query().Tasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskList) graphql.Marshaler {

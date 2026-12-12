@@ -9,6 +9,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/sso"
 	"github.com/m7medvision/go-clean-template/internal/repo/sso/ssotest"
 	"github.com/stretchr/testify/assert"
@@ -37,7 +38,7 @@ func newSSO(t *testing.T, idp *ssotest.IDP, configure ...func(*config.OIDC)) *ss
 }
 
 // signIn runs Begin, the provider sign-in with claims, and Verify.
-func signIn(t *testing.T, s *sso.SSO, idp *ssotest.IDP, claims map[string]any) (entity.SSOIdentity, error) {
+func signIn(t *testing.T, s *sso.SSO, idp *ssotest.IDP, claims map[string]any) (userentity.SSOIdentity, error) {
 	t.Helper()
 
 	authURL, token, err := s.Begin(t.Context())
@@ -56,10 +57,10 @@ func TestDisabledSSO(t *testing.T) {
 	assert.False(t, s.Enabled())
 
 	_, _, err := s.Begin(t.Context())
-	require.ErrorIs(t, err, entity.ErrOIDCDisabled)
+	require.ErrorIs(t, err, userentity.ErrOIDCDisabled)
 
 	_, err = s.Verify(t.Context(), "code", "state", "token")
-	require.ErrorIs(t, err, entity.ErrOIDCDisabled)
+	require.ErrorIs(t, err, userentity.ErrOIDCDisabled)
 }
 
 func TestBeginSendsTheBrowserToTheProvider(t *testing.T) {
@@ -107,7 +108,7 @@ func TestBeginRetriesDiscovery(t *testing.T) {
 	idp.Fail(ssotest.Discovery, ssotest.Fails)
 
 	_, _, err := s.Begin(t.Context())
-	require.ErrorIs(t, err, entity.ErrOIDCUnavailable)
+	require.ErrorIs(t, err, userentity.ErrOIDCUnavailable)
 
 	idp.Fail(ssotest.Discovery, ssotest.Answers)
 
@@ -123,7 +124,7 @@ func TestVerifyReturnsTheIdentityThatSignedIn(t *testing.T) {
 	identity, err := signIn(t, newSSO(t, idp), idp, nil)
 	require.NoError(t, err)
 
-	assert.Equal(t, entity.SSOIdentity{
+	assert.Equal(t, userentity.SSOIdentity{
 		Issuer: idp.Issuer(), Subject: ssotest.Subject, Email: ssotest.Email, Username: ssotest.Username,
 		Roles: []entity.Role{entity.RoleUser},
 	}, identity)
@@ -246,7 +247,7 @@ func TestVerifyRefusesAnInvalidCeremony(t *testing.T) {
 			}
 
 			_, err = s.Verify(t.Context(), code, state, token)
-			require.ErrorIs(t, err, entity.ErrOIDCCeremonyInvalid)
+			require.ErrorIs(t, err, userentity.ErrOIDCCeremonyInvalid)
 		})
 	}
 }
@@ -259,7 +260,7 @@ func TestVerifyRefusesAnIDTokenTheProviderDidNotSign(t *testing.T) {
 	idp.Forge()
 
 	_, err := signIn(t, newSSO(t, idp), idp, nil)
-	require.ErrorIs(t, err, entity.ErrOIDCCeremonyInvalid)
+	require.ErrorIs(t, err, userentity.ErrOIDCCeremonyInvalid)
 }
 
 // finishElsewhere begins a sign-in at idp and has the provider sign the user in, then breaks endpoint
@@ -290,18 +291,18 @@ func TestVerifyTellsAnOutageFromARefusal(t *testing.T) {
 		fault    ssotest.Fault
 		want     error
 	}{
-		{"discovery cannot be reached", ssotest.Discovery, ssotest.HangsUp, entity.ErrOIDCUnavailable},
-		{"discovery fails", ssotest.Discovery, ssotest.Fails, entity.ErrOIDCUnavailable},
-		{"discovery answers 400", ssotest.Discovery, ssotest.Refuses, entity.ErrOIDCUnavailable},
-		{"discovery does not answer in time", ssotest.Discovery, ssotest.Stalls, entity.ErrOIDCUnavailable},
-		{"the token endpoint cannot be reached", ssotest.Token, ssotest.HangsUp, entity.ErrOIDCUnavailable},
-		{"the token endpoint fails", ssotest.Token, ssotest.Fails, entity.ErrOIDCUnavailable},
-		{"the token endpoint refuses the code", ssotest.Token, ssotest.Refuses, entity.ErrOIDCCeremonyInvalid},
-		{"the token endpoint does not answer in time", ssotest.Token, ssotest.Stalls, entity.ErrOIDCUnavailable},
-		{"the keys cannot be reached", ssotest.Keys, ssotest.HangsUp, entity.ErrOIDCUnavailable},
-		{"the keys fail", ssotest.Keys, ssotest.Fails, entity.ErrOIDCUnavailable},
-		{"the keys answer 400", ssotest.Keys, ssotest.Refuses, entity.ErrOIDCUnavailable},
-		{"the keys do not come in time", ssotest.Keys, ssotest.Stalls, entity.ErrOIDCUnavailable},
+		{"discovery cannot be reached", ssotest.Discovery, ssotest.HangsUp, userentity.ErrOIDCUnavailable},
+		{"discovery fails", ssotest.Discovery, ssotest.Fails, userentity.ErrOIDCUnavailable},
+		{"discovery answers 400", ssotest.Discovery, ssotest.Refuses, userentity.ErrOIDCUnavailable},
+		{"discovery does not answer in time", ssotest.Discovery, ssotest.Stalls, userentity.ErrOIDCUnavailable},
+		{"the token endpoint cannot be reached", ssotest.Token, ssotest.HangsUp, userentity.ErrOIDCUnavailable},
+		{"the token endpoint fails", ssotest.Token, ssotest.Fails, userentity.ErrOIDCUnavailable},
+		{"the token endpoint refuses the code", ssotest.Token, ssotest.Refuses, userentity.ErrOIDCCeremonyInvalid},
+		{"the token endpoint does not answer in time", ssotest.Token, ssotest.Stalls, userentity.ErrOIDCUnavailable},
+		{"the keys cannot be reached", ssotest.Keys, ssotest.HangsUp, userentity.ErrOIDCUnavailable},
+		{"the keys fail", ssotest.Keys, ssotest.Fails, userentity.ErrOIDCUnavailable},
+		{"the keys answer 400", ssotest.Keys, ssotest.Refuses, userentity.ErrOIDCUnavailable},
+		{"the keys do not come in time", ssotest.Keys, ssotest.Stalls, userentity.ErrOIDCUnavailable},
 	}
 
 	for _, tt := range tests {
@@ -355,8 +356,8 @@ func TestACanceledSignInIsNeitherAnOutageNorARefusal(t *testing.T) {
 
 			_, err := s.Verify(ctx, code, state, token)
 			require.ErrorContains(t, err, context.Canceled.Error())
-			assert.NotErrorIs(t, err, entity.ErrOIDCUnavailable)
-			assert.NotErrorIs(t, err, entity.ErrOIDCCeremonyInvalid)
+			assert.NotErrorIs(t, err, userentity.ErrOIDCUnavailable)
+			assert.NotErrorIs(t, err, userentity.ErrOIDCCeremonyInvalid)
 		})
 	}
 }

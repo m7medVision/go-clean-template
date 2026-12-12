@@ -51,12 +51,12 @@ func TestRunDryRunPrintsThePlanAndWritesNothing(t *testing.T) {
 		"new-domain": {
 			dir:  sharedRepo(t),
 			args: []string{"new-domain", "--name", "invoice", "--dry-run"},
-			want: "60 files to create, 5 to edit",
+			want: "64 files to create, 6 to edit",
 		},
 		"new-usecase": {
 			dir:  widgetRepo(t),
 			args: []string{"new-usecase", "--domain", "widget", "--name", "archive-widget", "--kind", "command", "--dry-run"},
-			want: "9 files to create, 3 to edit",
+			want: "9 files to create, 4 to edit",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

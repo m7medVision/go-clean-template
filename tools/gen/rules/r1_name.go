@@ -26,9 +26,8 @@ func DomainFree(ctx context.Context, r Repo, n *names.Name) error {
 		"internal/usecase/" + n.Pkg,
 		"internal/factory/" + n.Pkg,
 		"internal/repo/persistent/" + n.Pkg,
-		"internal/entity/" + n.Snake + ".go",
-		"internal/entity/" + n.Snake + "_aggregate.go",
-		"internal/repo/" + n.Snake + ".go",
+		"internal/entity/" + n.Pkg,
+		"internal/repo/" + n.Pkg,
 		"internal/app/" + n.Snake + ".go",
 	}
 

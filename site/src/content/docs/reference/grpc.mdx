@@ -43,7 +43,7 @@ caller with `authn.ReadToken`, and answers `Unauthenticated` when it is missing,
 A method needs a token unless its domain's module lists it in `grpcPublic`, by its generated
 `FullMethodName` constant. Today that is `AuthService/Register` and `AuthService/Login`:
 
-<RepoCode path="internal/controller/grpc/v1/user/controller.go" symbol="PublicMethods" />
+<RepoCode path="internal/controller/grpc/v1/user/server.go" symbol="PublicMethods" />
 
 A new public method goes in its module's `grpcPublic`; everything else is protected by default.
 

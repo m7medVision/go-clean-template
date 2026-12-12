@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -46,7 +46,7 @@ func importsFrom(rows []*models.WebauthnCredential) []eventstore.Import {
 	imports := make([]eventstore.Import, len(rows))
 	for j, row := range rows {
 		passkey := toEntity(row)
-		imports[j] = eventstore.Import{Aggregate: entity.ImportPasskeyAggregate(&passkey)}
+		imports[j] = eventstore.Import{Aggregate: passkeyentity.ImportPasskeyAggregate(&passkey)}
 	}
 
 	return imports

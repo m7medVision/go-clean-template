@@ -2,6 +2,7 @@ package widget
 
 import (
 	"github.com/m7medvision/go-clean-template/internal/repo"
+	widgetport "github.com/m7medvision/go-clean-template/internal/repo/widget"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -9,7 +10,7 @@ import (
 
 type Deps struct {
 	Store   repo.EventStore
-	Widgets repo.WidgetReadModel
+	Widgets widgetport.WidgetReadModel
 }
 
 func Register(cmds *cqrs.Commands, qs *cqrs.Queries, d Deps) {

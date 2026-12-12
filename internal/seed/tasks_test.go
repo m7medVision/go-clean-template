@@ -3,7 +3,7 @@ package seed_test
 import (
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/seed"
 	"github.com/m7medvision/go-clean-template/pkg/factory"
 	"github.com/stretchr/testify/assert"
@@ -19,12 +19,12 @@ func TestEveryUserGetsTasksInEveryStatus(t *testing.T) {
 	all := f.tasks.all()
 	require.Len(t, all, _accounts*_tasksPerUser)
 
-	statuses := map[entity.TaskStatus]int{}
+	statuses := map[taskentity.TaskStatus]int{}
 	for _, task := range all {
 		statuses[task.Status]++
 	}
 
-	for _, status := range entity.TaskStatuses() {
+	for _, status := range taskentity.TaskStatuses() {
 		assert.Positive(t, statuses[status], "no task is %s", status)
 	}
 }

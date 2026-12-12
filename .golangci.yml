@@ -93,6 +93,14 @@ linters:
       locale: US
     nestif:
       min-complexity: 4
+    revive:
+      # Domain packages are named after the domain, and the types keep that prefix because it is
+      # the stored event name and the API name (task.TaskCreated, not task.Created).
+      enable-default-rules: true
+      rules:
+        - name: exported
+          arguments:
+            - disableStutteringCheck
     nolintlint:
       require-explanation: true
       require-specific: true

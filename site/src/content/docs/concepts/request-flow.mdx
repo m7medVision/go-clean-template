@@ -88,10 +88,10 @@ otherwise answers 401.
 
 ## 3. Decode (Huma)
 
-The operation lives in its own file in the domain folder. Its input wraps a transport-local DTO
-from `request.go`:
+The operation lives in `command/` (a read lives in `query/`). Its input wraps a transport-local DTO
+from `api/`:
 
-<RepoCode path="internal/controller/restapi/v1/exchange/request.go" symbol="Convert" />
+<RepoCode path="internal/controller/restapi/v1/exchange/api/api.go" symbol="Convert" />
 
 Huma decodes the body and checks the tags before your handler runs; a body that fails them gets a
 422 problem naming the field. The same tags generate the OpenAPI document and the web client's
@@ -103,7 +103,7 @@ It stays a string until the entity parses it into a `decimal.Decimal`.
 
 ## 4. The handler
 
-<RepoCode path="internal/controller/restapi/v1/exchange/convert_currency.go" symbol="convert" />
+<RepoCode path="internal/controller/restapi/v1/exchange/command/command.go" symbol="Mount" />
 
 The same steps as every handler on every transport:
 
@@ -113,7 +113,7 @@ The same steps as every handler on every transport:
 3. Map any error with `apierr.Problem`.
 4. Send a query for the result, because a command answers only `entity.Written`, never the
    resource. Every body a client sees was read from the read model, as its next request will be.
-5. Turn the entity into the response DTO (`NewConversion` in `response.go`), which writes each
+5. Turn the entity into the response DTO (`NewConversion` in `api/`), which writes each
    decimal as a string.
 
 ## 5. The command bus
@@ -128,16 +128,16 @@ the wait step holds the answer back until the projector has caught up (step 9).
 
 <RepoCode path="internal/usecase/exchange/command/convert_currency.go" symbol="Handle" />
 
-The rules belong to the entity (`internal/entity/exchange.go`):
+The rules belong to the entity (`internal/entity/exchange/exchange.go`):
 
-<RepoCode path="internal/entity/exchange.go" symbol="NewConversion" />
+<RepoCode path="internal/entity/exchange/exchange.go" symbol="NewConversion" />
 
 - `NewConversion` uppercases and trims the codes and parses the amount, once for every transport.
   gRPC has no Huma tags, so this is the check that protects it. A bad pair is
   `ErrInvalidConversion`; a bad amount `ErrInvalidAmount`.
 - It runs before the rate lookup, so a bad request never costs a call to the provider.
 - `ApplyRate` rounds the result half to even.
-- `NewConversionAggregate` (`internal/entity/exchange_aggregate.go`) records one `CurrencyConverted`
+- `NewConversionAggregate` (`internal/entity/exchange/exchange_aggregate.go`) records one `CurrencyConverted`
   event in the stream `conversion-<id>`.
 
 ## 7. The rate client and its cache
@@ -222,13 +222,13 @@ exposes only the history query, `exchangeHistory`.
 
 ## How each layer is tested
 
-| Layer           | Test                                                             | What stands in for the layer below                                   |
-| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Entity          | `internal/entity/exchange_test.go`, `exchange_aggregate_test.go` | nothing                                                              |
-| Command handler | `internal/usecase/exchange/command/convert_currency_test.go`     | `memstore` and a gomock rate client                                  |
-| Query handlers  | `internal/usecase/exchange/query/query_test.go`                  | a gomock read model                                                  |
-| Projector       | `internal/repo/persistent/exchange/projector_test.go`            | the events the projector applies                                     |
-| Rate client     | `internal/repo/webapi/exchange_openerapi_test.go`                | an `httptest` server replaying a recorded response, and a fake cache |
-| Whole stack     | `integration-test/exchange_test.go`                              | a stub serving the same recorded response                            |
+| Layer           | Test                                                                      | What stands in for the layer below                                   |
+| --------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Entity          | `internal/entity/exchange/exchange_test.go`, `exchange_aggregate_test.go` | nothing                                                              |
+| Command handler | `internal/usecase/exchange/command/convert_currency_test.go`              | `memstore` and a gomock rate client                                  |
+| Query handlers  | `internal/usecase/exchange/query/query_test.go`                           | a gomock read model                                                  |
+| Projector       | `internal/repo/persistent/exchange/projector_test.go`                     | the events the projector applies                                     |
+| Rate client     | `internal/repo/webapi/exchange_openerapi_test.go`                         | an `httptest` server replaying a recorded response, and a fake cache |
+| Whole stack     | `integration-test/exchange_test.go`                                       | a stub serving the same recorded response                            |
 
 See [Testing](/go-clean-template/concepts/testing/).

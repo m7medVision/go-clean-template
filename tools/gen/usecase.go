@@ -24,12 +24,22 @@ const (
 // each transport. Each creates its own files, one per operation as every domain keeps them; three
 // files gain a line, since what they list cannot be split: Register, the REST NewRoutes and the gRPC
 // service.
-func usecaseLayers() []layer {
+func usecaseLayers(kind string) []layer {
 	return []layer{
 		{creates: []string{"internal/usecase/{{.Name.Pkg}}/*/*.tmpl"}, edits: editRegister},
-		{transport: "rest", creates: []string{controllerTemplates("rest") + "/*.tmpl"}, edits: editNewRoutes},
-		{transport: "grpc", creates: []string{controllerTemplates("grpc") + "/*.tmpl"}, edits: editService},
-		{transport: "graphql", creates: []string{rules.SchemaDir() + "/*.tmpl", controllerTemplates("graphql") + "/*.tmpl"}},
+		{transport: "rest", creates: []string{
+			controllerTemplates("rest") + "/" + kind + "/*.tmpl",
+			controllerTemplates("rest") + "/*_test.go.tmpl",
+		}, edits: editNewRoutes},
+		{transport: "grpc", creates: []string{
+			controllerTemplates("grpc") + "/" + kind + "/*.tmpl",
+			controllerTemplates("grpc") + "/*_test.go.tmpl",
+		}, edits: func(pl *planner) { editService(pl); editServer(pl) }},
+		{transport: "graphql", creates: []string{
+			rules.SchemaDir() + "/*.tmpl",
+			controllerTemplates("graphql") + "/" + kind + "/*.tmpl",
+			controllerTemplates("graphql") + "/*_test.go.tmpl",
+		}},
 	}
 }
 
@@ -45,12 +55,21 @@ func editRegister(pl *planner) {
 	})
 }
 
-// editNewRoutes registers the REST operation after the domain's last one.
+// editNewRoutes registers the REST operation after the domain's last one of the same kind.
 func editNewRoutes(pl *planner) {
-	controller := rules.ControllerDir("rest", pl.data.Name.Pkg) + "/controller.go"
+	routes := rules.ControllerDir("rest", pl.data.Name.Pkg) + "/routes.go"
 
-	editFile(pl, controller, edit.ParseGo, func(g *edit.Go) ([]edit.Insertion, error) {
-		return one(g.AfterLastStmt("NewRoutes", edit.Call("r.*"), pl.text(controllerTemplates("rest")+"/controller.go.NewRoutes")))
+	editFile(pl, routes, edit.ParseGo, func(g *edit.Go) ([]edit.Insertion, error) {
+		return one(g.AfterLastStmt("NewRoutes", edit.Call(pl.data.Usecase.Kind+".*"), pl.text(controllerTemplates("rest")+"/routes.go.NewRoutes")))
+	})
+}
+
+// editServer adds the forwarding method the new rpc needs on the domain's server.
+func editServer(pl *planner) {
+	server := rules.ControllerDir("grpc", pl.data.Name.Pkg) + "/server.go"
+
+	editFile(pl, server, edit.ParseGo, func(g *edit.Go) ([]edit.Insertion, error) {
+		return []edit.Insertion{g.AtEnd(pl.text(controllerTemplates("grpc") + "/server.go.Method"))}, nil
 	})
 }
 
@@ -132,7 +151,7 @@ func planUsecase(ctx context.Context, r rules.Repo, req *usecaseRequest) (*plann
 		return nil, err
 	}
 
-	pl.run(usecaseLayers(), transports)
+	pl.run(usecaseLayers(req.kind), transports)
 
 	if err := usecaseFree(r, pl); err != nil {
 		return nil, err

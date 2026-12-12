@@ -8,7 +8,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo"
 	"github.com/m7medvision/go-clean-template/internal/repo/eventcodec"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
@@ -60,7 +64,7 @@ func newStore(t *testing.T, db *antdb.DB) repo.EventStore {
 
 	require.NoError(t, eventstore.EnsureLock(context.Background(), db))
 
-	return eventstore.New(db, eventcodec.New(entity.EventTypes()), 0)
+	return eventstore.New(db, eventcodec.New(catalog.EventTypes()), 0)
 }
 
 func marked(ctx context.Context, t *testing.T, db *antdb.DB, domain string) bool {
@@ -220,7 +224,7 @@ func writeLegacyRows(t *testing.T, db *antdb.DB, userID, taskID, name string, cr
 		Issuer: "https://legacy.example", Subject: name, UserID: userUUID,
 	}))
 	require.NoError(t, m.Tasks.Insert(ctx, &models.Task{
-		ID: taskUUID, UserID: userUUID, Title: "old", Description: &blank, Status: entity.TaskStatusDone,
+		ID: taskUUID, UserID: userUUID, Title: "old", Description: &blank, Status: taskentity.TaskStatusDone,
 		CreatedAt: at, UpdatedAt: at,
 	}))
 	require.NoError(t, m.WebauthnCredentials.Insert(ctx, &models.WebauthnCredential{
@@ -251,19 +255,19 @@ func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 
 	importAll(t, db)
 
-	assert.Equal(t, []string{"TaskImported"}, eventsOf(t, db, entity.TaskStreamID(taskID)))
-	assert.Equal(t, []string{"UserImported"}, eventsOf(t, db, entity.UserStreamID(userID)))
-	assert.Equal(t, []string{"PasskeyImported"}, eventsOf(t, db, entity.PasskeyStreamID(credential)))
+	assert.Equal(t, []string{"TaskImported"}, eventsOf(t, db, taskentity.TaskStreamID(taskID)))
+	assert.Equal(t, []string{"UserImported"}, eventsOf(t, db, userentity.UserStreamID(userID)))
+	assert.Equal(t, []string{"PasskeyImported"}, eventsOf(t, db, passkeyentity.PasskeyStreamID(credential)))
 
-	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimUserEmail, name+"@test.com"))
-	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimUserUsername, name))
-	assert.Equal(t, userID, claimOwner(t, db, entity.ClaimOIDCIdentity, entity.OIDCIdentity("https://legacy.example", name)))
+	assert.Equal(t, userID, claimOwner(t, db, userentity.ClaimUserEmail, name+"@test.com"))
+	assert.Equal(t, userID, claimOwner(t, db, userentity.ClaimUserUsername, name))
+	assert.Equal(t, userID, claimOwner(t, db, userentity.ClaimOIDCIdentity, userentity.OIDCIdentity("https://legacy.example", name)))
 
 	history, err := db.Context(ctx).ExchangeHistories.Where(ant.Eq(&models.ExchangeHistories.UserID, userUUID)).First(ctx)
 	require.NoError(t, err)
 	require.NotNil(t, history.ConversionID)
 	conversionID := history.ConversionID.String()
-	assert.Equal(t, []string{"ConversionImported"}, eventsOf(t, db, entity.ConversionStreamID(conversionID)))
+	assert.Equal(t, []string{"ConversionImported"}, eventsOf(t, db, exchangeentity.ConversionStreamID(conversionID)))
 
 	taskAfter, err := db.Context(ctx).Tasks.Where(ant.Eq(&models.Tasks.ID, taskUUID)).First(ctx)
 	require.NoError(t, err)
@@ -275,6 +279,6 @@ func TestBackfillImportsRowsWrittenBeforeEventSourcing(t *testing.T) {
 
 	importAll(t, db)
 
-	assert.Len(t, eventsOf(t, db, entity.TaskStreamID(taskID)), 1, "a second import adds nothing")
-	assert.Len(t, eventsOf(t, db, entity.ConversionStreamID(conversionID)), 1)
+	assert.Len(t, eventsOf(t, db, taskentity.TaskStreamID(taskID)), 1, "a second import adds nothing")
+	assert.Len(t, eventsOf(t, db, exchangeentity.ConversionStreamID(conversionID)), 1)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -43,7 +43,7 @@ func importsFrom(rows []*models.Task) []eventstore.Import {
 	imports := make([]eventstore.Import, len(rows))
 	for j, row := range rows {
 		task := toEntity(row)
-		imports[j] = eventstore.Import{Aggregate: entity.ImportTaskAggregate(&task)}
+		imports[j] = eventstore.Import{Aggregate: taskentity.ImportTaskAggregate(&task)}
 	}
 
 	return imports

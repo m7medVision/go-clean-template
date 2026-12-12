@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity/analytics"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	analyticsport "github.com/m7medvision/go-clean-template/internal/repo/analytics"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
@@ -22,7 +22,7 @@ type DeliverAnalytics struct {
 }
 
 type DeliverAnalyticsHandler struct {
-	Sinks map[string]repo.AnalyticsSink
+	Sinks map[string]analyticsport.AnalyticsSink
 }
 
 func (h DeliverAnalyticsHandler) Handle(ctx context.Context, cmd DeliverAnalytics) (struct{}, error) {

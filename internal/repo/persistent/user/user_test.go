@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/user"
 	"github.com/stretchr/testify/require"
 )
@@ -16,5 +16,5 @@ func TestByIDOfAnIDThatIsNotAUUIDIsNotFound(t *testing.T) {
 
 	_, err := user.NewReadModel(nil).ByID(context.Background(), "garbage")
 
-	require.ErrorIs(t, err, entity.ErrUserNotFound)
+	require.ErrorIs(t, err, userentity.ErrUserNotFound)
 }

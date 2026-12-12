@@ -13,6 +13,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/task"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/task/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
@@ -37,7 +38,7 @@ type fakeTask struct {
 	gotPatch  mongotask.AttributesPatch
 	err       error
 	gotCaller entity.Principal
-	gotStatus *entity.TaskStatus
+	gotStatus *taskentity.TaskStatus
 	gotLimit  int
 	gotOffset int
 }
@@ -102,8 +103,8 @@ func TestListAllTasks(t *testing.T) {
 	t.Parallel()
 
 	tk := &fakeTask{listed: []mongotask.TaskWithAttributes{
-		{ID: "task-1", UserID: "alice", Status: entity.TaskStatusDone},
-		{ID: "task-2", UserID: "bob", Status: entity.TaskStatusDone},
+		{ID: "task-1", UserID: "alice", Status: taskentity.TaskStatusDone},
+		{ID: "task-2", UserID: "bob", Status: taskentity.TaskStatusDone},
 	}}
 	client, manager := dial(t, tk)
 
@@ -117,7 +118,7 @@ func TestListAllTasks(t *testing.T) {
 	assert.Equal(t, "bob", resp.GetTasks()[1].GetUserId())
 	assert.Equal(t, entity.Principal{UserID: "caller-1", Roles: []entity.Role{entity.RoleAdmin}}, tk.gotCaller)
 	require.NotNil(t, tk.gotStatus)
-	assert.Equal(t, entity.TaskStatusDone, *tk.gotStatus)
+	assert.Equal(t, taskentity.TaskStatusDone, *tk.gotStatus)
 	assert.Equal(t, 5, tk.gotLimit)
 	assert.Equal(t, 10, tk.gotOffset)
 }
@@ -137,7 +138,7 @@ func TestUpdateTaskAttributesFollowsTheMask(t *testing.T) {
 
 	high := mongotask.PriorityHigh
 	tk := &fakeTask{stored: mongotask.TaskWithAttributes{
-		Task: entity.Task{ID: "task-1"}, Attributes: mongotask.Attributes{Priority: &high},
+		Task: taskentity.Task{ID: "task-1"}, Attributes: mongotask.Attributes{Priority: &high},
 	}}
 	client, manager := dial(t, tk)
 

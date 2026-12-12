@@ -5,24 +5,25 @@ import (
 	"fmt"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
+	widgetport "github.com/m7medvision/go-clean-template/internal/repo/widget"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 )
 
 // ListWidgets lists one page of UserID's widgets, newest first. Its Page's Validate refuses
 // a page out of bounds; what a list filters by goes here too.
 type ListWidgets struct {
-	cqrs.Query[entity.List[entity.Widget]]
+	cqrs.Query[entity.List[widgetentity.Widget]]
 	entity.Page
 
 	UserID string
 }
 
 type ListWidgetsHandler struct {
-	Widgets repo.WidgetReadModel
+	Widgets widgetport.WidgetReadModel
 }
 
 // Handle is a stub: write it to read the page with h.Widgets.List.
-func (ListWidgetsHandler) Handle(_ context.Context, _ ListWidgets) (entity.List[entity.Widget], error) {
-	return entity.List[entity.Widget]{}, fmt.Errorf("ListWidgets: %w", entity.ErrNotImplemented)
+func (ListWidgetsHandler) Handle(_ context.Context, _ ListWidgets) (entity.List[widgetentity.Widget], error) {
+	return entity.List[widgetentity.Widget]{}, fmt.Errorf("ListWidgets: %w", entity.ErrNotImplemented)
 }

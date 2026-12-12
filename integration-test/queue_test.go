@@ -7,7 +7,7 @@ import (
 	"time"
 
 	wmnats "github.com/ThreeDotsLabs/watermill-nats/v2/pkg/nats"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/nats-io/nats.go"
 	"github.com/stretchr/testify/require"
@@ -43,10 +43,10 @@ func TestWorkerConsumesTheMailTopic(t *testing.T) {
 	name := sanitizeTestName(t)
 	email := name + "@test.com"
 
-	body, err := entity.EncodeEmail(entity.WelcomeEmail{To: email, Username: name, LoginURL: "http://localhost/login"})
+	body, err := mailentity.EncodeEmail(mailentity.WelcomeEmail{To: email, Username: name, LoginURL: "http://localhost/login"})
 	require.NoError(t, err)
 
-	require.NoError(t, newPublisher(t).Publish(t.Context(), entity.EmailQueue, "it-"+name, body))
+	require.NoError(t, newPublisher(t).Publish(t.Context(), mailentity.EmailQueue, "it-"+name, body))
 
 	require.Eventually(t, func() bool { return findMailTo(t, email) != "" },
 		mailWait, mailPoll, "the email never reached Mailpit")
@@ -57,7 +57,7 @@ func TestWorkerConsumesTheMailTopic(t *testing.T) {
 func TestAnUndecodableMessageGoesToThePoisonTopic(t *testing.T) {
 	id := "it-poison-" + sanitizeTestName(t)
 
-	require.NoError(t, newPublisher(t).Publish(t.Context(), entity.EmailQueue, id, []byte(`"not an email"`)))
+	require.NoError(t, newPublisher(t).Publish(t.Context(), mailentity.EmailQueue, id, []byte(`"not an email"`)))
 
 	nc, err := nats.Connect(natsURL(t))
 	require.NoError(t, err)

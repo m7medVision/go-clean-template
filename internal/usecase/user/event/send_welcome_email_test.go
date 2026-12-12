@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/user/event"
 	"github.com/stretchr/testify/assert"
@@ -26,15 +27,15 @@ func TestSendWelcomeEmailWelcomesAUserWhoRegistered(t *testing.T) {
 	t.Parallel()
 
 	notifier := repomock.NewMockUserNotifier(gomock.NewController(t))
-	notifier.EXPECT().Welcome(gomock.Any(), &entity.User{ID: "u1", Username: "jo", Email: "jo@example.com"}).Return(nil)
+	notifier.EXPECT().Welcome(gomock.Any(), &userentity.User{ID: "u1", Username: "jo", Email: "jo@example.com"}).Return(nil)
 
-	require.NoError(t, handle(t, notifier, entity.UserRegistered{UserID: "u1", Username: "jo", Email: "jo@example.com"}))
+	require.NoError(t, handle(t, notifier, userentity.UserRegistered{UserID: "u1", Username: "jo", Email: "jo@example.com"}))
 }
 
 func TestSendWelcomeEmailLeavesImportsAndSSOSignInsAlone(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []entity.Event{entity.UserRegistered{}}, event.SendWelcomeEmail{}.Handles(),
+	assert.Equal(t, []entity.Event{userentity.UserRegistered{}}, event.SendWelcomeEmail{}.Handles(),
 		"only a registration with a password is welcomed")
 }
 
@@ -44,5 +45,5 @@ func TestSendWelcomeEmailReturnsAFailureForTheRunnerToRetry(t *testing.T) {
 	notifier := repomock.NewMockUserNotifier(gomock.NewController(t))
 	notifier.EXPECT().Welcome(gomock.Any(), gomock.Any()).Return(errQueue)
 
-	require.ErrorIs(t, handle(t, notifier, entity.UserRegistered{UserID: "u1"}), errQueue)
+	require.ErrorIs(t, handle(t, notifier, userentity.UserRegistered{UserID: "u1"}), errQueue)
 }

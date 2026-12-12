@@ -5,7 +5,7 @@
 // An email named <name> is two files. <name>.html.tmpl defines "content", which
 // templates/layout/layout.html.tmpl wraps and which may call the partials in
 // templates/layout/partials.html.tmpl. <name>.txt.tmpl defines "subject" and "text", which
-// templates/layout/layout.txt.tmpl wraps. Both execute against the entity.Email whose Template
+// templates/layout/layout.txt.tmpl wraps. Both execute against the mailentity.Email whose Template
 // returns <name>.
 package mailtmpl
 
@@ -22,8 +22,8 @@ import (
 	"strings"
 	texttemplate "text/template"
 
-	"github.com/m7medvision/go-clean-template/internal/entity"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	mailentity "github.com/m7medvision/go-clean-template/internal/entity/mail"
+	mailrepo "github.com/m7medvision/go-clean-template/internal/repo/mail"
 )
 
 //go:embed templates
@@ -61,7 +61,7 @@ type Renderer struct {
 
 // New parses every embedded template. An error means a template is broken and the binary must not
 // start.
-func New() (repo.MailRenderer, error) {
+func New() (mailrepo.MailRenderer, error) {
 	r, err := load(_templates)
 	if err != nil {
 		return nil, err
@@ -139,28 +139,28 @@ func parse(fsys fs.FS, name string) (compiled, error) {
 
 // Render executes email's templates. A field the templates read but email lacks is an error here,
 // which the render test catches before a send can.
-func (r *Renderer) Render(_ context.Context, email entity.Email) (repo.RenderedEmail, error) {
+func (r *Renderer) Render(_ context.Context, email mailentity.Email) (mailrepo.RenderedEmail, error) {
 	c, ok := r.templates[email.Template()]
 	if !ok {
-		return repo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render: %w: %q", entity.ErrUnknownEmail, email.Template())
+		return mailrepo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render: %w: %q", mailentity.ErrUnknownEmail, email.Template())
 	}
 
 	subject, err := execute(c.text, _subject, email)
 	if err != nil {
-		return repo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s subject: %w", email.Template(), err)
+		return mailrepo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s subject: %w", email.Template(), err)
 	}
 
 	text, err := execute(c.text, _textRoot, email)
 	if err != nil {
-		return repo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s text: %w", email.Template(), err)
+		return mailrepo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s text: %w", email.Template(), err)
 	}
 
 	html, err := execute(c.html, _htmlRoot, email)
 	if err != nil {
-		return repo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s html: %w", email.Template(), err)
+		return mailrepo.RenderedEmail{}, fmt.Errorf("mailtmpl - Render %s html: %w", email.Template(), err)
 	}
 
-	return repo.RenderedEmail{
+	return mailrepo.RenderedEmail{
 		To: email.Recipient(),
 		// A subject is a header: one line, whatever the template's whitespace.
 		Subject: strings.Join(strings.Fields(subject), " "),

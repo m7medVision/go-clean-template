@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"{{.Module}}/internal/entity"
+	"{{.Module}}/internal/entity/catalog"
 	"{{.Module}}/internal/repo/memstore"
 	"{{.Module}}/internal/usecase/{{.Name.Pkg}}/command"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ import (
 func TestCreate{{.Name.Go}}IsNotImplementedYet(t *testing.T) {
 	t.Parallel()
 
-	_, err := command.Create{{.Name.Go}}Handler{Store: memstore.New(entity.EventTypes())}.Handle(context.Background(), command.Create{{.Name.Go}}{UserID: _owner})
+	_, err := command.Create{{.Name.Go}}Handler{Store: memstore.New(catalog.EventTypes())}.Handle(context.Background(), command.Create{{.Name.Go}}{UserID: _owner})
 
 	require.ErrorIs(t, err, entity.ErrNotImplemented)
 }

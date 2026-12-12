@@ -1,0 +1,52 @@
+// Package widget serves WidgetService (docs/proto/v1/widget.proto) over gRPC.
+package widget
+
+import (
+	"context"
+	"log/slog"
+
+	v1 "github.com/m7medvision/go-clean-template/docs/proto/v1"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/widget/api"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/widget/command"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/widget/query"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+// Server is WidgetService. Each method forwards to the command or query handler: the unimplemented
+// server already declares every method, so embedding both handlers would make those selectors
+// ambiguous.
+type Server struct {
+	v1.UnimplementedWidgetServiceServer
+
+	commands command.Handler
+	queries  query.Handler
+}
+
+func New(b cqrs.Buses, l *slog.Logger) v1.WidgetServiceServer {
+	h := &api.Handler{Cmds: b.Commands, Queries: b.Queries, Log: l}
+
+	return &Server{
+		commands: command.Handler{Handler: h},
+		queries:  query.Handler{Handler: h},
+	}
+}
+
+func (s *Server) CreateWidget(ctx context.Context, req *v1.CreateWidgetRequest) (*v1.WidgetResponse, error) {
+	return s.commands.CreateWidget(ctx, req)
+}
+
+func (s *Server) UpdateWidget(ctx context.Context, req *v1.UpdateWidgetRequest) (*v1.WidgetResponse, error) {
+	return s.commands.UpdateWidget(ctx, req)
+}
+
+func (s *Server) DeleteWidget(ctx context.Context, req *v1.DeleteWidgetRequest) (*v1.DeleteWidgetResponse, error) {
+	return s.commands.DeleteWidget(ctx, req)
+}
+
+func (s *Server) GetWidget(ctx context.Context, req *v1.GetWidgetRequest) (*v1.WidgetResponse, error) {
+	return s.queries.GetWidget(ctx, req)
+}
+
+func (s *Server) ListWidgets(ctx context.Context, req *v1.ListWidgetsRequest) (*v1.ListWidgetsResponse, error) {
+	return s.queries.ListWidgets(ctx, req)
+}

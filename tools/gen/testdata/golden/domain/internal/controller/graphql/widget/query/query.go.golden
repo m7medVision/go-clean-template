@@ -1,0 +1,18 @@
+// Package query resolves the widget queries.
+package query
+
+import (
+	"log/slog"
+
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+// Query resolves the widget queries.
+type Query struct {
+	qs *cqrs.Queries
+	l  *slog.Logger
+}
+
+func New(b cqrs.Buses, l *slog.Logger) Query {
+	return Query{qs: b.Queries, l: l}
+}

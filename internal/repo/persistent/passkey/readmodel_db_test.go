@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/passkey"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
@@ -40,7 +40,7 @@ func database(t *testing.T) (context.Context, *antdb.DB) {
 
 // assertPasskeys compares passkeys by value: a jsonb column reads back with the spacing Postgres
 // stored, so the credentials are compared as JSON.
-func assertPasskeys(t *testing.T, want, got []entity.Passkey) {
+func assertPasskeys(t *testing.T, want, got []passkeyentity.Passkey) {
 	t.Helper()
 
 	require.Len(t, got, len(want))
@@ -55,7 +55,7 @@ func assertPasskeys(t *testing.T, want, got []entity.Passkey) {
 	}
 }
 
-func store(t *testing.T, db *antdb.DB, userID uuid.UUID, at time.Time) entity.Passkey {
+func store(t *testing.T, db *antdb.DB, userID uuid.UUID, at time.Time) passkeyentity.Passkey {
 	t.Helper()
 
 	ctx := t.Context()
@@ -63,7 +63,7 @@ func store(t *testing.T, db *antdb.DB, userID uuid.UUID, at time.Time) entity.Pa
 
 	credential := json.RawMessage(`{"id":"x"}`)
 	row := models.WebauthnCredential{
-		ID:         entity.PasskeyID(uuid.New().NodeID()),
+		ID:         passkeyentity.PasskeyID(uuid.New().NodeID()),
 		UserID:     userID,
 		Name:       "passkey-" + uuid.NewString(),
 		Credential: credential,
@@ -72,7 +72,7 @@ func store(t *testing.T, db *antdb.DB, userID uuid.UUID, at time.Time) entity.Pa
 
 	require.NoError(t, db.Context(ctx).WebauthnCredentials.Insert(ctx, &row))
 
-	return entity.Passkey{
+	return passkeyentity.Passkey{
 		ID:         row.ID,
 		UserID:     userID.String(),
 		Name:       row.Name,
@@ -90,7 +90,7 @@ func TestGetReadsThePasskey(t *testing.T) {
 	got, err := passkey.NewReadModel(db).Get(ctx, want.ID)
 
 	require.NoError(t, err)
-	assertPasskeys(t, []entity.Passkey{want}, []entity.Passkey{got})
+	assertPasskeys(t, []passkeyentity.Passkey{want}, []passkeyentity.Passkey{got})
 }
 
 func TestGetOfAPasskeyThatIsNotThereIsNotFound(t *testing.T) {
@@ -98,9 +98,9 @@ func TestGetOfAPasskeyThatIsNotThereIsNotFound(t *testing.T) {
 
 	ctx, db := database(t)
 
-	_, err := passkey.NewReadModel(db).Get(ctx, entity.PasskeyID(uuid.New().NodeID()))
+	_, err := passkey.NewReadModel(db).Get(ctx, passkeyentity.PasskeyID(uuid.New().NodeID()))
 
-	require.ErrorIs(t, err, entity.ErrPasskeyNotFound)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyNotFound)
 }
 
 func TestListByUserReadsTheUsersPasskeysOldestFirst(t *testing.T) {
@@ -117,7 +117,7 @@ func TestListByUserReadsTheUsersPasskeysOldestFirst(t *testing.T) {
 	got, err := passkey.NewReadModel(db).ListByUser(ctx, userID.String())
 
 	require.NoError(t, err)
-	assertPasskeys(t, []entity.Passkey{older, newer}, got)
+	assertPasskeys(t, []passkeyentity.Passkey{older, newer}, got)
 }
 
 func TestBurnRecordsAChallengeOnce(t *testing.T) {
@@ -132,7 +132,7 @@ func TestBurnRecordsAChallengeOnce(t *testing.T) {
 	require.NoError(t, err)
 
 	err = guard.Burn(ctx, hash, expiresAt, func(context.Context) error { return nil })
-	require.ErrorIs(t, err, entity.ErrPasskeyChallengeUsed)
+	require.ErrorIs(t, err, passkeyentity.ErrPasskeyChallengeUsed)
 }
 
 func TestBurnForgetsTheExpiredChallenges(t *testing.T) {

@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
+	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	"github.com/shopspring/decimal"
 	"github.com/skudra-go/ant"
 )
@@ -146,7 +147,7 @@ type Task struct {
 	UserID      uuid.UUID
 	Title       string
 	Description *string
-	Status      entity.TaskStatus
+	Status      taskentity.TaskStatus
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
@@ -207,7 +208,7 @@ func (UserIdentity) Configure(b *ant.ModelBuilder[UserIdentity]) {
 
 // WebauthnCredential is a passkey registered for an account.
 type WebauthnCredential struct {
-	ID         entity.PasskeyID
+	ID         passkeyentity.PasskeyID
 	UserID     uuid.UUID
 	Name       string
 	Credential json.RawMessage

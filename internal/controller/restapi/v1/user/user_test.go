@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -13,7 +13,7 @@ func TestRegisterAndLogin(t *testing.T) {
 	t.Parallel()
 
 	handler := newRouter(&fakeUser{
-		registered: entity.User{ID: "user-1", Username: "johndoe"},
+		registered: userentity.User{ID: "user-1", Username: "johndoe"},
 		token:      "token-1",
 	})
 

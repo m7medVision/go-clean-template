@@ -3,6 +3,7 @@ package exchange
 import (
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 )
@@ -29,7 +30,7 @@ func PlanExchanges(rows []*models.ExchangeHistory) ([]eventstore.Import, []Conve
 // ApplyExchange reports whether e is an event the projector applies.
 func ApplyExchange(e entity.Event) error {
 	switch e.(type) {
-	case entity.CurrencyConverted, entity.ConversionImported:
+	case exchangeentity.CurrencyConverted, exchangeentity.ConversionImported:
 		return nil
 	default:
 		return entity.ErrUnhandledEvent

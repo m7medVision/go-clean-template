@@ -22,12 +22,12 @@ The example is the welcome email.
 1. **Add the type** in `internal/entity/email_<name>.go`: a struct with JSON tags, a `Template()`
    naming its templates and a `Recipient()`.
 
-   <RepoCode path="internal/entity/email_welcome.go" symbol="WelcomeEmail" />
+   <RepoCode path="internal/entity/mail/email_welcome.go" symbol="WelcomeEmail" />
 
 2. **List it in `EmailTypes()`.** `DecodeEmail` reads only the types listed there; an unknown
    template is `entity.ErrUnknownEmail`, which the queue handler sends straight to the poison topic.
 
-   <RepoCode path="internal/entity/email.go" symbol="EmailTypes" />
+   <RepoCode path="internal/entity/mail/email.go" symbol="EmailTypes" />
 
 3. **Write the templates** in `internal/repo/mailtmpl/templates/`:
    - `<name>.html.tmpl` defines `content`, built from the shared layout's blocks (`heading`,

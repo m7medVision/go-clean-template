@@ -1,0 +1,36 @@
+package query
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"{{.Module}}/internal/controller/authn"
+	"{{.Module}}/internal/controller/restapi/v1/apidoc"
+	"{{.Module}}/internal/controller/restapi/v1/apierr"
+	httpapi "{{.Module}}/internal/controller/restapi/v1/{{.Name.Pkg}}/api"
+)
+
+func Get{{.Name.Go}}(h *httpapi.Handler, api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-{{.Name.Kebab}}",
+		Summary:     "Get {{.Name.Words}}",
+		Description: "Get one of the current user's {{.Name.Plural.Words}} by ID",
+		Method:      http.MethodGet,
+		Path:        "/v1/{{.Name.Plural.Kebab}}/{id}",
+		Tags:        []string{httpapi.Tag},
+		Security:    []map[string][]string{{"{{"}}apidoc.BearerAuthScheme: {}}},
+		Errors: apierr.QueryErrors(
+			http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusNotImplemented,
+		),
+	}, func(ctx context.Context, input *httpapi.{{.Name.Go}}PathInput) (*httpapi.{{.Name.Go}}Output, error) {
+		userID := authn.MustCaller(ctx).UserID
+
+		{{.Name.Lower}}, err := h.ReadBack(ctx, userID, input.ID)
+		if err != nil {
+			return nil, apierr.Problem(ctx, h.Log, err, "get{{.Name.Go}}")
+		}
+
+		return &httpapi.{{.Name.Go}}Output{Body: {{.Name.Lower}}}, nil
+	})
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	widgetentity "github.com/m7medvision/go-clean-template/internal/entity/widget"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
 	"github.com/m7medvision/go-clean-template/internal/usecase/widget/query"
 	"github.com/stretchr/testify/assert"
@@ -22,10 +23,10 @@ const (
 )
 
 // stored is the widget the fake handlers answer with.
-func stored() entity.Widget {
+func stored() widgetentity.Widget {
 	at := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
 
-	return entity.Widget{ID: "widget-1", UserID: _owner, CreatedAt: at, UpdatedAt: at}
+	return widgetentity.Widget{ID: "widget-1", UserID: _owner, CreatedAt: at, UpdatedAt: at}
 }
 
 // operation is one request to one widget operation, with what it answers when the fake handlers

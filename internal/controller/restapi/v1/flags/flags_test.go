@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/resttest"
-	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/flags"
-	"github.com/m7medvision/go-clean-template/internal/entity"
+	flagroutes "github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/flags/query"
+	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
 	"github.com/m7medvision/go-clean-template/internal/usecase/flags/query"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/stretchr/testify/assert"
@@ -20,13 +20,13 @@ func TestGetFlags(t *testing.T) {
 	var gotUser string
 
 	b := resttest.NewBuses()
-	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetFlags, entity.FlagValues](
-		func(_ context.Context, q query.GetFlags) (entity.FlagValues, error) {
+	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetFlags, flagentity.FlagValues](
+		func(_ context.Context, q query.GetFlags) (flagentity.FlagValues, error) {
 			gotUser = q.UserID
 
-			return entity.FlagValues{TaskAttributes: true}, nil
+			return flagentity.FlagValues{TaskAttributes: true}, nil
 		}))
-	handler := resttest.NewRouter(b, flags.NewRoutes)
+	handler := resttest.NewRouter(b, flagroutes.NewRoutes)
 
 	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/flags", resttest.Token(t), "")
 

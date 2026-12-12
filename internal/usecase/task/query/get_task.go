@@ -7,12 +7,12 @@ import (
 	"fmt"
 
 	mongotask "github.com/m7medvision/go-clean-template/internal/entity/mongo/task"
-	"github.com/m7medvision/go-clean-template/internal/repo"
+	taskrepo "github.com/m7medvision/go-clean-template/internal/repo/task"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 )
 
-// GetTask reads UserID's task: entity.ErrTaskNotFound when there is none, entity.ErrTaskForbidden
+// GetTask reads UserID's task: task.ErrTaskNotFound when there is none, task.ErrTaskForbidden
 // when it is another user's.
 type GetTask struct {
 	cqrs.Query[mongotask.TaskWithAttributes]
@@ -22,8 +22,8 @@ type GetTask struct {
 }
 
 type GetTaskHandler struct {
-	Tasks      repo.TaskReadModel
-	Attributes repo.TaskAttributesStore
+	Tasks      taskrepo.TaskReadModel
+	Attributes taskrepo.TaskAttributesStore
 	Flags      *flags.Client
 }
 

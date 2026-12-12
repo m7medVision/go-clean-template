@@ -1,0 +1,22 @@
+package command
+
+import (
+	"context"
+
+	v1 "github.com/m7medvision/go-clean-template/docs/proto/v1"
+	"github.com/m7medvision/go-clean-template/internal/controller/authn"
+	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/rpcerr"
+	"github.com/m7medvision/go-clean-template/internal/usecase/widget/command"
+	"github.com/m7medvision/go-clean-template/pkg/cqrs"
+)
+
+func (h *Handler) DeleteWidget(ctx context.Context, req *v1.DeleteWidgetRequest) (*v1.DeleteWidgetResponse, error) {
+	userID := authn.MustCaller(ctx).UserID
+
+	_, err := cqrs.SendCommand(ctx, h.Cmds, command.DeleteWidget{UserID: userID, WidgetID: req.GetId()})
+	if err != nil {
+		return nil, rpcerr.Status(ctx, h.Log, err, "DeleteWidget")
+	}
+
+	return &v1.DeleteWidgetResponse{}, nil
+}

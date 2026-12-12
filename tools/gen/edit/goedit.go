@@ -245,11 +245,25 @@ func (g *Go) body(fn string) (*ast.BlockStmt, error) {
 	return found[0].Body, nil
 }
 
+// AtEnd inserts text after the last byte of the file, starting on the next line.
+func (g *Go) AtEnd(text string) Insertion {
+	return g.at(len(g.src), "\n"+text)
+}
+
 // Import returns the insertion that imports path, or none when the file already does. It goes
 // into its group, the standard library's or the other imports', in path order, the way gci sorts
 // them. A file with no standard import starts that group ahead of the others, and one with no
 // other import starts theirs after it.
 func (g *Go) Import(path string) ([]Insertion, error) {
+	return g.importSpec(path, strconv.Quote(path))
+}
+
+// ImportAs imports path under name, the way Import places an import.
+func (g *Go) ImportAs(path, name string) ([]Insertion, error) {
+	return g.importSpec(path, name+" "+strconv.Quote(path))
+}
+
+func (g *Go) importSpec(path, spec string) ([]Insertion, error) {
 	block, err := g.importBlock()
 	if err != nil {
 		return nil, err
@@ -258,8 +272,6 @@ func (g *Go) Import(path string) ([]Insertion, error) {
 	if present, err := g.imported(block, path); err != nil || present {
 		return nil, err
 	}
-
-	spec := strconv.Quote(path)
 
 	before, last := importNeighbours(block, path)
 
