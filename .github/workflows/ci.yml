@@ -22,7 +22,6 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       web: ${{ steps.filter.outputs.web }}
-      sqlc: ${{ steps.codegen.outputs.sqlc }}
       schema: ${{ steps.codegen.outputs.schema }}
     steps:
       - uses: actions/checkout@v7
@@ -60,14 +59,6 @@ jobs:
         id: codegen
         with:
           filters: |
-            sqlc:
-              - 'internal/app/migrations/**'
-              - 'internal/repo/persistent/queries/**'
-              - 'sqlc.yaml'
-              - 'go.mod'
-              - 'go.sum'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
             schema:
               - 'internal/app/migrations/**'
               - 'cmd/migrate/**'
@@ -158,23 +149,6 @@ jobs:
           key: ${{ steps.cache.outputs.prefix }}-${{ github.sha }}
       - name: Upload coverage report
         run: bash <(curl -s https://codecov.io/bash)
-
-  sqlc-generated:
-    name: runner / sqlc / generated code is current
-    needs: [changes, lint]
-    if: needs.changes.outputs.sqlc == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.27.5'
-      - name: Regenerate
-        run: make sqlc
-      - name: Fail on drift
-        run: |
-          git status --porcelain
-          test -z "$(git status --porcelain)"
 
   # Every migration applied to an empty database, which then matches the models
   # (check and drift), and no migration merged on the base branch edited. Pull
@@ -542,7 +516,6 @@ jobs:
       - changes
       - lint
       - unit-tests
-      - sqlc-generated
       - schema-fresh
       - web
       - integration-tests

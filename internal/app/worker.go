@@ -40,7 +40,7 @@ func RunWorker(ctx context.Context, cfg *config.Config) error {
 	defer br.Close()
 
 	sinks := analyticsSinks(cfg.Analytics)
-	d := &deps{cfg: cfg, pg: b.pg, db: b.db, l: b.l, broker: br, sinks: sinks, analytics: newAnalytics(br, sinks)}
+	d := &deps{cfg: cfg, db: b.db, l: b.l, broker: br, sinks: sinks, analytics: newAnalytics(br, sinks)}
 
 	runner, store, names, err := newRunner(d)
 	if err != nil {

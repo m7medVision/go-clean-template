@@ -67,7 +67,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	}
 
 	store := newEventStore(b.db, cfg.CQRS.SnapshotEvery)
-	d := &deps{cfg: cfg, pg: b.pg, db: b.db, store: store, l: b.l, tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry), valkey: client, mongo: db, flags: stores.flags}
+	d := &deps{cfg: cfg, db: b.db, store: store, l: b.l, tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry), valkey: client, mongo: db, flags: stores.flags}
 
 	if err = eventstore.Backfill(ctx, b.db, store, importers(b.db)...); err != nil {
 		return fmt.Errorf("app - Run - eventstore.Backfill: %w", err)

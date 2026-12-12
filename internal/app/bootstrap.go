@@ -9,7 +9,6 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/m7medvision/go-clean-template/pkg/sentrylog"
 	"github.com/m7medvision/go-clean-template/pkg/tracing"
 	"github.com/prometheus/client_golang/prometheus"
@@ -20,7 +19,6 @@ import (
 // database. Each binary builds its own buses on them (newBuses), with the steps only it runs.
 type bootstrap struct {
 	l           *slog.Logger
-	pg          *postgres.Postgres
 	db          *antdb.DB
 	metrics     *prometheus.Registry
 	stopTracing tracing.ShutdownFunc
@@ -41,19 +39,8 @@ func newBootstrap(ctx context.Context, cfg *config.Config, service string) (*boo
 		return nil, fmt.Errorf("tracing.New: %w", err)
 	}
 
-	pg, err := openPool(ctx, cfg.PG)
-	if err != nil {
-		if stopErr := stopTracing(context.WithoutCancel(ctx)); stopErr != nil {
-			l.Error("app - stop tracing", "error", stopErr)
-		}
-
-		return nil, err
-	}
-
 	db, err := antdb.Open(ctx, cfg.PG.URL, cfg.PG.PoolMax)
 	if err != nil {
-		pg.Close()
-
 		if stopErr := stopTracing(context.WithoutCancel(ctx)); stopErr != nil {
 			l.Error("app - stop tracing", "error", stopErr)
 		}
@@ -63,23 +50,11 @@ func newBootstrap(ctx context.Context, cfg *config.Config, service string) (*boo
 
 	return &bootstrap{
 		l:           l,
-		pg:          pg,
 		db:          db,
 		metrics:     newMetrics(),
 		stopTracing: stopTracing,
 		flush:       flush,
 	}, nil
-}
-
-// openPool connects to the database, waiting for it until ctx ends: both binaries and the rebuild
-// command open their pool here.
-func openPool(ctx context.Context, cfg config.PG) (*postgres.Postgres, error) {
-	pg, err := postgres.New(ctx, cfg.URL, cfg.PoolMax)
-	if err != nil {
-		return nil, fmt.Errorf("postgres.New: %w", err)
-	}
-
-	return pg, nil
 }
 
 // newMetrics is the registry every collector registers on: the buses, both transports and the
@@ -96,7 +71,6 @@ func newMetrics() *prometheus.Registry {
 // close closes the pool, then flushes the spans still buffered. Call it once everything that uses
 // them has returned. It flushes even when ctx has ended.
 func (b *bootstrap) close(ctx context.Context) {
-	b.pg.Close()
 	b.db.Close()
 
 	if err := b.stopTracing(context.WithoutCancel(ctx)); err != nil {

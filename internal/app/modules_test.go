@@ -14,7 +14,6 @@ import (
 	"github.com/m7medvision/go-clean-template/pkg/broker"
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
@@ -30,7 +29,6 @@ func (unknownEmail) Recipient() string { return "john@example.com" }
 // testDeps builds the modules from valid settings, on a pool that is never connected: building a
 // part opens no connection.
 func testDeps(tokens *jwt.Manager) *deps {
-	pg := &postgres.Postgres{}
 	db := &antdb.DB{}
 
 	client, err := mgo.Connect(options.Client().ApplyURI("mongodb://127.0.0.1:1"))
@@ -48,7 +46,6 @@ func testDeps(tokens *jwt.Manager) *deps {
 			},
 			Mail: config.Mail{SMTPHost: "localhost", SMTPPort: 1025, From: "noreply@example.com"},
 		},
-		pg:     pg,
 		db:     db,
 		store:  newEventStore(db, 0),
 		l:      slog.New(slog.DiscardHandler),

@@ -133,10 +133,6 @@ web-e2e: ### run the Playwright suite against the running app and worker (make d
 	$(WEB) exec playwright test -c e2e/playwright.config.ts
 .PHONY: web-e2e
 
-sqlc: ### generate type-safe query code from the migrations and the queries (sqlc)
-	go tool sqlc generate
-.PHONY: sqlc
-
 deps: ### deps tidy + verify
 	go mod tidy && go mod verify
 .PHONY: deps
@@ -179,7 +175,7 @@ GEN_OPTS = $(if $(transports),--transports '$(transports)') $(if $(dry-run),--dr
 # file changed before the write, and the undo leaves the untracked files that were there alone.
 # Their output scrolls the generator's checklist and undo out of view, so the last line points back
 # to them.
-GEN_REGENERATE = $(if $(dry-run),,$(MAKE) proto-v1 graphql sqlc mock openapi web-api web-graphql format && go build ./... \
+GEN_REGENERATE = $(if $(dry-run),,$(MAKE) proto-v1 graphql mock openapi web-api web-graphql format && go build ./... \
 	|| { echo 'gen: a regenerator or the build failed: run the undo printed above to restore the tree' >&2; exit 1; }; \
 	echo 'gen: done. The next steps and the undo are printed above the output of the regenerators.')
 

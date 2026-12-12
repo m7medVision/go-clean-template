@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -16,7 +17,6 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/eventstore"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,21 +33,19 @@ const (
 
 var errRollBack = errors.New("roll back")
 
-// newPostgres connects to the stack's database with room for concurrent transactions.
-func newPostgres(t *testing.T) *postgres.Postgres {
+// openSQL opens a database/sql connection for the catalog query that sees a session waiting on the
+// append lock. ant has no model of pg_locks.
+func openSQL(t *testing.T) *sql.DB {
 	t.Helper()
 
 	pgURL := os.Getenv("PG_URL")
 	require.NotEmpty(t, pgURL, "PG_URL is not set")
 
-	ctx, cancel := context.WithTimeout(t.Context(), connectWait)
-	defer cancel()
-
-	pg, err := postgres.New(ctx, pgURL, storePoolSize)
+	raw, err := sql.Open("pgx", pgURL)
 	require.NoError(t, err)
-	t.Cleanup(pg.Close)
+	t.Cleanup(func() { _ = raw.Close() })
 
-	return pg
+	return raw
 }
 
 // newAnt connects to the stack's database the way the app does, on ant.
@@ -120,7 +118,7 @@ func TestSaveStampsTheContextsMetadata(t *testing.T) {
 // tailer reads the positions of one run's scratch streams in order, the way the projection
 // runner reads the store: always after the last position it has seen.
 type tailer struct {
-	pg      *postgres.Postgres
+	db      *antdb.DB
 	pattern string
 	cursor  int64
 	seen    map[int64]bool
@@ -129,31 +127,26 @@ type tailer struct {
 func (tl *tailer) read(ctx context.Context, t *testing.T) {
 	t.Helper()
 
-	rows, err := tl.pg.Executor(ctx).Query(ctx,
-		"SELECT position FROM events WHERE stream_id LIKE $1 AND position > $2 ORDER BY position", tl.pattern, tl.cursor)
+	rows, err := tl.db.Context(ctx).Events.
+		Where(ant.Like(&models.Events.StreamID, tl.pattern), ant.Gt(&models.Events.Position, tl.cursor)).
+		OrderBy(&models.Events.Position).
+		All(ctx)
 	require.NoError(t, err)
 
-	defer rows.Close()
-
-	for rows.Next() {
-		var p int64
-		require.NoError(t, rows.Scan(&p))
-
-		tl.seen[p] = true
-		tl.cursor = p
+	for _, row := range rows {
+		tl.seen[row.Position] = true
+		tl.cursor = row.Position
 	}
-
-	require.NoError(t, rows.Err())
 }
 
 // waitingForTheAppendLock reports whether a session waits for the append lock row: during the
 // ordering test, only its second writer can, behind the first one's hold on that row.
-func waitingForTheAppendLock(ctx context.Context, pg *postgres.Postgres) bool {
+func waitingForTheAppendLock(ctx context.Context, raw *sql.DB) bool {
 	var waiting bool
 
 	// FOR UPDATE waits on the holder's transaction. That session also has the tuple lock on
 	// event_store_locks, which is what ties the wait to the append row.
-	err := pg.Executor(ctx).QueryRow(ctx, `
+	err := raw.QueryRowContext(ctx, `
 		SELECT EXISTS (
 			SELECT 1
 			FROM pg_locks AS waiting
@@ -173,11 +166,11 @@ func waitingForTheAppendLock(ctx context.Context, pg *postgres.Postgres) bool {
 // higher position first, the reader moves past the slow one's lower position, and never reads it.
 func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 	ctx := context.Background()
-	pg := newPostgres(t)
 	db := newAnt(t)
+	raw := openSQL(t)
 	store := newSuiteStore(t, db)
 	run := uuid.NewString()
-	tl := &tailer{pg: pg, pattern: `\_note-` + run + `-%`, seen: map[int64]bool{}}
+	tl := &tailer{db: db, pattern: `\_note-` + run + `-%`, seen: map[int64]bool{}}
 
 	var slowPos, fastPos int64
 
@@ -216,7 +209,7 @@ func TestAWriteCommittedLateIsStillReadInOrder(t *testing.T) {
 
 			return true
 		default:
-			return waitingForTheAppendLock(ctx, pg)
+			return waitingForTheAppendLock(ctx, raw)
 		}
 	}, lockWait, lockPoll, "the second writer neither committed nor waited for the append lock")
 

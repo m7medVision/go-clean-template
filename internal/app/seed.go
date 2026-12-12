@@ -52,7 +52,7 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 	// No Limit step: seeding is not a sign-in attempt, and needs no Valkey counter.
 	buses := newBuses(b.db, ps, cfg.CQRS.ConsistencyTimeout, b.metrics, b.l)
 	d := &deps{
-		cfg: cfg, pg: b.pg, db: b.db, store: store, l: b.l,
+		cfg: cfg, db: b.db, store: store, l: b.l,
 		tokens: jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry),
 		valkey: stores.valkey, mongo: stores.mongo, flags: stores.flags,
 	}

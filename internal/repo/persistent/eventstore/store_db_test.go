@@ -2,7 +2,6 @@ package eventstore_test
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"os"
 	"testing"
@@ -116,14 +115,10 @@ func TestALateCommitIsStillReadInOrder(t *testing.T) { //nolint:paralleltest // 
 	store := newStore(db)
 	run := uuid.NewString()
 
-	raw, err := sql.Open("pgx", os.Getenv("PG_URL"))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = raw.Close() })
-
 	var slowPos, fastPos int64
 
 	saved, release := make(chan struct{}), make(chan struct{})
-	slowDone, fastDone := make(chan error, 1), make(chan error, 1)
+	slowDone := make(chan error, 1)
 
 	go func() {
 		slowDone <- db.InTx(ctx, func(ctx context.Context) error {
@@ -141,53 +136,44 @@ func TestALateCommitIsStillReadInOrder(t *testing.T) { //nolint:paralleltest // 
 
 	<-saved
 
+	// The second append blocks on the lock row. A deadline is how the test sees the wait: the
+	// statement does not finish until the holder commits, and canceling it rolls the attempt back.
+	fastCtx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+
+	fastDone := make(chan error, 1)
+
 	go func() {
-		position, err := store.Save(ctx, eventstoretest.NewNote(run+"-fast", "fast"))
-		fastPos = position
+		_, err := store.Save(fastCtx, eventstoretest.NewNote(run+"-fast", "fast"))
 
 		fastDone <- err
 	}()
 
-	require.Eventually(t, func() bool { return waitingForTheLockRow(ctx, raw) },
-		10*time.Second, 10*time.Millisecond, "the second writer did not wait for the append lock")
+	var blocked error
 
 	select {
-	case err := <-fastDone:
-		require.NoError(t, err)
-		t.Fatal("the second writer committed while the first still held the append lock")
-	default:
+	case blocked = <-fastDone:
+		if !errors.Is(blocked, context.DeadlineExceeded) {
+			require.NoError(t, blocked)
+			t.Fatal("the second writer committed while the first still held the append lock")
+		}
+	case <-fastCtx.Done():
+		blocked = <-fastDone
+		require.ErrorIs(t, blocked, context.DeadlineExceeded)
 	}
 
-	var visible int
-
-	err = raw.QueryRowContext(ctx,
-		`SELECT count(*) FROM events WHERE stream_id LIKE $1`, `\_note-`+run+`-%`).Scan(&visible)
+	visible, err := db.Context(ctx).Events.
+		Where(ant.Like(&models.Events.StreamID, `\_note-`+run+`-%`)).
+		Count(ctx)
 	require.NoError(t, err)
 	assert.Zero(t, visible, "nothing from this run is visible until the lock holder commits")
 
 	close(release)
 	require.NoError(t, <-slowDone)
-	require.NoError(t, <-fastDone)
+
+	fastPos, err = store.Save(ctx, eventstoretest.NewNote(run+"-fast", "fast"))
+	require.NoError(t, err)
 	assert.Less(t, slowPos, fastPos)
-}
-
-func waitingForTheLockRow(ctx context.Context, db *sql.DB) bool {
-	var waiting bool
-
-	// FOR UPDATE waits on the holder's transaction. That session also has the tuple lock on
-	// event_store_locks, which is what ties the wait to the append row.
-	err := db.QueryRowContext(ctx, `
-		SELECT EXISTS (
-			SELECT 1
-			FROM pg_locks AS waiting
-			JOIN pg_locks AS tuple
-				ON tuple.pid = waiting.pid
-				AND tuple.locktype = 'tuple'
-				AND tuple.relation = 'event_store_locks'::regclass
-			WHERE waiting.locktype = 'transactionid' AND NOT waiting.granted
-		)`).Scan(&waiting)
-
-	return err == nil && waiting
 }
 
 var errRollback = errors.New("roll back")

@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	"github.com/m7medvision/go-clean-template/internal/repo/persistent/models"
 	"github.com/m7medvision/go-clean-template/internal/repo/persistent/projection"
 	persistTaskRepo "github.com/m7medvision/go-clean-template/internal/repo/persistent/task"
+	"github.com/skudra-go/ant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -105,14 +107,14 @@ func TestConcurrentTaskUpdatesLoseNoWrite(t *testing.T) {
 	wg.Wait()
 	require.NotEmpty(t, saved)
 
-	var updates int
-
-	pg := newPostgres(t)
-	err := pg.Executor(t.Context()).QueryRow(t.Context(), "SELECT count(*) FROM events WHERE stream_id = $1 AND type = $2",
-		entity.TaskStreamID(created.ID), entity.TaskUpdated{}.EventType()).Scan(&updates)
+	db := newAnt(t)
+	updates, err := db.Context(t.Context()).Events.Where(
+		ant.Eq(&models.Events.StreamID, entity.TaskStreamID(created.ID)),
+		ant.Eq(&models.Events.Type, entity.TaskUpdated{}.EventType()),
+	).Count(t.Context())
 	require.NoError(t, err)
 
-	assert.Equal(t, len(saved), updates, "every update that answered 200 is in the stream")
+	assert.Equal(t, int64(len(saved)), updates, "every update that answered 200 is in the stream")
 	assert.True(t, slices.Contains(saved, httpGetJSON[taskResponse](t, token, "/tasks/"+created.ID).Title))
 }
 
@@ -129,10 +131,8 @@ func TestRebuildingTheTaskProjectionRestoresItsReads(t *testing.T) {
 
 	before := httpGetJSON[taskListResponse](t, token, "/tasks")
 
-	pg := newPostgres(t)
-	last := lastPosition(t, pg)
-
 	db := newAnt(t)
+	last := lastPosition(t, db)
 
 	require.NoError(t, projection.Rebuild(t.Context(), db, "task", []projection.Projector{persistTaskRepo.NewProjector(db)}, nil))
 

@@ -14,7 +14,6 @@ import (
 	"github.com/m7medvision/go-clean-template/pkg/cqrs"
 	"github.com/m7medvision/go-clean-template/pkg/flags"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
-	"github.com/m7medvision/go-clean-template/pkg/postgres"
 	vk "github.com/valkey-io/valkey-go"
 	mgo "go.mongodb.org/mongo-driver/v2/mongo"
 	"google.golang.org/grpc"
@@ -49,7 +48,6 @@ type module struct {
 
 type deps struct {
 	cfg *config.Config
-	pg  *postgres.Postgres
 	// db is the ant handle the read models, the challenge guard, the event store and the importers
 	// read and write through.
 	db *antdb.DB
