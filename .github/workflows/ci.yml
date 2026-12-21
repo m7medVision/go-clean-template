@@ -202,7 +202,7 @@ jobs:
           go-version: '1.27.5'
       # Installs Vite+, the Node version in web/.node-version and bun, then
       # runs `vp install`.
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           working-directory: web
           # Resolved relative to working-directory.
@@ -358,7 +358,7 @@ jobs:
       - uses: bmizerany/setup-postgres@0923a0e749e6648dfb69918e9cbc2dad41662196 # v4
         with:
           version: 18.6.0
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           working-directory: web
           node-version-file: .node-version
@@ -492,7 +492,7 @@ jobs:
       # Installs Vite+, the Node version in web/.node-version and bun, then
       # runs `vp install`. The script installs the worktree's own web/ with
       # make web-deps.
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           working-directory: web
           # Resolved relative to working-directory.
@@ -508,7 +508,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           working-directory: site
           node-version-file: .node-version
