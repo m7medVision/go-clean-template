@@ -59,33 +59,33 @@ func (mr *MockTaskReadModelMockRecorder) Get(ctx, taskID any) *gomock.Call {
 }
 
 // List mocks base method.
-func (m *MockTaskReadModel) List(ctx context.Context, userID string, status *task0.TaskStatus, page entity.Page) (entity.List[task0.Task], error) {
+func (m *MockTaskReadModel) List(ctx context.Context, userID string, status *task0.TaskStatus, search string, page entity.Page) (entity.List[task0.Task], error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx, userID, status, page)
+	ret := m.ctrl.Call(m, "List", ctx, userID, status, search, page)
 	ret0, _ := ret[0].(entity.List[task0.Task])
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // List indicates an expected call of List.
-func (mr *MockTaskReadModelMockRecorder) List(ctx, userID, status, page any) *gomock.Call {
+func (mr *MockTaskReadModelMockRecorder) List(ctx, userID, status, search, page any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockTaskReadModel)(nil).List), ctx, userID, status, page)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockTaskReadModel)(nil).List), ctx, userID, status, search, page)
 }
 
 // ListAll mocks base method.
-func (m *MockTaskReadModel) ListAll(ctx context.Context, status *task0.TaskStatus, page entity.Page) (entity.List[task0.Task], error) {
+func (m *MockTaskReadModel) ListAll(ctx context.Context, status *task0.TaskStatus, search string, page entity.Page) (entity.List[task0.Task], error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListAll", ctx, status, page)
+	ret := m.ctrl.Call(m, "ListAll", ctx, status, search, page)
 	ret0, _ := ret[0].(entity.List[task0.Task])
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListAll indicates an expected call of ListAll.
-func (mr *MockTaskReadModelMockRecorder) ListAll(ctx, status, page any) *gomock.Call {
+func (mr *MockTaskReadModelMockRecorder) ListAll(ctx, status, search, page any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockTaskReadModel)(nil).ListAll), ctx, status, page)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAll", reflect.TypeOf((*MockTaskReadModel)(nil).ListAll), ctx, status, search, page)
 }
 
 // MockTaskAttributesStore is a mock of TaskAttributesStore interface.

@@ -23,6 +23,7 @@ type fakeTask struct {
 	err        error
 	called     bool
 	listStatus *taskentity.TaskStatus
+	listSearch string
 	listCaller entity.Principal
 }
 
@@ -81,13 +82,16 @@ func (f *fakeTask) buses() cqrs.Buses {
 		}))
 	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.ListTasks, entity.List[mongotask.TaskWithAttributes]](
 		func(_ context.Context, q query.ListTasks) (entity.List[mongotask.TaskWithAttributes], error) {
-			f.called, f.listStatus = true, q.Status
+			f.called, f.listStatus, f.listSearch = true, q.Status, q.Search
 
 			return entity.List[mongotask.TaskWithAttributes]{Items: []mongotask.TaskWithAttributes{f.read()}, Total: 1}, f.err
 		}))
 	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.ListAllTasks, entity.List[mongotask.TaskWithAttributes]](
 		func(_ context.Context, q query.ListAllTasks) (entity.List[mongotask.TaskWithAttributes], error) {
 			f.called, f.listCaller, f.listStatus = true, q.Principal, q.Status
+			if q.Search != nil {
+				f.listSearch = *q.Search
+			}
 
 			return entity.List[mongotask.TaskWithAttributes]{Items: []mongotask.TaskWithAttributes{f.read()}, Total: 1}, f.err
 		}))

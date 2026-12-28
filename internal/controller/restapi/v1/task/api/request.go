@@ -32,6 +32,7 @@ type TransitionTask struct {
 // ListTasksInput is the query of a task list.
 type ListTasksInput struct {
 	Status taskentity.TaskStatus `query:"status" required:"false" enum:"todo,in_progress,done" example:"todo"`
+	Search string                `query:"search" required:"false" maxLength:"255" example:"spec"`
 	Limit  int                   `query:"limit" default:"10" minimum:"1" maximum:"100"`
 	Offset int                   `query:"offset" default:"0" minimum:"0"`
 }

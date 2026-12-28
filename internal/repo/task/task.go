@@ -15,10 +15,8 @@ import (
 // is taskentity.Task's rule.
 type TaskReadModel interface {
 	Get(ctx context.Context, taskID string) (taskentity.Task, error)
-	// List is one page of the user's tasks, of status when it is set, newest first.
-	List(ctx context.Context, userID string, status *taskentity.TaskStatus, page entity.Page) (entity.List[taskentity.Task], error)
-	// ListAll is List across every user.
-	ListAll(ctx context.Context, status *taskentity.TaskStatus, page entity.Page) (entity.List[taskentity.Task], error)
+	List(ctx context.Context, userID string, status *taskentity.TaskStatus, search string, page entity.Page) (entity.List[taskentity.Task], error)
+	ListAll(ctx context.Context, status *taskentity.TaskStatus, search string, page entity.Page) (entity.List[taskentity.Task], error)
 }
 
 // TaskAttributesStore keeps each task's attributes, one document per task, outside the event store:

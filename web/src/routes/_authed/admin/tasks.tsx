@@ -12,17 +12,25 @@ import { allTasksQuery } from "#/tasks/api";
 
 const _pageSize = 10;
 
-type AllTasksSearch = { page?: number };
+type AllTasksSearch = { page?: number; q?: string };
 
-const listQuery = ({ page = 1 }: AllTasksSearch) =>
-  allTasksQuery({ limit: _pageSize, offset: (page - 1) * _pageSize });
+const listQuery = ({ page = 1, q }: AllTasksSearch) =>
+  allTasksQuery({
+    search: q?.trim() ? q.trim() : undefined,
+    limit: _pageSize,
+    offset: (page - 1) * _pageSize,
+  });
 
 export const Route = createFileRoute("/_authed/admin/tasks")({
   staticData: { title: "All tasks" },
   validateSearch: (search: Record<string, unknown>): AllTasksSearch => {
     const page = Number(search.page);
+    const q = typeof search.q === "string" ? search.q : "";
 
-    return { page: Number.isInteger(page) && page > 1 ? page : undefined };
+    return {
+      page: Number.isInteger(page) && page > 1 ? page : undefined,
+      q: q.trim() ? q : undefined,
+    };
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(listQuery(deps)),
@@ -44,7 +52,9 @@ function AllTasks() {
       pageSize: _pageSize,
       rowCount: data.allTasks.total,
       onPageChange: (pageIndex) =>
-        void navigate({ search: { page: pageIndex > 0 ? pageIndex + 1 : undefined } }),
+        void navigate({
+          search: (prev) => ({ ...prev, page: pageIndex > 0 ? pageIndex + 1 : undefined }),
+        }),
     },
   });
 
@@ -57,16 +67,25 @@ function AllTasks() {
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <DataTableSearch table={table} placeholder="Search tasks" />
+          <DataTableSearch
+            table={table}
+            placeholder="Search tasks"
+            value={search.q ?? ""}
+            onValueChange={(value) =>
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  q: value.trim() ? value : undefined,
+                  page: undefined,
+                }),
+              })
+            }
+          />
           <DataTableViewOptions table={table} />
         </div>
         <DataTable
           table={table}
-          empty={
-            table.state.globalFilter
-              ? "No tasks on this page match your search."
-              : "No user has a task yet."
-          }
+          empty={search.q?.trim() ? "No tasks match your search." : "No user has a task yet."}
         />
         <DataTablePagination table={table} />
       </div>

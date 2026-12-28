@@ -7,6 +7,7 @@ import type {
   DeleteTaskMutation,
   TaskStatus,
   TasksQuery,
+  TasksQueryVariables,
   TransitionTaskMutation,
 } from "#/graphql/graphql";
 import { onOperation, onRest } from "#/testing/handlers";
@@ -27,7 +28,20 @@ const row = (id: string, title: string, status: TaskStatus = "TODO"): Row => ({
 
 // serve answers the task operations from an in-memory list, as the API would.
 function serve(tasks: Row[]) {
-  onOperation<TasksQuery>("Tasks", () => ({ tasks: { total: tasks.length, tasks: [...tasks] } }));
+  onOperation<TasksQuery, TasksQueryVariables>("Tasks", ({ search, limit, offset }) => {
+    const term = search?.trim().toLowerCase() ?? "";
+    const matched = term
+      ? tasks.filter(
+          (task) =>
+            task.title.toLowerCase().includes(term) ||
+            task.description.toLowerCase().includes(term),
+        )
+      : tasks;
+
+    return {
+      tasks: { total: matched.length, tasks: matched.slice(offset, offset + limit) },
+    };
+  });
   onOperation<CreateTaskMutation, { input: { title: string } }>("CreateTask", ({ input }) => {
     tasks.push(row(`id-${tasks.length + 1}`, input.title));
 
@@ -112,6 +126,19 @@ describe("the tasks screen", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Write the spec" }));
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     expect(within(await screen.findByRole("dialog")).getByLabelText("Priority")).toBeTruthy();
+  });
+
+  it("asks the server for a task that is not on this page", async () => {
+    const tasks = Array.from({ length: 10 }, (_, i) => row(`id-${i + 1}`, `Task ${i + 1}`));
+    tasks.push(row("id-11", "Retire outdated life"));
+    serve(tasks);
+    const { user } = renderRoute("/tasks");
+    await screen.findByText("Task 1");
+
+    await user.type(screen.getByRole("searchbox", { name: "Search tasks" }), "Retire outdated");
+
+    expect(await screen.findByText("Retire outdated life")).toBeTruthy();
+    expect(screen.queryByText("Task 1")).toBeNull();
   });
 
   it("hides the attribute columns and fields while the flag is off", async () => {

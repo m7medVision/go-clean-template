@@ -58,11 +58,11 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
-		AllTasks        func(childComplexity int, status *task.TaskStatus, limit int, offset int) int
+		AllTasks        func(childComplexity int, status *task.TaskStatus, search *string, limit int, offset int) int
 		ExchangeHistory func(childComplexity int, limit int, offset int) int
 		Flags           func(childComplexity int) int
 		Task            func(childComplexity int, id string) int
-		Tasks           func(childComplexity int, status *task.TaskStatus, limit int, offset int) int
+		Tasks           func(childComplexity int, status *task.TaskStatus, search *string, limit int, offset int) int
 	}
 
 	Task struct {
@@ -225,7 +225,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.AllTasks(childComplexity, args["status"].(*task.TaskStatus), args["limit"].(int), args["offset"].(int)), true
+		return e.ComplexityRoot.Query.AllTasks(childComplexity, args["status"].(*task.TaskStatus), args["search"].(*string), args["limit"].(int), args["offset"].(int)), true
 	case "Query.exchangeHistory":
 		if e.ComplexityRoot.Query.ExchangeHistory == nil {
 			break
@@ -265,7 +265,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.Tasks(childComplexity, args["status"].(*task.TaskStatus), args["limit"].(int), args["offset"].(int)), true
+		return e.ComplexityRoot.Query.Tasks(childComplexity, args["status"].(*task.TaskStatus), args["search"].(*string), args["limit"].(int), args["offset"].(int)), true
 
 	case "Task.attributes":
 		if e.ComplexityRoot.Task.Attributes == nil {
@@ -438,7 +438,7 @@ func newExecutionContext(
 var sources = []*ast.Source{
 	{Name: "../schema/all_tasks.graphqls", Input: `extend type Query {
   "Every user's tasks. Requires the admin role; anyone else gets FORBIDDEN."
-  allTasks(status: TaskStatus, limit: Int! = 10, offset: Int! = 0): TaskList!
+  allTasks(status: TaskStatus, search: String, limit: Int! = 10, offset: Int! = 0): TaskList!
 }
 `, BuiltIn: false},
 	{Name: "../schema/create_task.graphqls", Input: `input CreateTaskInput { title: String!  description: String }
@@ -521,7 +521,7 @@ type TaskAttributes {
 }
 `, BuiltIn: false},
 	{Name: "../schema/tasks.graphqls", Input: `extend type Query {
-  tasks(status: TaskStatus, limit: Int! = 10, offset: Int! = 0): TaskList!
+  tasks(status: TaskStatus, search: String, limit: Int! = 10, offset: Int! = 0): TaskList!
 }
 `, BuiltIn: false},
 	{Name: "../schema/transition_task.graphqls", Input: `extend type Mutation {

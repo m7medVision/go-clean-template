@@ -33,13 +33,15 @@ func (h *Handler) ListTasks(ctx context.Context, req *v1.ListTasksRequest) (*v1.
 
 	return api.ListPage(ctx, h.Handler, query.ListTasks{
 		UserID: userID, Status: taskentity.TaskStatusFilter(taskentity.TaskStatus(req.GetStatus())),
-		Limit: int(req.GetLimit()), Offset: int(req.GetOffset()),
+		Search: req.GetSearch(), Limit: int(req.GetLimit()), Offset: int(req.GetOffset()),
 	}, "ListTasks")
 }
 
 func (h *Handler) ListAllTasks(ctx context.Context, req *v1.ListTasksRequest) (*v1.ListTasksResponse, error) {
+	search := req.GetSearch()
+
 	return api.ListPage(ctx, h.Handler, query.ListAllTasks{
 		Principal: authn.MustCaller(ctx).Principal, Status: taskentity.TaskStatusFilter(taskentity.TaskStatus(req.GetStatus())),
-		Limit: int(req.GetLimit()), Offset: int(req.GetOffset()),
+		Search: &search, Limit: int(req.GetLimit()), Offset: int(req.GetOffset()),
 	}, "ListAllTasks")
 }

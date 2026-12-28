@@ -3,6 +3,8 @@ package query
 import (
 	"context"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	flagentity "github.com/m7medvision/go-clean-template/internal/entity/flag"
@@ -20,9 +22,10 @@ type ListTasks struct {
 
 	UserID string
 	Status *taskentity.TaskStatus
+	Search string
 }
 
-func (q ListTasks) Validate() error { return validateList(q.Status, q.Page) }
+func (q ListTasks) Validate() error { return validateList(q.Status, q.Search, q.Page) }
 
 type ListTasksHandler struct {
 	Tasks      taskrepo.TaskReadModel
@@ -31,7 +34,7 @@ type ListTasksHandler struct {
 }
 
 func (h ListTasksHandler) Handle(ctx context.Context, q ListTasks) (entity.List[mongotask.TaskWithAttributes], error) {
-	tasks, err := h.Tasks.List(ctx, q.UserID, q.Status, q.Page)
+	tasks, err := h.Tasks.List(ctx, q.UserID, q.Status, strings.TrimSpace(q.Search), q.Page)
 	if err != nil {
 		return entity.List[mongotask.TaskWithAttributes]{}, fmt.Errorf("ListTasks - h.Tasks.List: %w", err)
 	}
@@ -69,11 +72,15 @@ func withAttributes(
 	return entity.List[mongotask.TaskWithAttributes]{Items: items, Total: tasks.Total}, nil
 }
 
-func validateList(status *taskentity.TaskStatus, page entity.Page) error {
+func validateList(status *taskentity.TaskStatus, search string, page entity.Page) error {
 	if status != nil {
 		if err := taskentity.ValidateTaskStatus(*status); err != nil {
 			return err
 		}
+	}
+
+	if utf8.RuneCountInString(strings.TrimSpace(search)) > taskentity.MaxTaskTitleLen {
+		return taskentity.ErrInvalidTaskSearch
 	}
 
 	return page.Validate()

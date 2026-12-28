@@ -57,7 +57,7 @@ func TestListAllTasks(t *testing.T) {
 	}}
 	handler := newRouter(tk)
 
-	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/admin/tasks?status=done&limit=5&offset=10", resttest.AdminToken(t), "")
+	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/admin/tasks?status=done&search=spec&limit=5&offset=10", resttest.AdminToken(t), "")
 
 	require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 
@@ -73,6 +73,7 @@ func TestListAllTasks(t *testing.T) {
 	assert.Equal(t, entity.Principal{UserID: "admin-1", Roles: []entity.Role{entity.RoleAdmin, entity.RoleUser}}, tk.gotCaller)
 	require.NotNil(t, tk.gotStatus)
 	assert.Equal(t, taskentity.TaskStatusDone, *tk.gotStatus)
+	assert.Equal(t, "spec", tk.gotSearch)
 	assert.Equal(t, 5, tk.gotLimit)
 	assert.Equal(t, 10, tk.gotOffset)
 }

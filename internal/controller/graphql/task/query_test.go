@@ -29,12 +29,13 @@ func TestListTasks(t *testing.T) {
 
 	tk := &fakeTask{stored: taskentity.Task{ID: "task-1", Status: taskentity.TaskStatusTodo}}
 
-	resp := do(t, tk, true, `query { tasks(status: TODO, limit: 5) { total tasks { id status } } }`, nil)
+	resp := do(t, tk, true, `query { tasks(status: TODO, search: "spec", limit: 5) { total tasks { id status } } }`, nil)
 
 	require.Empty(t, resp.Errors)
 	assert.JSONEq(t, `{"total":1,"tasks":[{"id":"task-1","status":"TODO"}]}`, string(resp.Data["tasks"]))
 	require.NotNil(t, tk.listStatus)
 	assert.Equal(t, taskentity.TaskStatusTodo, *tk.listStatus)
+	assert.Equal(t, "spec", tk.listSearch)
 }
 
 func TestAllTasks(t *testing.T) {
@@ -42,13 +43,14 @@ func TestAllTasks(t *testing.T) {
 
 	tk := &fakeTask{stored: taskentity.Task{ID: "task-1", UserID: "bob", Status: taskentity.TaskStatusDone}}
 
-	resp := doAs(t, tk, []string{"admin"}, `query { allTasks(status: DONE, limit: 5) { total tasks { id userId } } }`)
+	resp := doAs(t, tk, []string{"admin"}, `query { allTasks(status: DONE, search: "spec", limit: 5) { total tasks { id userId } } }`)
 
 	require.Empty(t, resp.Errors)
 	assert.JSONEq(t, `{"total":1,"tasks":[{"id":"task-1","userId":"bob"}]}`, string(resp.Data["allTasks"]))
 	assert.Equal(t, entity.Principal{UserID: graphqltest.UserID, Roles: []entity.Role{entity.RoleAdmin}}, tk.listCaller)
 	require.NotNil(t, tk.listStatus)
 	assert.Equal(t, taskentity.TaskStatusDone, *tk.listStatus)
+	assert.Equal(t, "spec", tk.listSearch)
 }
 
 func TestAllTasksUnauthenticated(t *testing.T) {

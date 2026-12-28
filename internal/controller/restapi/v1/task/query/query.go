@@ -35,7 +35,8 @@ func listTasks(h *httpapi.Handler, api huma.API) {
 		userID := authn.MustCaller(ctx).UserID
 
 		return httpapi.ListPage(ctx, h, query.ListTasks{
-			UserID: userID, Status: taskentity.TaskStatusFilter(input.Status), Limit: input.Limit, Offset: input.Offset,
+			UserID: userID, Status: taskentity.TaskStatusFilter(input.Status), Search: input.Search,
+			Limit: input.Limit, Offset: input.Offset,
 		}, "listTasks")
 	})
 }
@@ -53,7 +54,7 @@ func listAllTasks(h *httpapi.Handler, api huma.API) {
 	}, func(ctx context.Context, input *httpapi.ListTasksInput) (*httpapi.ListTasksOutput, error) {
 		return httpapi.ListPage(ctx, h, query.ListAllTasks{
 			Principal: authn.MustCaller(ctx).Principal, Status: taskentity.TaskStatusFilter(input.Status),
-			Limit: input.Limit, Offset: input.Offset,
+			Search: &input.Search, Limit: input.Limit, Offset: input.Offset,
 		}, "listAllTasks")
 	})
 }

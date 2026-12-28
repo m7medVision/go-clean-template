@@ -19,6 +19,7 @@ var (
 	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "priority must be low, medium or high")
 	ErrInvalidTaskEstimate    = entity.NewError(entity.KindInvalid, "estimate must be 0.5–200 hours")
 	ErrInvalidTaskLabels      = entity.NewError(entity.KindInvalid, "labels must be at most 10, each 1–30 characters, with no duplicates")
+	ErrInvalidTaskSearch      = entity.NewError(entity.KindInvalid, fmt.Sprintf("search must be at most %d characters", MaxTaskTitleLen))
 	ErrUnknownTaskAttribute   = entity.NewError(entity.KindInvalid, "unknown attribute: the attributes are priority, estimate and labels")
 )
 

@@ -28,11 +28,11 @@ type MutationResolver interface {
 	UpdateTaskAttributes(ctx context.Context, id string, input model.TaskAttributesInput) (*task.TaskWithAttributes, error)
 }
 type QueryResolver interface {
-	AllTasks(ctx context.Context, status *task1.TaskStatus, limit int, offset int) (*model.TaskList, error)
+	AllTasks(ctx context.Context, status *task1.TaskStatus, search *string, limit int, offset int) (*model.TaskList, error)
 	ExchangeHistory(ctx context.Context, limit int, offset int) (*model.ConversionList, error)
 	Flags(ctx context.Context) (*flag.FlagValues, error)
 	Task(ctx context.Context, id string) (*task.TaskWithAttributes, error)
-	Tasks(ctx context.Context, status *task1.TaskStatus, limit int, offset int) (*model.TaskList, error)
+	Tasks(ctx context.Context, status *task1.TaskStatus, search *string, limit int, offset int) (*model.TaskList, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -158,22 +158,30 @@ func (ec *executionContext) field_Query_allTasks_args(ctx context.Context, rawAr
 		return nil, err
 	}
 	args["status"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "search",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["search"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["limit"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
+	args["limit"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["offset"] = arg2
+	args["offset"] = arg3
 	return args, nil
 }
 
@@ -224,22 +232,30 @@ func (ec *executionContext) field_Query_tasks_args(ctx context.Context, rawArgs 
 		return nil, err
 	}
 	args["status"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "search",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["search"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["limit"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
+	args["limit"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["offset"] = arg2
+	args["offset"] = arg3
 	return args, nil
 }
 
@@ -477,7 +493,7 @@ func (ec *executionContext) _Query_allTasks(ctx context.Context, field graphql.C
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().AllTasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
+			return ec.Resolvers.Query().AllTasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["search"].(*string), fc.Args["limit"].(int), fc.Args["offset"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskList) graphql.Marshaler {
@@ -641,7 +657,7 @@ func (ec *executionContext) _Query_tasks(ctx context.Context, field graphql.Coll
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().Tasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["limit"].(int), fc.Args["offset"].(int))
+			return ec.Resolvers.Query().Tasks(ctx, fc.Args["status"].(*task1.TaskStatus), fc.Args["search"].(*string), fc.Args["limit"].(int), fc.Args["offset"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskList) graphql.Marshaler {

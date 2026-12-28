@@ -27,19 +27,26 @@ import { DeleteTaskDialog, TaskFormDialog } from "#/tasks/task-dialogs";
 const _pageSize = 10;
 const _allStatuses = "all";
 
-type TasksSearch = { status?: TaskStatus; page?: number };
+type TasksSearch = { status?: TaskStatus; page?: number; q?: string };
 
-const listQuery = ({ status, page = 1 }: TasksSearch) =>
-  tasksQuery({ status, limit: _pageSize, offset: (page - 1) * _pageSize });
+const listQuery = ({ status, page = 1, q }: TasksSearch) =>
+  tasksQuery({
+    status,
+    search: q?.trim() ? q.trim() : undefined,
+    limit: _pageSize,
+    offset: (page - 1) * _pageSize,
+  });
 
 export const Route = createFileRoute("/_authed/tasks")({
   staticData: { title: "Tasks" },
   validateSearch: (search: Record<string, unknown>): TasksSearch => {
     const page = Number(search.page);
+    const q = typeof search.q === "string" ? search.q : "";
 
     return {
       status: isTaskStatus(search.status) ? search.status : undefined,
       page: Number.isInteger(page) && page > 1 ? page : undefined,
+      q: q.trim() ? q : undefined,
     };
   },
   loaderDeps: ({ search }) => search,
@@ -101,7 +108,7 @@ function Tasks() {
     },
   });
 
-  const filtering = Boolean(table.state.globalFilter);
+  const filtering = Boolean(search.q?.trim());
 
   return (
     <div className="space-y-8">
@@ -126,12 +133,29 @@ function Tasks() {
         </Tabs>
 
         <div className="flex flex-wrap items-center gap-3">
-          <DataTableSearch table={table} placeholder="Search tasks" />
+          <DataTableSearch
+            table={table}
+            placeholder="Search tasks"
+            value={search.q ?? ""}
+            onValueChange={(value) =>
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  q: value.trim() ? value : undefined,
+                  page: undefined,
+                }),
+              })
+            }
+          />
           <Select
             value={search.status ?? _allStatuses}
             onValueChange={(value) =>
               void navigate({
-                search: { status: isTaskStatus(value) ? value : undefined, page: undefined },
+                search: (prev) => ({
+                  ...prev,
+                  status: isTaskStatus(value) ? value : undefined,
+                  page: undefined,
+                }),
               })
             }
           >
@@ -160,7 +184,7 @@ function Tasks() {
           table={table}
           empty={
             filtering
-              ? "No tasks on this page match your search."
+              ? "No tasks match your search."
               : search.status
                 ? `No tasks are ${statusLabel[search.status].toLowerCase()}.`
                 : "No tasks yet. Add one to get started."

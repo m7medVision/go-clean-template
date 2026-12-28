@@ -704,6 +704,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "todo" | "in_progress" | "done";
+                search?: string;
                 limit?: number;
                 offset?: number;
             };
@@ -1673,6 +1674,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "todo" | "in_progress" | "done";
+                search?: string;
                 limit?: number;
                 offset?: number;
             };

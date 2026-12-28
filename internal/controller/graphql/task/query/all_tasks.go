@@ -10,11 +10,13 @@ import (
 )
 
 // AllTasks leaves the admin role check to the query bus.
-func (q Query) AllTasks(ctx context.Context, status *taskentity.TaskStatus, limit, offset int) (*model.TaskList, error) {
+func (q Query) AllTasks(ctx context.Context, status *taskentity.TaskStatus, search *string, limit, offset int) (*model.TaskList, error) {
 	caller, err := middleware.Caller(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return page(ctx, q, query.ListAllTasks{Principal: caller.Principal, Status: status, Limit: limit, Offset: offset}, "allTasks")
+	return page(ctx, q, query.ListAllTasks{
+		Principal: caller.Principal, Status: status, Search: search, Limit: limit, Offset: offset,
+	}, "allTasks")
 }

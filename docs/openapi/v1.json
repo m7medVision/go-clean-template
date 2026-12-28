@@ -742,6 +742,18 @@
           {
             "explode": false,
             "in": "query",
+            "name": "search",
+            "schema": {
+              "examples": [
+                "spec"
+              ],
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 10,
@@ -2004,6 +2016,18 @@
               "examples": [
                 "todo"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "examples": [
+                "spec"
+              ],
+              "maxLength": 255,
               "type": "string"
             }
           },

@@ -24,6 +24,7 @@ type fakeTask struct {
 	listed    []mongotask.TaskWithAttributes
 	gotCaller entity.Principal
 	gotStatus *taskentity.TaskStatus
+	gotSearch string
 	gotLimit  int
 	gotOffset int
 }
@@ -58,6 +59,9 @@ func (f *fakeTask) buses() cqrs.Buses {
 	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.ListAllTasks, entity.List[mongotask.TaskWithAttributes]](
 		func(_ context.Context, q query.ListAllTasks) (entity.List[mongotask.TaskWithAttributes], error) {
 			f.gotCaller, f.gotStatus, f.gotLimit, f.gotOffset = q.Principal, q.Status, q.Limit, q.Offset
+			if q.Search != nil {
+				f.gotSearch = *q.Search
+			}
 
 			return entity.List[mongotask.TaskWithAttributes]{Items: f.listed, Total: len(f.listed)}, f.err
 		}))

@@ -7,8 +7,8 @@ import type { AllTasksQueryVariables, TasksQueryVariables } from "#/graphql/grap
 // Every task read and write goes through GraphQL: the list asks only for the columns it shows.
 
 const TasksQuery = graphql(`
-  query Tasks($status: TaskStatus, $limit: Int!, $offset: Int!) {
-    tasks(status: $status, limit: $limit, offset: $offset) {
+  query Tasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {
+    tasks(status: $status, search: $search, limit: $limit, offset: $offset) {
       total
       tasks {
         id
@@ -29,8 +29,8 @@ const TasksQuery = graphql(`
 
 // Every user's tasks, for admins: the columns the "All tasks" table shows, and the owner.
 const AllTasksQuery = graphql(`
-  query AllTasks($status: TaskStatus, $limit: Int!, $offset: Int!) {
-    allTasks(status: $status, limit: $limit, offset: $offset) {
+  query AllTasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {
+    allTasks(status: $status, search: $search, limit: $limit, offset: $offset) {
       total
       tasks {
         id

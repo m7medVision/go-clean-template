@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
@@ -48,7 +49,7 @@ func (r *Repo) Get(ctx context.Context, taskID string) (taskentity.Task, error) 
 }
 
 func (r *Repo) List(
-	ctx context.Context, userID string, status *taskentity.TaskStatus, page entity.Page,
+	ctx context.Context, userID string, status *taskentity.TaskStatus, search string, page entity.Page,
 ) (entity.List[taskentity.Task], error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
@@ -57,21 +58,31 @@ func (r *Repo) List(
 
 	q := r.db.Context(ctx).Tasks.Where(ant.Eq(&models.Tasks.UserID, id))
 
-	return r.page(ctx, q, status, page, "List")
+	return r.page(ctx, q, status, search, page, "List")
 }
 
-func (r *Repo) ListAll(ctx context.Context, status *taskentity.TaskStatus, page entity.Page) (entity.List[taskentity.Task], error) {
+func (r *Repo) ListAll(
+	ctx context.Context, status *taskentity.TaskStatus, search string, page entity.Page,
+) (entity.List[taskentity.Task], error) {
 	q := r.db.Context(ctx).Tasks.Query()
 
-	return r.page(ctx, q, status, page, "ListAll")
+	return r.page(ctx, q, status, search, page, "ListAll")
 }
 
 // page counts the tasks q reads, then reads one page of them, newest first.
 func (r *Repo) page(
-	ctx context.Context, q *ant.Query[models.Task], status *taskentity.TaskStatus, page entity.Page, op string,
+	ctx context.Context, q *ant.Query[models.Task], status *taskentity.TaskStatus, search string, page entity.Page, op string,
 ) (entity.List[taskentity.Task], error) {
 	if status != nil {
 		q = q.Where(ant.Eq(&models.Tasks.Status, *status))
+	}
+
+	if search != "" {
+		pattern := containsPattern(search)
+		q = q.Where(ant.Or(
+			ant.ILike(&models.Tasks.Title, pattern),
+			ant.ILike(&models.Tasks.Description, pattern),
+		))
 	}
 
 	total, err := q.Count(ctx)
@@ -90,6 +101,12 @@ func (r *Repo) page(
 	}
 
 	return entity.List[taskentity.Task]{Items: tasks(rows), Total: int(total)}, nil
+}
+
+func containsPattern(search string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search)
+
+	return "%" + escaped + "%"
 }
 
 func tasks(rows []*models.Task) []taskentity.Task {

@@ -39,14 +39,21 @@ func readModel(t *testing.T) (context.Context, *antdb.DB, uuid.UUID) {
 func store(t *testing.T, db *antdb.DB, userID uuid.UUID, status taskentity.TaskStatus, at time.Time) taskentity.Task {
 	t.Helper()
 
+	return storeTitled(t, db, userID, status, at, "task-"+uuid.NewString(), "description")
+}
+
+func storeTitled(
+	t *testing.T, db *antdb.DB, userID uuid.UUID, status taskentity.TaskStatus, at time.Time, title, description string,
+) taskentity.Task {
+	t.Helper()
+
 	ctx := t.Context()
 	at = at.UTC().Truncate(time.Microsecond)
 
-	description := "description"
 	row := models.Task{
 		ID:          uuid.New(),
 		UserID:      userID,
-		Title:       "task-" + uuid.NewString(),
+		Title:       title,
 		Description: &description,
 		Status:      status,
 		CreatedAt:   at,
@@ -99,7 +106,7 @@ func TestListReadsTheUsersTasksNewestFirst(t *testing.T) {
 	newer := store(t, db, userID, taskentity.TaskStatusDone, at)
 	store(t, db, other, taskentity.TaskStatusTodo, at)
 
-	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{})
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "", entity.Page{})
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, got.Total)
@@ -117,7 +124,7 @@ func TestListReadsOnlyTheTasksOfTheStatus(t *testing.T) {
 
 	status := taskentity.TaskStatusDone
 
-	got, err := task.NewReadModel(db).List(ctx, userID.String(), &status, entity.Page{})
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), &status, "", entity.Page{})
 
 	require.NoError(t, err)
 	assert.Equal(t, 1, got.Total)
@@ -134,7 +141,7 @@ func TestListReadsOnePage(t *testing.T) {
 	middle := store(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Hour))
 	store(t, db, userID, taskentity.TaskStatusTodo, at)
 
-	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, entity.Page{Limit: 1, Offset: 1})
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "", entity.Page{Limit: 1, Offset: 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, got.Total)
@@ -150,8 +157,57 @@ func TestListAllReadsEveryUsersTasks(t *testing.T) {
 	store(t, db, userID, taskentity.TaskStatusTodo, at)
 	store(t, db, uuid.New(), taskentity.TaskStatusTodo, at)
 
-	got, err := task.NewReadModel(db).ListAll(ctx, nil, entity.Page{})
+	got, err := task.NewReadModel(db).ListAll(ctx, nil, "", entity.Page{})
 
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, got.Total, 2)
+}
+
+func TestListFindsATaskByTitleAcrossPages(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, "Write the spec", "first")
+	wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Hour), "Retire outdated life", "second")
+	storeTitled(t, db, uuid.New(), taskentity.TaskStatusTodo, at, "Retire outdated life", "other user")
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "retire outdated", entity.Page{Limit: 1})
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, got.Total)
+	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
+}
+
+func TestListFindsATaskByDescription(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, "Other", "needs a review")
+	storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Minute), "Write the spec", "plain")
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "review", entity.Page{})
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, got.Total)
+	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
+}
+
+func TestListTreatsSearchWildcardsAsText(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, "Percent 100%", "plain")
+	storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Minute), "Other", "plain")
+
+	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "100%", entity.Page{})
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, got.Total)
+	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
 }

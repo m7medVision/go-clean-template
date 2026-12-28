@@ -41,6 +41,7 @@ export type ExchangeHistoryQuery = { exchangeHistory: { total: number, conversio
 
 export type TasksQueryVariables = Exact<{
   status?: TaskStatus | null | undefined;
+  search?: string | null | undefined;
   limit: number;
   offset: number;
 }>;
@@ -50,6 +51,7 @@ export type TasksQuery = { tasks: { total: number, tasks: Array<{ id: string, ti
 
 export type AllTasksQueryVariables = Exact<{
   status?: TaskStatus | null | undefined;
+  search?: string | null | undefined;
   limit: number;
   offset: number;
 }>;
@@ -130,8 +132,8 @@ export const ExchangeHistoryDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ExchangeHistoryQuery, ExchangeHistoryQueryVariables>;
 export const TasksDocument = new TypedDocumentString(`
-    query Tasks($status: TaskStatus, $limit: Int!, $offset: Int!) {
-  tasks(status: $status, limit: $limit, offset: $offset) {
+    query Tasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {
+  tasks(status: $status, search: $search, limit: $limit, offset: $offset) {
     total
     tasks {
       id
@@ -150,8 +152,8 @@ export const TasksDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<TasksQuery, TasksQueryVariables>;
 export const AllTasksDocument = new TypedDocumentString(`
-    query AllTasks($status: TaskStatus, $limit: Int!, $offset: Int!) {
-  allTasks(status: $status, limit: $limit, offset: $offset) {
+    query AllTasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {
+  allTasks(status: $status, search: $search, limit: $limit, offset: $offset) {
     total
     tasks {
       id

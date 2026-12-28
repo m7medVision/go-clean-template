@@ -62,7 +62,7 @@ func TestListTasksMergesAttributesWithOneCallPerPage(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	tasks := repomock.NewMockTaskReadModel(ctrl)
-	tasks.EXPECT().List(gomock.Any(), "u1", nil, entity.Page{Limit: 2}).Return(page, nil)
+	tasks.EXPECT().List(gomock.Any(), "u1", nil, "", entity.Page{Limit: 2}).Return(page, nil)
 
 	store := repomock.NewMockTaskAttributesStore(ctrl)
 	store.EXPECT().GetMany(gomock.Any(), []string{"t1", "t2"}).
@@ -89,8 +89,8 @@ func TestTaskReadsLeaveAttributesOutWhileTheFlagIsOff(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	tasks := repomock.NewMockTaskReadModel(ctrl)
 	tasks.EXPECT().Get(gomock.Any(), "t1").Return(task, nil)
-	tasks.EXPECT().List(gomock.Any(), "u1", nil, entity.Page{}).Return(page, nil)
-	tasks.EXPECT().ListAll(gomock.Any(), nil, entity.Page{}).Return(page, nil)
+	tasks.EXPECT().List(gomock.Any(), "u1", nil, "", entity.Page{}).Return(page, nil)
+	tasks.EXPECT().ListAll(gomock.Any(), nil, "", entity.Page{}).Return(page, nil)
 
 	store := repomock.NewMockTaskAttributesStore(ctrl)
 	off := flagstest.New(t, map[string]bool{flagentity.FlagTaskAttributes().Key: false})

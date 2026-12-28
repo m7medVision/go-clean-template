@@ -60,7 +60,7 @@ func newFixture(t *testing.T, steps ...cqrs.Step) *fixture {
 
 	tasks := repomock.NewMockTaskReadModel(ctrl)
 	tasks.EXPECT().Get(gomock.Any(), gomock.Any()).DoAndReturn(f.tasks.get).AnyTimes()
-	tasks.EXPECT().List(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(f.tasks.list).AnyTimes()
+	tasks.EXPECT().List(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(f.tasks.list).AnyTimes()
 
 	attrs := repomock.NewMockTaskAttributesStore(ctrl)
 	attrs.EXPECT().Patch(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(f.attrs.patch).AnyTimes()
@@ -164,7 +164,7 @@ func (t *taskFinder) get(_ context.Context, taskID string) (taskentity.Task, err
 	return task, nil
 }
 
-func (t *taskFinder) list(_ context.Context, userID string, status *taskentity.TaskStatus, _ entity.Page) (entity.List[taskentity.Task], error) {
+func (t *taskFinder) list(_ context.Context, userID string, status *taskentity.TaskStatus, _ string, _ entity.Page) (entity.List[taskentity.Task], error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
