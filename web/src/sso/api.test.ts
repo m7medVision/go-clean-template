@@ -77,7 +77,7 @@ describe("finishSso", () => {
     const problem = {
       status: 409,
       title: "Conflict",
-      detail: "an account with this email already exists",
+      detail: "An account with this email or username already exists. Sign in with it instead.",
     };
     post.mockResolvedValue({ error: problem } as never);
 

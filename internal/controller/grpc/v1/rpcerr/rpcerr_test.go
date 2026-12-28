@@ -35,6 +35,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrAdminRequired, codes.PermissionDenied, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "That task could not be found."},
 		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "An account with this email or username already exists."},
+		{userentity.ErrAccountConflict, codes.AlreadyExists, "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},

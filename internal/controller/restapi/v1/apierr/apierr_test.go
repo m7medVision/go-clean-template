@@ -36,6 +36,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
 		{passkeyentity.ErrPasskeyNotFound, http.StatusNotFound, "That passkey could not be found."},
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
+		{userentity.ErrAccountConflict, http.StatusConflict, "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},

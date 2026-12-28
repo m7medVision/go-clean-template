@@ -30,7 +30,7 @@ var (
 	// ErrAccountConflict is an SSO sign-in whose email or username already belongs to another account.
 	// Accounts are never linked by email, so the sign-in is refused.
 	ErrAccountConflict = entity.NewError(entity.KindExists,
-		"an account with this email or username already exists; sign in with it instead")
+		"An account with this email or username already exists. Sign in with it instead.")
 )
 
 const (
