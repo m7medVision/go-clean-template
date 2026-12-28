@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Logo } from "#/components/logo";
+import { ThemeToggle } from "#/components/theme-toggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 
 // Line heights for the header backdrop: a wave that peaks in the middle of each half.
@@ -57,7 +58,10 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+    <div className="relative flex min-h-screen items-center justify-center bg-muted px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Card className="relative w-full max-w-md gap-6 overflow-hidden pt-12 pb-6">
         <div className="pointer-events-none absolute top-0 h-52 w-full rounded-t-xl bg-linear-to-t from-transparent to-primary/10" />
         <Backdrop />

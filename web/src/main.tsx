@@ -5,8 +5,10 @@ import ReactDOM from "react-dom/client";
 
 import { initAnalytics } from "#/lib/analytics";
 import { initErrorTracking } from "#/lib/error-tracking";
+import { initTheme } from "#/lib/theme";
 import { queryClient, router } from "./router";
 
+initTheme();
 void initErrorTracking();
 void initAnalytics();
 

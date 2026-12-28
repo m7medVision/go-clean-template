@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Link, Outlet, createFileRoute, redirect, useMatches } from "@tanstack/react-router";
 
 import { AppSidebar } from "#/components/app-sidebar";
+import { ThemeToggle } from "#/components/theme-toggle";
 import { signedOut } from "#/lib/analytics";
 import {
   Breadcrumb,
@@ -49,6 +50,9 @@ function AuthedLayout() {
             className="mr-2 data-vertical:h-4 data-vertical:self-center"
           />
           <Crumbs />
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </header>
         <div className="flex-1 p-4 md:p-8">
           <Outlet />
