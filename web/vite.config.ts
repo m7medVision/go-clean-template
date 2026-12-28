@@ -19,6 +19,7 @@ const backendPaths = [
   "/openapi.yaml",
   "/schemas",
   "/healthz",
+  "/metrics",
 ];
 
 const generated = ["src/routeTree.gen.ts", "src/api/schema.gen.ts", "src/graphql/**"];
