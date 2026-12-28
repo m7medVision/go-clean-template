@@ -20,6 +20,12 @@ async function fillAndSubmit(user: ReturnType<typeof renderRoute>["user"]) {
 describe("the sign-in screen", () => {
   beforeEach(() => onRest("get", "/v1/auth/oidc", { enabled: false }));
 
+  it("names the page with a heading", async () => {
+    renderRoute("/login");
+
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeTruthy();
+  });
+
   it("signs in and lands on the tasks", async () => {
     const login = onRest("post", "/v1/auth/login", { token });
     onRest("get", "/v1/user/profile", {

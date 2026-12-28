@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Logo } from "#/components/logo";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "#/components/ui/card";
 
 // Line heights for the header backdrop: a wave that peaks in the middle of each half.
 const _lineHeights = [95, 110, 130, 130, 145, 172, 172, 172, 145, 130, 130, 110];
@@ -64,7 +64,9 @@ export function AuthCard({
         <CardHeader className="relative justify-center gap-6 px-6 text-center">
           <Logo className="justify-center" />
           <div>
-            <CardTitle className="mb-2 text-2xl">{title}</CardTitle>
+            <h1 data-slot="card-title" className="mb-2 text-2xl leading-snug font-medium">
+              {title}
+            </h1>
             <CardDescription className="text-base">{description}</CardDescription>
           </div>
         </CardHeader>
