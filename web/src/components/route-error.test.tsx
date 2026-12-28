@@ -35,7 +35,10 @@ describe("RouteError", () => {
   });
 
   it("offers Try again", () => {
-    expect(view(null)).toContain("Try again");
+    const html = view(null);
+
+    expect(html).toContain("Try again");
+    expect(html).toContain("<main");
   });
 });
 
@@ -52,6 +55,7 @@ describe("RouteNotFound", () => {
     const html = renderToStaticMarkup(<RouterProvider router={router} />);
 
     expect(html).toContain("Page not found");
+    expect(html).toContain("<main");
     expect(html).toContain('href="/tasks"');
   });
 });

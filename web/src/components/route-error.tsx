@@ -19,7 +19,7 @@ export function RouteError({ error, reset }: Pick<ErrorComponentProps, "error" |
   };
 
   return (
-    <div className="space-y-4">
+    <main className="space-y-4">
       <h1 className="text-3xl font-semibold tracking-tight">Something went wrong</h1>
       <p role="alert" className="text-destructive">
         {problemMessage(error, "This page could not be loaded.")}
@@ -27,18 +27,18 @@ export function RouteError({ error, reset }: Pick<ErrorComponentProps, "error" |
       <Button variant="outline" onClick={retry}>
         Try again
       </Button>
-    </div>
+    </main>
   );
 }
 
 export function RouteNotFound() {
   return (
-    <div className="space-y-4">
+    <main className="space-y-4">
       <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
       <p className="text-muted-foreground">There is nothing at this address.</p>
       <Button variant="outline" asChild>
         <Link to="/tasks">Back to your tasks</Link>
       </Button>
-    </div>
+    </main>
   );
 }

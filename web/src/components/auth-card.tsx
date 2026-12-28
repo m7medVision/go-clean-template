@@ -57,7 +57,7 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+    <main className="flex min-h-screen items-center justify-center bg-muted px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
       <Card className="relative w-full max-w-md gap-6 overflow-hidden pt-12 pb-6">
         <div className="pointer-events-none absolute top-0 h-52 w-full rounded-t-xl bg-linear-to-t from-transparent to-primary/10" />
         <Backdrop />
@@ -70,6 +70,6 @@ export function AuthCard({
         </CardHeader>
         <CardContent className="relative px-6">{children}</CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
