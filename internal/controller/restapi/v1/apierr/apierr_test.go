@@ -29,6 +29,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 	}{
 		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "invalid status transition"},
 		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
+		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "task not found"},

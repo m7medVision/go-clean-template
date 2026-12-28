@@ -30,7 +30,11 @@ describe("callbackProblem", () => {
   });
 
   it("passes the server's rejection through", () => {
-    const rejection = { type: "about:blank", status: 401, detail: "invalid sso sign-in" };
+    const rejection = {
+      type: "about:blank",
+      status: 401,
+      detail: "This SSO sign-in could not be completed. Start again from the sign-in page.",
+    };
 
     expect(callbackProblem({ code: "c", state: "s" }, rejection)).toBe(rejection);
   });

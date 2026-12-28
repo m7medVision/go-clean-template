@@ -28,6 +28,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 	}{
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "invalid status transition"},
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
+		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "task not found"},

@@ -26,7 +26,7 @@ var (
 	ErrOIDCUnavailable = entity.NewError(entity.KindUpstream, "sso provider unavailable")
 	// ErrOIDCCeremonyInvalid is an SSO sign-in that cannot complete: a bad, expired or replayed
 	// state token, code or ID token, or an ID token without an email.
-	ErrOIDCCeremonyInvalid = entity.NewError(entity.KindUnauthenticated, "invalid sso sign-in")
+	ErrOIDCCeremonyInvalid = entity.NewError(entity.KindUnauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page.")
 	// ErrAccountConflict is an SSO sign-in whose email or username already belongs to another account.
 	// Accounts are never linked by email, so the sign-in is refused.
 	ErrAccountConflict = entity.NewError(entity.KindExists,
