@@ -180,34 +180,30 @@ func TestListFindsATaskByTitleAcrossPages(t *testing.T) {
 	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
 }
 
-func TestListFindsATaskByDescription(t *testing.T) {
+func TestListSearchMatchesDescriptionAndLiteralWildcards(t *testing.T) {
 	t.Parallel()
 
-	ctx, db, userID := readModel(t)
+	ctx, db, _ := readModel(t)
 	at := time.Now().UTC()
 
-	wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, "Other", "needs a review")
-	storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Minute), "Write the spec", "plain")
+	for _, tc := range []struct {
+		name, title, description, otherTitle, query string
+	}{
+		{"description", "Other", "needs a review", "Write the spec", "review"},
+		{"wildcard", "Percent 100%", "plain", "Other", "100%"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "review", entity.Page{})
+			userID := uuid.New()
+			wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, tc.title, tc.description)
+			storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Minute), tc.otherTitle, "plain")
 
-	require.NoError(t, err)
-	assert.Equal(t, 1, got.Total)
-	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
-}
+			got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, tc.query, entity.Page{})
 
-func TestListTreatsSearchWildcardsAsText(t *testing.T) {
-	t.Parallel()
-
-	ctx, db, userID := readModel(t)
-	at := time.Now().UTC()
-
-	wanted := storeTitled(t, db, userID, taskentity.TaskStatusTodo, at, "Percent 100%", "plain")
-	storeTitled(t, db, userID, taskentity.TaskStatusTodo, at.Add(-time.Minute), "Other", "plain")
-
-	got, err := task.NewReadModel(db).List(ctx, userID.String(), nil, "100%", entity.Page{})
-
-	require.NoError(t, err)
-	assert.Equal(t, 1, got.Total)
-	assert.Equal(t, []taskentity.Task{wanted}, got.Items)
+			require.NoError(t, err)
+			assert.Equal(t, 1, got.Total)
+			assert.Equal(t, []taskentity.Task{wanted}, got.Items)
+		})
+	}
 }
