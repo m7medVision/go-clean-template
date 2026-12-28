@@ -251,11 +251,12 @@ function ReauthForm({
         </DialogDescription>
       </DialogHeader>
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="password">
             {(field) => (
               <field.PasswordField
                 label="Password"
+                required
                 autoComplete="current-password"
                 placeholder="••••••••••••"
               />

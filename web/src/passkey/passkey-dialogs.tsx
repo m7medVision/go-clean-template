@@ -73,10 +73,15 @@ function RenamePasskeyForm({ passkey, onDone }: { passkey: Passkey; onDone: () =
         <DialogDescription>Pick a name that helps you tell your passkeys apart.</DialogDescription>
       </DialogHeader>
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="name">
             {(field) => (
-              <field.TextField label="Name" placeholder="MacBook Touch ID" autoComplete="off" />
+              <field.TextField
+                label="Name"
+                required
+                placeholder="MacBook Touch ID"
+                autoComplete="off"
+              />
             )}
           </form.AppField>
           <FormError error={rename.error} />
