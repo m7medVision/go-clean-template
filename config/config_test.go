@@ -38,6 +38,20 @@ func TestNewConfig_TheAppOnlySettingsAreOptional(t *testing.T) {
 	assert.Empty(t, cfg.JWT.Secret)
 }
 
+// The web client in development is the Vite server on WEB_PORT, so the default links land there.
+func TestNewConfig_DefaultBaseURLIsTheViteOrigin(t *testing.T) {
+	setRequired(t)
+	t.Setenv("APP_BASE_URL", "")
+	require.NoError(t, os.Unsetenv("APP_BASE_URL"))
+
+	cfg, err := config.NewConfig()
+	require.NoError(t, err)
+
+	assert.Equal(t, "http://localhost:3000", cfg.App.BaseURL)
+	assert.Equal(t, "http://localhost:3000/login", cfg.App.LoginURL())
+	assert.Equal(t, "http://localhost:3000/sso/callback", cfg.App.SSOCallbackURL())
+}
+
 // The links the app builds join paths to APP_BASE_URL, so a trailing slash would double.
 func TestNewConfig_BaseURLLosesItsTrailingSlash(t *testing.T) {
 	setRequired(t)

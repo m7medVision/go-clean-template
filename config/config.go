@@ -41,7 +41,7 @@ type (
 		Version string `env:"APP_VERSION,required"`
 		// BaseURL is the public origin users reach the app at, without a trailing slash; the links
 		// the app builds point under it.
-		BaseURL string `env:"APP_BASE_URL" envDefault:"http://localhost"`
+		BaseURL string `env:"APP_BASE_URL" envDefault:"http://localhost:3000"`
 	}
 
 	// HTTP is read only by the app; the worker serves no HTTP.

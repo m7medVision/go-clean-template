@@ -119,7 +119,7 @@ func TestHTTPRegisterSendsWelcomeEmail(t *testing.T) {
 	assert.Contains(t, msg.Text, "Hi "+name+",")
 	assert.Contains(t, msg.HTML, "Hi "+name+",")
 	assert.Contains(t, msg.Text, "/login")
-	assert.Contains(t, msg.HTML, `href="http://localhost/login"`)
+	assert.Contains(t, msg.HTML, `href="http://localhost:3000/login"`)
 
 	requireNoWelcomeToFollow(t, profileID(t, loginUser(t, email, testPassword)), email)
 	assert.Len(t, mailsTo(t, email), 1, "a registration sends one welcome email")
