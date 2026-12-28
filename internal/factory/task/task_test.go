@@ -94,6 +94,10 @@ func TestEveryAttributesPatchIsValid(t *testing.T) {
 			labels := *cmd.Patch.Labels.Value
 			assert.LessOrEqual(t, len(labels), _labels)
 			assert.Len(t, slices.Compact(slices.Sorted(slices.Values(labels))), len(labels), "no label twice")
+
+			for _, label := range labels {
+				assert.Contains(t, task.Labels(), label, "seed %d label %q", seed, label)
+			}
 		}
 	}
 }

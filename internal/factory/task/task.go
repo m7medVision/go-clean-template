@@ -84,6 +84,9 @@ func Titles() []string { return taskTitles() }
 // Descriptions is the descriptions that pair with Titles.
 func Descriptions() []string { return taskDescriptions() }
 
+// Labels is the readable labels a task factory draws from.
+func Labels() []string { return taskLabels() }
+
 // Attributes builds a SetTaskAttributes command that gives a task a priority, an estimate and
 // labels. It needs a task: pass ForTask.
 func Attributes(f *factory.Faker) *factory.Factory[command.SetTaskAttributes, entity.Written] {
@@ -94,7 +97,7 @@ func Attributes(f *factory.Faker) *factory.Factory[command.SetTaskAttributes, en
 			Patch: mongotask.AttributesPatch{
 				Priority: mongotask.SetTo(priorities[f.Number(0, len(priorities)-1)]),
 				Estimate: mongotask.SetTo(f.Float64(_minEstimate, _maxEstimate)),
-				Labels:   mongotask.SetTo(distinct(f.Words(_labels))),
+				Labels:   mongotask.SetTo(pickLabels(f)),
 			},
 		}
 	})
@@ -105,6 +108,23 @@ func ForTask(userID, taskID string) factory.State[command.SetTaskAttributes] {
 	return func(_ *factory.Faker, a *command.SetTaskAttributes) {
 		a.UserID, a.TaskID = userID, taskID
 	}
+}
+
+func taskLabels() []string {
+	return []string{"docs", "backend", "frontend", "bug", "ops", "release"}
+}
+
+func pickLabels(f *factory.Faker) []string {
+	catalog := taskLabels()
+	n := f.Number(1, _labels)
+	start := f.Number(0, len(catalog)-1)
+	picked := make([]string, 0, n)
+
+	for i := range n {
+		picked = append(picked, catalog[(start+i)%len(catalog)])
+	}
+
+	return distinct(picked)
 }
 
 // distinct sorts words and drops repeats: the domain refuses duplicate labels.

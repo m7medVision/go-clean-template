@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
+	taskfactory "github.com/m7medvision/go-clean-template/internal/factory/task"
 	"github.com/m7medvision/go-clean-template/internal/seed"
 	"github.com/m7medvision/go-clean-template/pkg/factory"
 	"github.com/stretchr/testify/assert"
@@ -67,5 +68,9 @@ func TestAboutHalfTheTasksHaveAttributes(t *testing.T) {
 		require.NotNil(t, attrs.Priority, "%s has no priority", taskID)
 		require.NotNil(t, attrs.Estimate, "%s has no estimate", taskID)
 		assert.NotEmpty(t, attrs.Labels, "%s has no labels", taskID)
+
+		for _, label := range attrs.Labels {
+			assert.Contains(t, taskfactory.Labels(), label, "%s label %q", taskID, label)
+		}
 	}
 }
