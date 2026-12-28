@@ -37,7 +37,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrAccountConflict, "CONFLICT", "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
-		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
+		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrRatesUnavailable, "UNAVAILABLE", "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},
 		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "Too many attempts. Try again later."},

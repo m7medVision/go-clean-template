@@ -37,7 +37,11 @@ describe("beginSso", () => {
   });
 
   it("throws the server's problem and keeps nothing", async () => {
-    const problem = { status: 502, title: "Bad Gateway", detail: "sso provider unavailable" };
+    const problem = {
+      status: 502,
+      title: "Bad Gateway",
+      detail: "SSO sign-in is unavailable right now. Try again later.",
+    };
     post.mockResolvedValue({ error: problem } as never);
 
     await expect(run(beginSso, { redirect: "/tasks" })).rejects.toEqual(problem);

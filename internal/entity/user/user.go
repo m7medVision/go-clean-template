@@ -23,7 +23,7 @@ var (
 	// ErrOIDCDisabled is an SSO request to an app with no OpenID Connect provider configured.
 	ErrOIDCDisabled = entity.NewError(entity.KindNotFound, "sso sign-in is not configured")
 	// ErrOIDCUnavailable is an SSO sign-in while the OpenID Connect provider cannot be reached.
-	ErrOIDCUnavailable = entity.NewError(entity.KindUpstream, "sso provider unavailable")
+	ErrOIDCUnavailable = entity.NewError(entity.KindUpstream, "SSO sign-in is unavailable right now. Try again later.")
 	// ErrOIDCCeremonyInvalid is an SSO sign-in that cannot complete: a bad, expired or replayed
 	// state token, code or ID token, or an ID token without an email.
 	ErrOIDCCeremonyInvalid = entity.NewError(entity.KindUnauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page.")
