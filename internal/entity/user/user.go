@@ -12,10 +12,10 @@ import (
 
 var (
 	ErrUserNotFound      = entity.NewError(entity.KindNotFound, "user not found")
-	ErrUserAlreadyExists = entity.NewError(entity.KindExists, "user already exists")
+	ErrUserAlreadyExists = entity.NewError(entity.KindExists, "An account with this email or username already exists.")
 	// ErrOIDCIdentityTaken is a first SSO sign-in of an identity another sign-in has just created a
 	// user for: the race's loser signs in to the winner's user.
-	ErrOIDCIdentityTaken  = entity.NewError(entity.KindExists, "user already exists")
+	ErrOIDCIdentityTaken  = entity.NewError(entity.KindExists, "An account with this email or username already exists.")
 	ErrInvalidCredentials = entity.NewError(entity.KindUnauthenticated, "That email or password is wrong.")
 	ErrInvalidUsername    = entity.NewError(entity.KindInvalid, fmt.Sprintf("username must be %d–%d characters", MinUsernameLen, MaxUsernameLen))
 	ErrInvalidEmail       = entity.NewError(entity.KindInvalid, "email must be an address such as name@example.com")

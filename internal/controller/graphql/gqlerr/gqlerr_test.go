@@ -30,7 +30,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "task not found"},
-		{userentity.ErrUserAlreadyExists, "CONFLICT", "user already exists"},
+		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},

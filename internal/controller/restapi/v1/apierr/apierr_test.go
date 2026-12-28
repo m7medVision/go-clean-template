@@ -31,7 +31,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "task not found"},
-		{userentity.ErrUserAlreadyExists, http.StatusConflict, "user already exists"},
+		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},
