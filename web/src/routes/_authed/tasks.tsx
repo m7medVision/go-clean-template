@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { flagsQuery } from "#/api/flags";
 import { problemMessage } from "#/api/problem";
+import { pageTitle } from "#/page-title";
 import { DataTable } from "#/components/data-table/data-table";
 import { DataTablePagination } from "#/components/data-table/pagination";
 import { DataTableSearch } from "#/components/data-table/search";
@@ -34,6 +35,7 @@ const listQuery = ({ status, page = 1 }: TasksSearch) =>
 
 export const Route = createFileRoute("/_authed/tasks")({
   staticData: { title: "Tasks" },
+  head: () => pageTitle("Tasks"),
   validateSearch: (search: Record<string, unknown>): TasksSearch => {
     const page = Number(search.page);
 

@@ -16,6 +16,7 @@ import { exchangeHistoryKey, exchangeHistoryQuery, useConvert } from "#/exchange
 import { type ConversionRow, conversionColumns, formatRateDate } from "#/exchange/columns";
 import { currencyName, currencyOptions, groupDigits } from "#/exchange/currencies";
 import { convertSchema } from "#/exchange/schema";
+import { pageTitle } from "#/page-title";
 
 const _pageSize = 10;
 
@@ -26,6 +27,7 @@ const historyQuery = ({ page = 1 }: ExchangeSearch) =>
 
 export const Route = createFileRoute("/_authed/exchange")({
   staticData: { title: "Exchange" },
+  head: () => pageTitle("Exchange"),
   validateSearch: (search: Record<string, unknown>): ExchangeSearch => {
     const page = Number(search.page);
 

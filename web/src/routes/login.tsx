@@ -11,6 +11,7 @@ import { Button } from "#/components/ui/button";
 import { FieldSeparator } from "#/components/ui/field";
 import { signedIn } from "#/lib/analytics";
 import type { SignInMethodName } from "#/lib/analytics-events";
+import { pageTitle } from "#/page-title";
 import { usePasskeySignIn } from "#/passkey/use-passkey-sign-in";
 import { ssoStatusQuery } from "#/sso/api";
 import { useSsoSignIn } from "#/sso/use-sso-sign-in";
@@ -21,6 +22,7 @@ const emailAutoComplete = ["username", "webauthn"].join(" ");
 type LoginSearch = { redirect?: string };
 
 export const Route = createFileRoute("/login")({
+  head: () => pageTitle("Sign in"),
   validateSearch: (search: Record<string, unknown>): LoginSearch =>
     typeof search.redirect === "string" ? { redirect: search.redirect } : {},
   loader: ({ context }) => context.queryClient.ensureQueryData(ssoStatusQuery),

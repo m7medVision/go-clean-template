@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
@@ -13,12 +13,14 @@ export type RouterContext = {
 };
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  head: () => ({ meta: [{ title: "Go Clean Template" }] }),
   component: RootComponent,
 });
 
 function RootComponent() {
   return (
     <TooltipProvider>
+      <HeadContent />
       <Outlet />
       <TanStackDevtools
         config={{ position: "bottom-right" }}

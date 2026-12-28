@@ -6,12 +6,14 @@ import { safeRedirect } from "#/auth/redirect";
 import { AuthCard } from "#/components/auth-card";
 import { FormError } from "#/components/form/form-components";
 import { signedIn } from "#/lib/analytics";
+import { pageTitle } from "#/page-title";
 import { finishSso } from "#/sso/api";
 import { type CallbackSearch, callbackProblem } from "#/sso/callback";
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
 export const Route = createFileRoute("/sso/callback")({
+  head: () => pageTitle("Sign in"),
   validateSearch: (search: Record<string, unknown>): CallbackSearch => ({
     code: text(search.code),
     state: text(search.state),

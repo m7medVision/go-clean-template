@@ -7,9 +7,11 @@ import { passkeysQuery } from "#/passkey/api";
 import { PasskeysCard } from "#/passkey/passkeys-card";
 import { Avatar, AvatarFallback } from "#/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { pageTitle } from "#/page-title";
 
 export const Route = createFileRoute("/_authed/profile")({
   staticData: { title: "Profile" },
+  head: () => pageTitle("Profile"),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(profileQuery),

@@ -5,8 +5,12 @@ import { minPassword, registerSchema } from "#/auth/schema";
 import { AuthCard } from "#/components/auth-card";
 import { FormError } from "#/components/form/form-components";
 import { useAppForm, zodValidation } from "#/components/form/use-app-form";
+import { pageTitle } from "#/page-title";
 
-export const Route = createFileRoute("/register")({ component: Register });
+export const Route = createFileRoute("/register")({
+  head: () => pageTitle("Create an account"),
+  component: Register,
+});
 
 function Register() {
   const navigate = useNavigate();

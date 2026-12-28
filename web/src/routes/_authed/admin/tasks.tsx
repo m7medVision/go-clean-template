@@ -6,6 +6,7 @@ import { DataTablePagination } from "#/components/data-table/pagination";
 import { DataTableSearch } from "#/components/data-table/search";
 import { useDataTable } from "#/components/data-table/use-data-table";
 import { DataTableViewOptions } from "#/components/data-table/view-options";
+import { pageTitle } from "#/page-title";
 import { adminTaskColumns } from "#/tasks/admin-columns";
 import { AllTasksError } from "#/tasks/admin-error";
 import { allTasksQuery } from "#/tasks/api";
@@ -19,6 +20,7 @@ const listQuery = ({ page = 1 }: AllTasksSearch) =>
 
 export const Route = createFileRoute("/_authed/admin/tasks")({
   staticData: { title: "All tasks" },
+  head: () => pageTitle("All tasks"),
   validateSearch: (search: Record<string, unknown>): AllTasksSearch => {
     const page = Number(search.page);
 

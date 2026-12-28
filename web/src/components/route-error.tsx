@@ -5,12 +5,16 @@ import { useEffect } from "react";
 import { problemMessage } from "#/api/problem";
 import { Button } from "#/components/ui/button";
 import { reportError } from "#/lib/error-tracking";
+import { pageTitleText } from "#/page-title";
 
 export function RouteError({ error, reset }: Pick<ErrorComponentProps, "error" | "reset">) {
   const router = useRouter({ warn: false });
   const queries = useQueryErrorResetBoundary();
 
   useEffect(() => reportError(error), [error]);
+  useEffect(() => {
+    document.title = pageTitleText("Something went wrong");
+  }, []);
 
   const retry = () => {
     queries.reset();
@@ -32,6 +36,10 @@ export function RouteError({ error, reset }: Pick<ErrorComponentProps, "error" |
 }
 
 export function RouteNotFound() {
+  useEffect(() => {
+    document.title = pageTitleText("Page not found");
+  }, []);
+
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>

@@ -62,6 +62,7 @@ describe("the tasks screen", () => {
 
     expect(await screen.findByText("Write the spec")).toBeTruthy();
     expect(screen.getByText("Review the plan")).toBeTruthy();
+    expect(document.title).toBe("Tasks · Go Clean Template");
   });
 
   it("adds a task and shows it", async () => {
