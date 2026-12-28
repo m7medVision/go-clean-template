@@ -13,26 +13,76 @@ import (
 )
 
 const (
-	_descriptionSentences = 2
-	_labels               = 3
-	_minEstimate          = 0.5
-	_maxEstimate          = 40.0
+	_labels      = 3
+	_minEstimate = 0.5
+	_maxEstimate = 40.0
 )
 
 // Task builds a CreateTask command with fake values. A task needs an owner: pass OwnedBy.
 func Task(f *factory.Faker) *factory.Factory[command.CreateTask, entity.Written] {
 	return factory.New(f, func(f *factory.Faker) command.CreateTask {
+		titles := taskTitles()
+		descriptions := taskDescriptions()
+		i := f.Number(0, len(titles)-1)
+
 		return command.CreateTask{
-			Title:       f.Sentence(),
-			Description: f.Paragraph(_descriptionSentences),
+			Title:       titles[i],
+			Description: descriptions[i],
 		}
 	})
+}
+
+func taskTitles() []string {
+	return []string{
+		"Write the release notes",
+		"Review the open pull request",
+		"Fix the failing login test",
+		"Add pagination to the task list",
+		"Document the seed command",
+		"Triage the overnight alerts",
+		"Ship the metrics dashboard",
+		"Rotate the staging credentials",
+		"Draft the on-call handover",
+		"Remove the unused feature flag",
+		"Measure the task list query",
+		"Update the local setup guide",
+	}
+}
+
+func taskDescriptions() []string {
+	return []string{
+		"Capture what changed and who needs to know.",
+		"Leave comments on anything that is unclear.",
+		"Reproduce the failure before changing the code.",
+		"Keep the current page size and add next and previous.",
+		"Say which services the command needs and what it writes.",
+		"Group the alerts and close the ones that already recovered.",
+		"Show request rate, error rate, and latency for the API.",
+		"Replace the old values and confirm the app still starts.",
+		"List open incidents, owners, and the next check-in time.",
+		"Delete the flag and the branches that still read it.",
+		"Record the query plan before and after the change.",
+		"Walk through install, seed, and the first sign-in.",
+	}
 }
 
 // OwnedBy makes the task belong to userID.
 func OwnedBy(userID string) factory.State[command.CreateTask] {
 	return func(_ *factory.Faker, t *command.CreateTask) { t.UserID = userID }
 }
+
+// Titled sets the title and description.
+func Titled(title, description string) factory.State[command.CreateTask] {
+	return func(_ *factory.Faker, t *command.CreateTask) {
+		t.Title, t.Description = title, description
+	}
+}
+
+// Titles is the readable titles a seeder assigns in order.
+func Titles() []string { return taskTitles() }
+
+// Descriptions is the descriptions that pair with Titles.
+func Descriptions() []string { return taskDescriptions() }
 
 // Attributes builds a SetTaskAttributes command that gives a task a priority, an estimate and
 // labels. It needs a task: pass ForTask.

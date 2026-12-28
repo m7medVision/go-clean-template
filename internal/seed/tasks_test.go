@@ -29,6 +29,27 @@ func TestEveryUserGetsTasksInEveryStatus(t *testing.T) {
 	}
 }
 
+func TestEachUsersTasksHaveDistinctTitles(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	require.NoError(t, seed.Run(t.Context(), f.env, seed.All(factory.NewFaker(1))))
+
+	byUser := map[string]map[string]int{}
+	for _, task := range f.tasks.all() {
+		if byUser[task.UserID] == nil {
+			byUser[task.UserID] = map[string]int{}
+		}
+
+		byUser[task.UserID][task.Title]++
+		assert.NotContains(t, task.Title, ".")
+	}
+
+	for userID, titles := range byUser {
+		assert.Len(t, titles, _tasksPerUser, "user %s", userID)
+	}
+}
+
 func TestAboutHalfTheTasksHaveAttributes(t *testing.T) {
 	t.Parallel()
 

@@ -56,8 +56,13 @@ func Run(ctx context.Context, buses cqrs.Buses, logger *slog.Logger, f *factory.
 
 // tasksFor creates a user's tasks, moves each into a status and describes about half of them.
 func tasksFor(ctx context.Context, buses cqrs.Buses, f *factory.Faker, userID string) error {
-	for range _tasksPerUser {
-		written, err := taskfactory.Task(f).Create(ctx, buses.Commands, taskfactory.OwnedBy(userID))
+	titles := taskfactory.Titles()
+	descriptions := taskfactory.Descriptions()
+
+	for i := range _tasksPerUser {
+		written, err := taskfactory.Task(f).Create(ctx, buses.Commands,
+			taskfactory.OwnedBy(userID),
+			taskfactory.Titled(titles[i%len(titles)], descriptions[i%len(descriptions)]))
 		if err != nil {
 			return fmt.Errorf("seed - tasksFor - Task.Create: %w", err)
 		}

@@ -45,6 +45,32 @@ func TestEveryTaskIsValid(t *testing.T) {
 	}
 }
 
+func TestTitlesAndDescriptionsStayPaired(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, len(task.Titles()), len(task.Descriptions()))
+	assert.NotEmpty(t, task.Titles())
+}
+
+func TestEveryTaskTitleReadsAsATask(t *testing.T) {
+	t.Parallel()
+
+	for seed := uint64(1); seed <= _seeds; seed++ {
+		f := task.Task(factory.NewFaker(seed))
+
+		for range _draws {
+			cmd := f.Make(task.OwnedBy(_owner))
+
+			assert.Contains(t, task.Titles(), cmd.Title, "seed %d title %q", seed, cmd.Title)
+			assert.Contains(t, task.Descriptions(), cmd.Description, "seed %d description %q", seed, cmd.Description)
+
+			i := slices.Index(task.Titles(), cmd.Title)
+			require.NotEqual(t, -1, i, "seed %d title %q", seed, cmd.Title)
+			assert.Equal(t, task.Descriptions()[i], cmd.Description)
+		}
+	}
+}
+
 func TestEveryAttributesPatchIsValid(t *testing.T) {
 	t.Parallel()
 
