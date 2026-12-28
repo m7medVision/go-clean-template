@@ -36,7 +36,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},
-		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "too many attempts"},
+		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "Too many attempts. Try again later."},
 		{errors.New("db down"), "INTERNAL", "internal server error"}, //nolint:err113 // a one-off error is the point
 	} {
 		var gqlErr *gqlerror.Error

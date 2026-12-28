@@ -7,7 +7,7 @@ const (
 	LimitSignUp = "sign-up"
 )
 
-var ErrTooManyAttempts = newError(KindRateLimited, "too many attempts")
+var ErrTooManyAttempts = newError(KindRateLimited, "Too many attempts. Try again later.")
 
 type RetryAfterError struct {
 	RetryAfter time.Duration

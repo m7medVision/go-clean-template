@@ -37,7 +37,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},
 		{entity.ErrNotImplemented, http.StatusNotImplemented, "not implemented"},
-		{entity.ErrTooManyAttempts, http.StatusTooManyRequests, "too many attempts"},
+		{entity.ErrTooManyAttempts, http.StatusTooManyRequests, "Too many attempts. Try again later."},
 		{errors.New("db down"), http.StatusInternalServerError, "internal server error"}, //nolint:err113 // a one-off error is the point
 	} {
 		var se huma.StatusError

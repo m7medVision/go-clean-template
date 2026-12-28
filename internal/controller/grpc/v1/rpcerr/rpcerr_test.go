@@ -38,7 +38,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},
 		{entity.ErrNotImplemented, codes.Unimplemented, "not implemented"},
-		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "too many attempts"},
+		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "Too many attempts. Try again later."},
 		{errors.New("db down"), codes.Internal, "internal server error"}, //nolint:err113 // a one-off error is the point
 	} {
 		st, ok := status.FromError(rpcerr.Status(t.Context(), l, fmt.Errorf("op: %w", tc.err), "op"))

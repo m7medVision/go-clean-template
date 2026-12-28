@@ -52,12 +52,14 @@ describe("the sign-in screen", () => {
   });
 
   it("shows the rate limit's message", async () => {
-    onProblem("post", "/v1/auth/login", 429, "too many attempts, try again later");
+    onProblem("post", "/v1/auth/login", 429, "Too many attempts. Try again later.");
     const { user } = renderRoute("/login");
 
     await fillAndSubmit(user);
 
-    expect((await screen.findByRole("alert")).textContent).toContain("too many attempts");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Too many attempts. Try again later.",
+    );
     expect(auth.token()).toBeNull();
   });
 });

@@ -23,8 +23,8 @@ func TestTooManyAttemptsCarriesTheWaitAndItsSentinel(t *testing.T) {
 	require.ErrorAs(t, err, &retry)
 	assert.Equal(t, 90*time.Second, retry.RetryAfter)
 	assert.Equal(t, entity.KindRateLimited, entity.KindOf(err))
-	assert.Equal(t, "too many attempts", entity.Message(err))
-	assert.EqualError(t, err, "log in: too many attempts")
+	assert.Equal(t, "Too many attempts. Try again later.", entity.Message(err))
+	assert.EqualError(t, err, "log in: Too many attempts. Try again later.")
 }
 
 func TestRateLimitedIsNotLogged(t *testing.T) {

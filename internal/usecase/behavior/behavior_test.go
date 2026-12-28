@@ -402,7 +402,7 @@ func TestLimitRefusesASpentBudgetBeforeTheHandler(t *testing.T) {
 
 			require.ErrorAs(t, err, &retry)
 			assert.Equal(t, tc.retryAfter, retry.RetryAfter)
-			assert.EqualError(t, err, "behavior - Limit LogInThing: too many attempts")
+			assert.EqualError(t, err, "behavior - Limit LogInThing: Too many attempts. Try again later.")
 			assert.Nil(t, out)
 			assert.Zero(t, r.calls)
 			assert.Empty(t, r.lines(t))
