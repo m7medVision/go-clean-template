@@ -90,6 +90,7 @@ function Tasks() {
     data: data.tasks.tasks,
     columns,
     getRowId: (task) => task.id,
+    hiddenOnMobile: ["id", "priority", "labels", "progress", "createdAt", "updatedAt"],
     pagination: {
       pageIndex: (search.page ?? 1) - 1,
       pageSize: _pageSize,

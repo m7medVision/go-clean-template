@@ -30,7 +30,7 @@ export const conversionColumns = helper.columns([
     {
       id: "pair",
       header,
-      meta: { label: "Currencies", className: "min-w-56" },
+      meta: { label: "Currencies", className: "w-full min-w-0 max-w-0 md:max-w-none md:min-w-56" },
       enableHiding: false,
       sortFn: (a, b) =>
         `${a.original.from}${a.original.to}`.localeCompare(`${b.original.from}${b.original.to}`),
@@ -66,7 +66,7 @@ export const conversionColumns = helper.columns([
 
 function PairCell({ conversion }: { conversion: Conversion }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <span className="font-medium">{conversion.from}</span>
       <ArrowRightIcon aria-label="to" className="size-3.5 text-muted-foreground" />
       <span className="font-medium">{conversion.to}</span>

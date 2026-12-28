@@ -162,6 +162,7 @@ function History() {
     data: rows,
     columns: conversionColumns,
     getRowId: (row) => row.key,
+    hiddenOnMobile: ["rate", "rateDate"],
     pagination: {
       pageIndex: (search.page ?? 1) - 1,
       pageSize: _pageSize,

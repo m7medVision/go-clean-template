@@ -114,6 +114,29 @@ describe("the tasks screen", () => {
     expect(within(await screen.findByRole("dialog")).getByLabelText("Priority")).toBeTruthy();
   });
 
+  it("hides the secondary columns on a phone", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      serve([row("1", "Write the spec")]);
+
+      renderRoute("/tasks");
+      await screen.findByText("Write the spec");
+
+      expect(screen.getByRole("columnheader", { name: /Task/ })).toBeTruthy();
+      expect(screen.getByRole("columnheader", { name: /Status/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Actions for Write the spec" })).toBeTruthy();
+      expect(screen.queryByRole("columnheader", { name: /^ID/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Priority/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Labels/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Progress/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Created/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Updated/ })).toBeNull();
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
   it("hides the attribute columns and fields while the flag is off", async () => {
     serve([row("1", "Write the spec")]);
     onRest("get", "/v1/flags", { taskAttributes: false });

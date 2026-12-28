@@ -32,6 +32,25 @@ describe("the exchange screen", () => {
     expect(await screen.findByText(/1,?842\.5/)).toBeTruthy();
   });
 
+  it("hides the rate columns on a phone", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      onOperation<ExchangeHistoryQuery>("ExchangeHistory", {
+        exchangeHistory: { total: 1, conversions: [conversion] },
+      });
+
+      renderRoute("/exchange");
+      await screen.findByText(/1,?842\.5/);
+
+      expect(screen.getByRole("columnheader", { name: /Currencies/ })).toBeTruthy();
+      expect(screen.queryByRole("columnheader", { name: /^Rate/ })).toBeNull();
+      expect(screen.queryByRole("columnheader", { name: /Rate date/ })).toBeNull();
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
   it("converts and adds it to the history", async () => {
     const history: Conversion[] = [];
     onOperation<ExchangeHistoryQuery>("ExchangeHistory", () => ({

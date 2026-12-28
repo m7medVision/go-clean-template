@@ -39,6 +39,7 @@ function AllTasks() {
     data: data.allTasks.tasks,
     columns: adminTaskColumns,
     getRowId: (task) => task.id,
+    hiddenOnMobile: ["owner", "createdAt"],
     pagination: {
       pageIndex: (search.page ?? 1) - 1,
       pageSize: _pageSize,

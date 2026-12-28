@@ -53,7 +53,7 @@ export function taskColumns(actions: TaskRowActions, { attributes }: { attribute
     helper.accessor((task) => `${task.title}\n${task.description}`, {
       id: "task",
       header,
-      meta: { label: "Task", className: "min-w-64" },
+      meta: { label: "Task", className: "w-full min-w-0 max-w-0 md:max-w-none md:min-w-64" },
       enableHiding: false,
       sortFn: (a, b) => a.original.title.localeCompare(b.original.title),
       cell: ({ row }) => <TaskCell task={row.original} />,
@@ -150,7 +150,7 @@ function TaskCell({ task }: { task: Task }) {
   const { icon: Icon, className } = tileStyle[task.status];
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden
         className={cn("flex size-10 shrink-0 items-center justify-center rounded-md", className)}
@@ -160,7 +160,7 @@ function TaskCell({ task }: { task: Task }) {
       <div className="min-w-0">
         <div className="truncate font-medium">{task.title}</div>
         {task.description && (
-          <div className="max-w-80 truncate text-xs text-muted-foreground">{task.description}</div>
+          <div className="truncate text-xs text-muted-foreground">{task.description}</div>
         )}
       </div>
     </div>

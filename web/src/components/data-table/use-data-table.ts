@@ -20,7 +20,9 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { MOBILE_BREAKPOINT, useIsMobile } from "#/hooks/use-mobile";
 
 // Every data table uses this one feature set, so the shared parts (header, view options,
 // pagination) can rely on sorting, visibility, filtering and pagination being there.
@@ -66,22 +68,38 @@ type ServerPagination = {
   onPageChange: (pageIndex: number) => void;
 };
 
+function hiddenColumns(hiddenKey: string, mobile: boolean): ColumnVisibilityState {
+  if (!mobile || hiddenKey === "") return {};
+
+  return Object.fromEntries(hiddenKey.split(",").map((id) => [id, false]));
+}
+
 export function useDataTable<TData extends RowData>({
   data,
   columns,
   getRowId,
   pagination,
+  hiddenOnMobile = [],
 }: {
   data: ReadonlyArray<TData>;
   // oxlint-disable-next-line no-explicit-any -- columns hold different value types; the helper types each one
   columns: ReadonlyArray<ColumnDef<DataTableFeatures, TData, any>>;
   getRowId: (row: TData) => string;
   pagination: ServerPagination;
+  hiddenOnMobile?: ReadonlyArray<string>;
 }): DataTable<TData> {
+  const isMobile = useIsMobile();
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+  const hiddenKey = hiddenOnMobile.join(",");
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() =>
+    hiddenColumns(hiddenKey, window.innerWidth < MOBILE_BREAKPOINT),
+  );
   const [globalFilter, setGlobalFilter] = useState("");
   const page = { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize };
+
+  useEffect(() => {
+    setColumnVisibility(hiddenColumns(hiddenKey, isMobile));
+  }, [hiddenKey, isMobile]);
 
   return useTable({
     features: dataTableFeatures,

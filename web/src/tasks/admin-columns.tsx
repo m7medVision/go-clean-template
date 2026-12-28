@@ -15,7 +15,10 @@ const header = DataTableColumnHeader;
 export const adminTaskColumns = helper.columns([
   helper.accessor("title", {
     header,
-    meta: { label: "Task", className: "min-w-64 font-medium" },
+    meta: {
+      label: "Task",
+      className: "w-full min-w-0 max-w-0 truncate font-medium md:max-w-none md:min-w-64",
+    },
     enableHiding: false,
   }),
   // The owner's user ID, shortened; the API does not join the users table for a name.
