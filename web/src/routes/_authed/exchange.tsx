@@ -81,7 +81,7 @@ function ConvertCard() {
       </CardHeader>
       <CardContent className="space-y-6">
         <form.AppForm>
-          <form.Form>
+          <form.Form requiredHint>
             <form.AppField name="amount">
               {(field) => (
                 <field.TextField label="Amount" required inputMode="decimal" autoComplete="off" />

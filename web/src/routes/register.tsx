@@ -24,7 +24,7 @@ function Register() {
   return (
     <AuthCard title="Create an account" description="Enter your details to get started">
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="username">
             {(field) => (
               <field.TextField

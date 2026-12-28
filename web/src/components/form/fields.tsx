@@ -28,7 +28,12 @@ function FieldFrame({
   required,
   children,
 }: FieldProps & {
-  children: (state: { id: string; invalid: boolean; hint?: string }) => ReactNode;
+  children: (state: {
+    id: string;
+    invalid: boolean;
+    hint?: string;
+    required?: boolean;
+  }) => ReactNode;
 }) {
   const field = useFieldContext<string>();
   const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
@@ -38,10 +43,17 @@ function FieldFrame({
   return (
     <Field data-invalid={invalid}>
       <FieldLabel htmlFor={id}>
-        {label}
-        {required && "*"}
+        <span>
+          {label}
+          {required && (
+            <>
+              <span aria-hidden="true"> *</span>
+              <span className="sr-only"> required</span>
+            </>
+          )}
+        </span>
       </FieldLabel>
-      {children({ id, invalid, hint })}
+      {children({ id, invalid, hint, required })}
       {description && <FieldDescription id={hint}>{description}</FieldDescription>}
       {invalid && <FieldError errors={field.state.meta.errors} />}
     </Field>
@@ -58,7 +70,7 @@ export function TextField({ label, description, required, ...props }: FieldProps
 
   return (
     <FieldFrame label={label} description={description} required={required}>
-      {({ id, invalid, hint }) => (
+      {({ id, invalid, hint, required: isRequired }) => (
         <Input
           id={id}
           name={field.name}
@@ -67,6 +79,7 @@ export function TextField({ label, description, required, ...props }: FieldProps
           onChange={(event) => field.handleChange(event.target.value)}
           aria-invalid={invalid}
           aria-describedby={hint}
+          aria-required={isRequired || undefined}
           {...props}
         />
       )}
@@ -84,7 +97,7 @@ export function PasswordField({
 
   return (
     <FieldFrame label={label} description={description} required={required}>
-      {({ id, invalid, hint }) => (
+      {({ id, invalid, hint, required: isRequired }) => (
         <PasswordInput
           id={id}
           name={field.name}
@@ -93,6 +106,7 @@ export function PasswordField({
           onChange={(event) => field.handleChange(event.target.value)}
           aria-invalid={invalid}
           aria-describedby={hint}
+          aria-required={isRequired || undefined}
           {...props}
         />
       )}
@@ -115,7 +129,7 @@ export function TextareaField({
 
   return (
     <FieldFrame label={label} description={description} required={required}>
-      {({ id, invalid, hint }) => (
+      {({ id, invalid, hint, required: isRequired }) => (
         <Textarea
           id={id}
           name={field.name}
@@ -124,6 +138,7 @@ export function TextareaField({
           onChange={(event) => field.handleChange(event.target.value)}
           aria-invalid={invalid}
           aria-describedby={hint}
+          aria-required={isRequired || undefined}
           {...props}
         />
       )}
@@ -148,7 +163,7 @@ export function SelectField({
 
   return (
     <FieldFrame label={label} description={description} required={required}>
-      {({ id, invalid, hint }) => (
+      {({ id, invalid, hint, required: isRequired }) => (
         <Select
           name={field.name}
           value={field.state.value}
@@ -157,7 +172,13 @@ export function SelectField({
             if (!open) field.handleBlur();
           }}
         >
-          <SelectTrigger id={id} className="w-full" aria-invalid={invalid} aria-describedby={hint}>
+          <SelectTrigger
+            id={id}
+            className="w-full"
+            aria-invalid={invalid}
+            aria-describedby={hint}
+            aria-required={isRequired || undefined}
+          >
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>

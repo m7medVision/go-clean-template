@@ -58,4 +58,13 @@ describe("the sign-in screen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("too many attempts");
     expect(auth.token()).toBeNull();
   });
+
+  it("names required fields and explains the asterisk", async () => {
+    renderRoute("/login");
+
+    const email = await screen.findByRole("textbox", { name: "Email address required" });
+    expect(email.getAttribute("aria-required")).toBe("true");
+    expect(document.querySelector("#password")?.getAttribute("aria-required")).toBe("true");
+    expect(screen.getByText("* required")).toBeTruthy();
+  });
 });

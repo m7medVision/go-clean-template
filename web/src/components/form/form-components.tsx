@@ -7,7 +7,15 @@ import { useFormContext } from "./context";
 
 // Form is the <form> element for a useAppForm form. Validation is Zod's, so the browser's own
 // is off (noValidate) and every error renders the same way.
-export function Form({ className, children }: { className?: string; children: ReactNode }) {
+export function Form({
+  className,
+  children,
+  requiredHint,
+}: {
+  className?: string;
+  children: ReactNode;
+  requiredHint?: boolean;
+}) {
   const form = useFormContext();
 
   return (
@@ -22,6 +30,7 @@ export function Form({ className, children }: { className?: string; children: Re
         form.handleSubmit().catch(() => {});
       }}
     >
+      {requiredHint && <p className="text-sm text-muted-foreground">* required</p>}
       <FieldGroup className="gap-4">{children}</FieldGroup>
     </form>
   );

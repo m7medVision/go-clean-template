@@ -60,7 +60,7 @@ function Login() {
   return (
     <AuthCard title="Welcome back" description="Enter your details to sign in">
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="email">
             {(field) => (
               <field.TextField

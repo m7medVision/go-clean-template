@@ -103,7 +103,7 @@ function CreateTaskForm({ onDone }: { onDone: () => void }) {
         <DialogDescription>New tasks start in To do.</DialogDescription>
       </DialogHeader>
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="title">
             {(field) => <field.TextField label="Title" required placeholder="What needs doing?" />}
           </form.AppField>
@@ -181,7 +181,7 @@ function EditTaskForm({
         </DialogDescription>
       </DialogHeader>
       <form.AppForm>
-        <form.Form>
+        <form.Form requiredHint>
           <form.AppField name="title">
             {(field) => <field.TextField label="Title" required placeholder="What needs doing?" />}
           </form.AppField>
