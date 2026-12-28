@@ -2,6 +2,7 @@ package task_test
 
 import (
 	"context"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -90,6 +91,7 @@ func TestEveryAttributesPatchIsValid(t *testing.T) {
 			require.NotNil(t, cmd.Patch.Estimate.Value, "seed %d", seed)
 			assert.GreaterOrEqual(t, *cmd.Patch.Estimate.Value, mongotask.MinEstimate)
 			assert.LessOrEqual(t, *cmd.Patch.Estimate.Value, float64(mongotask.MaxEstimate))
+			assert.Equal(t, math.Round(*cmd.Patch.Estimate.Value*10)/10, *cmd.Patch.Estimate.Value)
 
 			labels := *cmd.Patch.Labels.Value
 			assert.LessOrEqual(t, len(labels), _labels)

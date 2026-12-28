@@ -4,6 +4,7 @@
 package task
 
 import (
+	"math"
 	"slices"
 
 	"github.com/m7medvision/go-clean-template/internal/entity"
@@ -13,9 +14,10 @@ import (
 )
 
 const (
-	_labels      = 3
-	_minEstimate = 0.5
-	_maxEstimate = 40.0
+	_labels         = 3
+	_minEstimate    = 0.5
+	_maxEstimate    = 40.0
+	_estimatePlaces = 10
 )
 
 // Task builds a CreateTask command with fake values. A task needs an owner: pass OwnedBy.
@@ -96,7 +98,7 @@ func Attributes(f *factory.Faker) *factory.Factory[command.SetTaskAttributes, en
 		return command.SetTaskAttributes{
 			Patch: mongotask.AttributesPatch{
 				Priority: mongotask.SetTo(priorities[f.Number(0, len(priorities)-1)]),
-				Estimate: mongotask.SetTo(f.Float64(_minEstimate, _maxEstimate)),
+				Estimate: mongotask.SetTo(roundEstimate(f.Float64(_minEstimate, _maxEstimate))),
 				Labels:   mongotask.SetTo(pickLabels(f)),
 			},
 		}
@@ -125,6 +127,10 @@ func pickLabels(f *factory.Faker) []string {
 	}
 
 	return distinct(picked)
+}
+
+func roundEstimate(v float64) float64 {
+	return math.Round(v*_estimatePlaces) / _estimatePlaces
 }
 
 // distinct sorts words and drops repeats: the domain refuses duplicate labels.
