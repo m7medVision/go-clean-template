@@ -16,7 +16,7 @@ var (
 	// ErrOIDCIdentityTaken is a first SSO sign-in of an identity another sign-in has just created a
 	// user for: the race's loser signs in to the winner's user.
 	ErrOIDCIdentityTaken  = entity.NewError(entity.KindExists, "user already exists")
-	ErrInvalidCredentials = entity.NewError(entity.KindUnauthenticated, "invalid credentials")
+	ErrInvalidCredentials = entity.NewError(entity.KindUnauthenticated, "That email or password is wrong.")
 	ErrInvalidUsername    = entity.NewError(entity.KindInvalid, fmt.Sprintf("username must be %d–%d characters", MinUsernameLen, MaxUsernameLen))
 	ErrInvalidEmail       = entity.NewError(entity.KindInvalid, "email must be an address such as name@example.com")
 	ErrWeakPassword       = entity.NewError(entity.KindInvalid, fmt.Sprintf("password must be at least %d characters", MinPasswordLen))

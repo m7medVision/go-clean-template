@@ -28,7 +28,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		detail string
 	}{
 		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "invalid status transition"},
-		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "invalid credentials"},
+		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "task not found"},
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "user already exists"},

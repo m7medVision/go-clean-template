@@ -45,7 +45,10 @@ describe("bearer.onResponse", () => {
   });
 
   it("leaves bad credentials on /v1/auth to the form", async () => {
-    await respond("/v1/auth/login", 401, { status: 401, detail: "invalid credentials" });
+    await respond("/v1/auth/login", 401, {
+      status: 401,
+      detail: "That email or password is wrong.",
+    });
 
     expect(unauthorized).not.toHaveBeenCalled();
   });

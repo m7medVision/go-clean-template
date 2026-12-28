@@ -40,12 +40,14 @@ describe("the sign-in screen", () => {
   });
 
   it("shows the server's refusal for a wrong password and stays signed out", async () => {
-    onProblem("post", "/v1/auth/login", 401, "invalid email or password");
+    onProblem("post", "/v1/auth/login", 401, "That email or password is wrong.");
     const { user } = renderRoute("/login");
 
     await fillAndSubmit(user);
 
-    expect((await screen.findByRole("alert")).textContent).toContain("invalid email or password");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "That email or password is wrong.",
+    );
     expect(auth.token()).toBeNull();
   });
 

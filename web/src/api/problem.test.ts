@@ -13,9 +13,9 @@ describe("problemMessage", () => {
   });
 
   it("falls back to detail, then title", () => {
-    expect(problemMessage({ detail: "invalid credentials", title: "Unauthorized" })).toBe(
-      "invalid credentials",
-    );
+    expect(
+      problemMessage({ detail: "That email or password is wrong.", title: "Unauthorized" }),
+    ).toBe("That email or password is wrong.");
     expect(problemMessage({ title: "Conflict" })).toBe("Conflict");
   });
 

@@ -29,7 +29,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		msg  string
 	}{
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "invalid status transition"},
-		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "invalid credentials"},
+		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "task not found"},
 		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "user already exists"},

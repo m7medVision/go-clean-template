@@ -27,7 +27,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		msg  string
 	}{
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "invalid status transition"},
-		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "invalid credentials"},
+		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "task not found"},
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "user already exists"},

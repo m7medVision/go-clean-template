@@ -192,7 +192,11 @@ describe("addPasskey", () => {
   });
 
   it("stops at a wrong password, keeping the old token", async () => {
-    const wrong = { status: 401, title: "Unauthorized", detail: "invalid credentials" };
+    const wrong = {
+      status: 401,
+      title: "Unauthorized",
+      detail: "That email or password is wrong.",
+    };
     respond({ error: wrong });
 
     await expect(add({ reauth: { email: "a@b.co", password: "nope" } })).rejects.toEqual(wrong);
