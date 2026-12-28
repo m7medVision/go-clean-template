@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/apierr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
@@ -40,6 +41,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "sso provider unavailable"},
+		{exchangeentity.ErrRatesUnavailable, http.StatusBadGateway, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, http.StatusNotImplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, http.StatusTooManyRequests, "Too many attempts. Try again later."},
 		{errors.New("db down"), http.StatusInternalServerError, "internal server error"}, //nolint:err113 // a one-off error is the point

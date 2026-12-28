@@ -14,7 +14,7 @@ var (
 	ErrConversionNotFound  = entity.NewError(entity.KindNotFound, "conversion not found")
 	ErrUnsupportedCurrency = entity.NewError(entity.KindInvalid, "unsupported currency")
 	// ErrRatesUnavailable is a conversion while the rate provider cannot be reached or fails.
-	ErrRatesUnavailable = entity.NewError(entity.KindUpstream, "exchange rate provider unavailable")
+	ErrRatesUnavailable = entity.NewError(entity.KindUpstream, "Exchange rates are unavailable right now. Try again later.")
 	ErrInvalidAmount    = entity.NewError(entity.KindInvalid, fmt.Sprintf(
 		"amount must be positive, with at most %d digits before the point and %d after it", MaxAmountDigits, MaxAmountScale))
 )
