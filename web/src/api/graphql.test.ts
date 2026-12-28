@@ -40,13 +40,15 @@ describe("request", () => {
   });
 
   it("throws the first resolver error with its code", async () => {
-    respond({ errors: [{ message: "task not found", extensions: { code: "NOT_FOUND" } }] });
+    respond({
+      errors: [{ message: "That task could not be found.", extensions: { code: "NOT_FOUND" } }],
+    });
 
     const error = await request(Ping, { id: "1" }).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(GraphQLRequestError);
     expect((error as GraphQLRequestError).code).toBe("NOT_FOUND");
-    expect(problemMessage(error)).toBe("task not found");
+    expect(problemMessage(error)).toBe("That task could not be found.");
   });
 
   it("drops the session on UNAUTHENTICATED", async () => {

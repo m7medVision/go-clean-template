@@ -32,7 +32,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
-		{taskentity.ErrTaskNotFound, http.StatusNotFound, "task not found"},
+		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},

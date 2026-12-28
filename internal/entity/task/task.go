@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	ErrTaskNotFound           = entity.NewError(entity.KindNotFound, "task not found")
+	ErrTaskNotFound           = entity.NewError(entity.KindNotFound, "That task could not be found.")
 	ErrTaskForbidden          = entity.NewError(entity.KindForbidden, "forbidden")
 	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, fmt.Sprintf("title must be 1–%d characters", MaxTaskTitleLen))
 	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
