@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/m7medvision/go-clean-template/config"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -12,6 +13,16 @@ import (
 // refuses to start without either, or with a TRUSTED_PROXY that is no address, before it opens
 // anything.
 const _mongoURL = "mongodb://localhost:27017/app"
+
+func TestSeedWakeNotifiesTheRunner(t *testing.T) {
+	t.Parallel()
+
+	notified := false
+	err := seedWake{wake: func() { notified = true }}.Publish(t.Context(), "projection-wake", "1", []byte("1"))
+
+	require.NoError(t, err)
+	assert.True(t, notified)
+}
 
 func TestTheAppRefusesToStartWithoutItsSettings(t *testing.T) {
 	t.Parallel()

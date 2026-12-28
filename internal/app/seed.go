@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/m7medvision/go-clean-template/config"
 	"github.com/m7medvision/go-clean-template/internal/entity/catalog"
@@ -12,6 +13,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/seed"
 	"github.com/m7medvision/go-clean-template/pkg/antdb"
 	"github.com/m7medvision/go-clean-template/pkg/jwt"
+	"golang.org/x/sync/errgroup"
 )
 
 // Seed applies the schema, imports what predates event sourcing, and runs seeders against the buses
@@ -61,27 +63,44 @@ func Seed(ctx context.Context, cfg *config.Config, seeders []seed.Seeder) error 
 		return fmt.Errorf("app - Seed - registerHandlers: %w", err)
 	}
 
-	runner := projection.New(b.l, projection.NewStore(b.db, eventstore.NewReader(b.db, newCodec())),
-		cfg.CQRS.ProjectionPollInterval, cfg.CQRS.ProjectionBatchSize, subscribersOf(ps)...)
-
-	runCtx, stopRunner := context.WithCancel(ctx)
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		if runErr := runner.Run(runCtx); runErr != nil {
-			b.l.ErrorContext(ctx, "app - Seed - runner.Run", "error", runErr)
-		}
-	}()
+	stop := projectWhileSeeding(ctx, b, ps, cfg.CQRS.ProjectionPollInterval, cfg.CQRS.ProjectionBatchSize)
 
 	env := seed.Env{Buses: buses, Users: persistUserRepo.NewReadModel(b.db), Logger: b.l}
 	err = seed.Run(ctx, env, seeders)
 
-	stopRunner()
-	<-done
+	stop()
 
 	return err
+}
+
+// projectWhileSeeding runs the projectors and the outbox relay beside the seeders. The relay wakes
+// the runner in this process, so a write does not wait for the poll, and seeding needs no worker.
+func projectWhileSeeding(
+	ctx context.Context, b *bootstrap, ps []projection.Projector, pollInterval time.Duration, batchSize int,
+) func() {
+	events := projection.NewStore(b.db, eventstore.NewReader(b.db, newCodec()))
+	runner := projection.New(b.l, events, pollInterval, batchSize, subscribersOf(ps)...)
+
+	runCtx, stop := context.WithCancel(ctx)
+	g, runCtx := errgroup.WithContext(runCtx)
+	g.Go(func() error { return runner.Run(runCtx) })
+	g.Go(func() error { return projection.Relay(runCtx, b.db, seedWake{wake: events.Wake}, b.l) })
+
+	return func() {
+		stop()
+
+		if err := g.Wait(); err != nil {
+			b.l.ErrorContext(ctx, "app - Seed - projections", "error", err)
+		}
+	}
+}
+
+type seedWake struct{ wake func() }
+
+func (w seedWake) Publish(context.Context, string, string, []byte) error {
+	w.wake()
+
+	return nil
 }
 
 // prepareProjectors checks the projectors and creates the lock row each one takes while it runs.
