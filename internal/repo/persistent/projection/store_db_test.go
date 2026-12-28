@@ -173,7 +173,7 @@ func TestTwoClaimsDoNotTakeTheSameOutboxRow(t *testing.T) { //nolint:paralleltes
 	}
 
 	t.Cleanup(func() {
-		_, err := db.Context(context.Background()).Outboxes.Unfiltered().Delete(context.Background())
+		_, err := db.Context(context.Background()).Outboxes.AllRows().Delete(context.Background())
 		assert.NoError(t, err)
 	})
 
