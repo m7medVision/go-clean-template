@@ -11,7 +11,7 @@ import (
 
 var (
 	ErrInvalidPasskeyName = entity.NewError(entity.KindInvalid, fmt.Sprintf("passkey name must be at most %d characters", MaxPasskeyNameLen))
-	ErrPasskeyNotFound    = entity.NewError(entity.KindNotFound, "passkey not found")
+	ErrPasskeyNotFound    = entity.NewError(entity.KindNotFound, "That passkey could not be found.")
 	ErrPasskeyExists      = entity.NewError(entity.KindExists, "passkey already registered")
 	// ErrPasskeyCeremonyInvalid is a WebAuthn registration that cannot complete: a bad, expired or
 	// foreign ceremony token, or a credential response that does not verify against it.
