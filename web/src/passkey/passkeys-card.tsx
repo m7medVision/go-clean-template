@@ -5,14 +5,7 @@ import { useState } from "react";
 import { FormError } from "#/components/form/form-components";
 import { useAppForm, zodValidation } from "#/components/form/use-app-form";
 import { Button } from "#/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader } from "#/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +42,9 @@ export function PasskeysCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Passkeys</CardTitle>
+        <h2 data-slot="card-title" className="text-base leading-snug font-medium">
+          Passkeys
+        </h2>
         <CardDescription>Sign in with your fingerprint, face or device PIN.</CardDescription>
         {passkeysSupported() && (
           <CardAction>

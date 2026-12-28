@@ -11,7 +11,7 @@ import { DataTableViewOptions } from "#/components/data-table/view-options";
 import { FormError } from "#/components/form/form-components";
 import { useAppForm, zodValidation } from "#/components/form/use-app-form";
 import { Button } from "#/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "#/components/ui/card";
 import { exchangeHistoryKey, exchangeHistoryQuery, useConvert } from "#/exchange/api";
 import { type ConversionRow, conversionColumns, formatRateDate } from "#/exchange/columns";
 import { currencyName, currencyOptions, groupDigits } from "#/exchange/currencies";
@@ -76,7 +76,9 @@ function ConvertCard() {
   return (
     <Card className="mx-auto w-full max-w-3xl">
       <CardHeader>
-        <CardTitle>Convert</CardTitle>
+        <h2 data-slot="card-title" className="text-base leading-snug font-medium">
+          Convert
+        </h2>
         <CardDescription>Each conversion is saved to your history below.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

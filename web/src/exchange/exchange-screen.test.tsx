@@ -29,6 +29,7 @@ describe("the exchange screen", () => {
     renderRoute("/exchange");
 
     expect(await screen.findByRole("heading", { name: "Exchange" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Convert" })).toBeTruthy();
     expect(await screen.findByText(/1,?842\.5/)).toBeTruthy();
   });
 
