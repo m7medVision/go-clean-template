@@ -82,7 +82,7 @@ func (k Kind) LogLevel() (slog.Level, bool) {
 
 var (
 	// ErrAdminRequired is a request only a caller holding RoleAdmin may make.
-	ErrAdminRequired = newError(KindForbidden, "admin role required")
+	ErrAdminRequired = newError(KindForbidden, "You need an admin role for this.")
 	// ErrInvalidPage is a list asked for with a negative offset or a limit outside 0–MaxPageLimit.
 	ErrInvalidPage = newError(KindInvalid,
 		fmt.Sprintf("limit must be 0–%d (0 means %d) and offset at least 0", MaxPageLimit, DefaultPageLimit))

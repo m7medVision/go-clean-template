@@ -31,6 +31,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "invalid status transition"},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
+		{entity.ErrAdminRequired, codes.PermissionDenied, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "task not found"},
 		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "An account with this email or username already exists."},
 		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
