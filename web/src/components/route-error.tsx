@@ -3,6 +3,7 @@ import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-route
 import { useEffect } from "react";
 
 import { problemMessage } from "#/api/problem";
+import { auth } from "#/auth/token";
 import { Button } from "#/components/ui/button";
 import { reportError } from "#/lib/error-tracking";
 
@@ -32,12 +33,18 @@ export function RouteError({ error, reset }: Pick<ErrorComponentProps, "error" |
 }
 
 export function RouteNotFound() {
+  const signedIn = Boolean(auth.token());
+
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
       <p className="text-muted-foreground">There is nothing at this address.</p>
       <Button variant="outline" asChild>
-        <Link to="/tasks">Back to your tasks</Link>
+        {signedIn ? (
+          <Link to="/tasks">Back to your tasks</Link>
+        ) : (
+          <Link to="/login">Back to sign in</Link>
+        )}
       </Button>
     </div>
   );

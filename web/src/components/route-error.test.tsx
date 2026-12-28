@@ -8,6 +8,8 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+import { auth } from "#/auth/token";
+import { signInAs } from "#/testing/session";
 import { RouteError, RouteNotFound } from "./route-error";
 
 const noop = () => {};
@@ -40,18 +42,36 @@ describe("RouteError", () => {
 });
 
 describe("RouteNotFound", () => {
-  it("links back to the tasks", async () => {
+  const notFoundHtml = async () => {
     const root = createRootRoute({ component: RouteNotFound });
     const tasks = createRoute({ getParentRoute: () => root, path: "/tasks" });
+    const login = createRoute({ getParentRoute: () => root, path: "/login" });
     const router = createRouter({
-      routeTree: root.addChildren([tasks]),
-      history: createMemoryHistory({ initialEntries: ["/tasks"] }),
+      routeTree: root.addChildren([tasks, login]),
+      history: createMemoryHistory({ initialEntries: ["/missing"] }),
     });
     await router.load();
 
-    const html = renderToStaticMarkup(<RouterProvider router={router} />);
+    return renderToStaticMarkup(<RouterProvider router={router} />);
+  };
+
+  it("links a signed-out visitor to sign in", async () => {
+    auth.clear();
+
+    const html = await notFoundHtml();
 
     expect(html).toContain("Page not found");
+    expect(html).toContain("Back to sign in");
+    expect(html).toContain('href="/login"');
+    expect(html).not.toContain('href="/tasks"');
+  });
+
+  it("links a signed-in visitor back to the tasks", async () => {
+    signInAs();
+
+    const html = await notFoundHtml();
+
+    expect(html).toContain("Back to your tasks");
     expect(html).toContain('href="/tasks"');
   });
 });
