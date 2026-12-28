@@ -40,8 +40,15 @@ function AuthedLayout() {
 
   return (
     <SidebarProvider>
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:inset-x-0 focus:top-0 focus:z-50 focus:flex focus:h-14 focus:items-center focus:border-b focus:border-border focus:bg-background focus:px-4 focus:text-sm focus:ring-2 focus:ring-ring focus:ring-inset"
+        onClick={() => document.getElementById("content")?.focus()}
+      >
+        Skip to content
+      </a>
       <AppSidebar onLogout={logout} />
-      <SidebarInset>
+      <SidebarInset id="content" tabIndex={-1}>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator
