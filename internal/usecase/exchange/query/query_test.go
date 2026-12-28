@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/m7medvision/go-clean-template/internal/entity"
 	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	"github.com/m7medvision/go-clean-template/internal/repo/repomock"
 	"github.com/m7medvision/go-clean-template/internal/usecase/exchange/query"
@@ -26,4 +27,18 @@ func TestGetConversionReadsTheCallersConversionOnly(t *testing.T) {
 
 	_, err = h.Handle(context.Background(), query.GetConversion{UserID: "u2", ConversionID: "c1"})
 	require.ErrorIs(t, err, exchangeentity.ErrConversionNotFound, "another user's conversion, as one that does not exist")
+}
+
+func TestGetExchangeHistoryTrimsTheSearch(t *testing.T) {
+	t.Parallel()
+
+	page := entity.List[exchangeentity.Conversion]{Total: 1, Items: []exchangeentity.Conversion{{From: "OMR", To: "CNY"}}}
+	history := repomock.NewMockExchangeReadModel(gomock.NewController(t))
+	history.EXPECT().History(gomock.Any(), "u1", "CNY", entity.Page{Limit: 10}).Return(page, nil)
+
+	got, err := query.GetExchangeHistoryHandler{Exchanges: history}.
+		Handle(context.Background(), query.GetExchangeHistory{UserID: "u1", Search: "  CNY  ", Limit: 10})
+
+	require.NoError(t, err)
+	assert.Equal(t, page, got)
 }

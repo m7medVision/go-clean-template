@@ -32,6 +32,7 @@ export type UpdateTaskInput = {
 };
 
 export type ExchangeHistoryQueryVariables = Exact<{
+  search?: string | null | undefined;
   limit: number;
   offset: number;
 }>;
@@ -117,8 +118,8 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const ExchangeHistoryDocument = new TypedDocumentString(`
-    query ExchangeHistory($limit: Int!, $offset: Int!) {
-  exchangeHistory(limit: $limit, offset: $offset) {
+    query ExchangeHistory($search: String, $limit: Int!, $offset: Int!) {
+  exchangeHistory(search: $search, limit: $limit, offset: $offset) {
     total
     conversions {
       from

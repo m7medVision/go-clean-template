@@ -2,7 +2,7 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import type { ExchangeHistoryQuery } from "#/graphql/graphql";
+import type { ExchangeHistoryQuery, ExchangeHistoryQueryVariables } from "#/graphql/graphql";
 import { onOperation, onProblem, onRest } from "#/testing/handlers";
 import { renderRoute } from "#/testing/render";
 import { signInAs } from "#/testing/session";
@@ -70,5 +70,42 @@ describe("the exchange screen", () => {
     await user.click(screen.getByRole("button", { name: "Convert" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("rate provider");
+  });
+
+  it("asks the server for a conversion that is not on this page", async () => {
+    const history: Conversion[] = Array.from({ length: 10 }, (_, i) => ({
+      ...conversion,
+      from: "USD",
+      to: "EUR",
+      amount: String(i + 1),
+      result: String(i + 1),
+    }));
+    history.push({ ...conversion, from: "OMR", to: "CNY" });
+    onOperation<ExchangeHistoryQuery, ExchangeHistoryQueryVariables>(
+      "ExchangeHistory",
+      ({ search, limit, offset }) => {
+        const term = search?.trim().toLowerCase() ?? "";
+        const matched = term
+          ? history.filter(
+              (row) => row.from.toLowerCase().includes(term) || row.to.toLowerCase().includes(term),
+            )
+          : history;
+
+        return {
+          exchangeHistory: {
+            total: matched.length,
+            conversions: matched.slice(offset, offset + limit),
+          },
+        };
+      },
+    );
+    const { user } = renderRoute("/exchange");
+    await screen.findByRole("heading", { name: "History" });
+    expect(screen.getAllByText("US Dollar to Euro")).toHaveLength(10);
+
+    await user.type(screen.getByRole("searchbox", { name: "Search conversions" }), "CNY");
+
+    expect(await screen.findByText("Omani Rial to Chinese Yuan")).toBeTruthy();
+    expect(screen.queryByText("US Dollar to Euro")).toBeNull();
   });
 });

@@ -58,11 +58,12 @@ func TestExchangeHistory(t *testing.T) {
 	}}
 	handler := newRouter(exchange)
 
-	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/exchange/history?limit=5&offset=10", resttest.Token(t), "")
+	resp := resttest.Do(t.Context(), handler, http.MethodGet, "/v1/exchange/history?limit=5&offset=10&search=CNY", resttest.Token(t), "")
 	require.Equal(t, http.StatusOK, resp.Code)
 	assert.JSONEq(t,
 		`{"history":[{"from":"EUR","to":"USD","amount":"1","rate":"1.1225","result":"1.12","rate_date":"2026-10-19"}],"total":11}`,
 		resp.Body.String())
 	assert.Equal(t, 5, exchange.gotLimit)
 	assert.Equal(t, 10, exchange.gotOffset)
+	assert.Equal(t, "CNY", exchange.gotSearch)
 }

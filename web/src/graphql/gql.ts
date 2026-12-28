@@ -15,7 +15,7 @@ import * as types from './graphql';
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  query ExchangeHistory($limit: Int!, $offset: Int!) {\n    exchangeHistory(limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n": typeof types.ExchangeHistoryDocument,
+    "\n  query ExchangeHistory($search: String, $limit: Int!, $offset: Int!) {\n    exchangeHistory(search: $search, limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n": typeof types.ExchangeHistoryDocument,
     "\n  query Tasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {\n    tasks(status: $status, search: $search, limit: $limit, offset: $offset) {\n      total\n      tasks {\n        id\n        title\n        description\n        status\n        createdAt\n        updatedAt\n        attributes {\n          priority\n          estimate\n          labels\n        }\n      }\n    }\n  }\n": typeof types.TasksDocument,
     "\n  query AllTasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {\n    allTasks(status: $status, search: $search, limit: $limit, offset: $offset) {\n      total\n      tasks {\n        id\n        userId\n        title\n        status\n        createdAt\n      }\n    }\n  }\n": typeof types.AllTasksDocument,
     "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n    }\n  }\n": typeof types.CreateTaskDocument,
@@ -25,7 +25,7 @@ type Documents = {
     "\n  mutation DeleteTask($id: ID!) {\n    deleteTask(id: $id)\n  }\n": typeof types.DeleteTaskDocument,
 };
 const documents: Documents = {
-    "\n  query ExchangeHistory($limit: Int!, $offset: Int!) {\n    exchangeHistory(limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n": types.ExchangeHistoryDocument,
+    "\n  query ExchangeHistory($search: String, $limit: Int!, $offset: Int!) {\n    exchangeHistory(search: $search, limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n": types.ExchangeHistoryDocument,
     "\n  query Tasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {\n    tasks(status: $status, search: $search, limit: $limit, offset: $offset) {\n      total\n      tasks {\n        id\n        title\n        description\n        status\n        createdAt\n        updatedAt\n        attributes {\n          priority\n          estimate\n          labels\n        }\n      }\n    }\n  }\n": types.TasksDocument,
     "\n  query AllTasks($status: TaskStatus, $search: String, $limit: Int!, $offset: Int!) {\n    allTasks(status: $status, search: $search, limit: $limit, offset: $offset) {\n      total\n      tasks {\n        id\n        userId\n        title\n        status\n        createdAt\n      }\n    }\n  }\n": types.AllTasksDocument,
     "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n    }\n  }\n": types.CreateTaskDocument,
@@ -38,7 +38,7 @@ const documents: Documents = {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ExchangeHistory($limit: Int!, $offset: Int!) {\n    exchangeHistory(limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n"): typeof import('./graphql').ExchangeHistoryDocument;
+export function graphql(source: "\n  query ExchangeHistory($search: String, $limit: Int!, $offset: Int!) {\n    exchangeHistory(search: $search, limit: $limit, offset: $offset) {\n      total\n      conversions {\n        from\n        to\n        amount\n        rate\n        result\n        rateDate\n      }\n    }\n  }\n"): typeof import('./graphql').ExchangeHistoryDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

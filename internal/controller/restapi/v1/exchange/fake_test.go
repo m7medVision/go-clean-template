@@ -18,8 +18,8 @@ import (
 type fakeExchange struct {
 	converted exchangeentity.Conversion
 
-	// gotLimit and gotOffset record what GetExchangeHistory was asked.
 	gotLimit, gotOffset int
+	gotSearch           string
 }
 
 func (f *fakeExchange) buses() cqrs.Buses {
@@ -33,7 +33,7 @@ func (f *fakeExchange) buses() cqrs.Buses {
 		func(context.Context, query.GetConversion) (exchangeentity.Conversion, error) { return f.converted, nil }))
 	cqrs.HandleQuery(b.Queries, cqrs.HandlerFunc[query.GetExchangeHistory, entity.List[exchangeentity.Conversion]](
 		func(_ context.Context, q query.GetExchangeHistory) (entity.List[exchangeentity.Conversion], error) {
-			f.gotLimit, f.gotOffset = q.Limit, q.Offset
+			f.gotLimit, f.gotOffset, f.gotSearch = q.Limit, q.Offset, q.Search
 
 			return entity.List[exchangeentity.Conversion]{Items: []exchangeentity.Conversion{f.converted}, Total: 11}, nil
 		}))

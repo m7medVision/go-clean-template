@@ -59,7 +59,7 @@ type ComplexityRoot struct {
 
 	Query struct {
 		AllTasks        func(childComplexity int, status *task.TaskStatus, search *string, limit int, offset int) int
-		ExchangeHistory func(childComplexity int, limit int, offset int) int
+		ExchangeHistory func(childComplexity int, search *string, limit int, offset int) int
 		Flags           func(childComplexity int) int
 		Task            func(childComplexity int, id string) int
 		Tasks           func(childComplexity int, status *task.TaskStatus, search *string, limit int, offset int) int
@@ -236,7 +236,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.ExchangeHistory(childComplexity, args["limit"].(int), args["offset"].(int)), true
+		return e.ComplexityRoot.Query.ExchangeHistory(childComplexity, args["search"].(*string), args["limit"].(int), args["offset"].(int)), true
 	case "Query.flags":
 		if e.ComplexityRoot.Query.Flags == nil {
 			break
@@ -453,7 +453,7 @@ extend type Mutation {
 `, BuiltIn: false},
 	{Name: "../schema/exchange_history.graphqls", Input: `extend type Query {
   "One page of the caller's conversions, newest first. limit is 1–100."
-  exchangeHistory(limit: Int! = 10, offset: Int! = 0): ConversionList!
+  exchangeHistory(search: String, limit: Int! = 10, offset: Int! = 0): ConversionList!
 }
 `, BuiltIn: false},
 	{Name: "../schema/exchange_types.graphqls", Input: `"""

@@ -29,7 +29,7 @@ type MutationResolver interface {
 }
 type QueryResolver interface {
 	AllTasks(ctx context.Context, status *task1.TaskStatus, search *string, limit int, offset int) (*model.TaskList, error)
-	ExchangeHistory(ctx context.Context, limit int, offset int) (*model.ConversionList, error)
+	ExchangeHistory(ctx context.Context, search *string, limit int, offset int) (*model.ConversionList, error)
 	Flags(ctx context.Context) (*flag.FlagValues, error)
 	Task(ctx context.Context, id string) (*task.TaskWithAttributes, error)
 	Tasks(ctx context.Context, status *task1.TaskStatus, search *string, limit int, offset int) (*model.TaskList, error)
@@ -188,22 +188,30 @@ func (ec *executionContext) field_Query_allTasks_args(ctx context.Context, rawAr
 func (ec *executionContext) field_Query_exchangeHistory_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "search",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["search"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["limit"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
+	args["limit"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "offset",
 		func(ctx context.Context, v any) (int, error) {
 			return ec.unmarshalNInt2int(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["offset"] = arg1
+	args["offset"] = arg2
 	return args, nil
 }
 
@@ -537,7 +545,7 @@ func (ec *executionContext) _Query_exchangeHistory(ctx context.Context, field gr
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().ExchangeHistory(ctx, fc.Args["limit"].(int), fc.Args["offset"].(int))
+			return ec.Resolvers.Query().ExchangeHistory(ctx, fc.Args["search"].(*string), fc.Args["limit"].(int), fc.Args["offset"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ConversionList) graphql.Marshaler {

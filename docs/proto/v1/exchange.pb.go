@@ -169,6 +169,7 @@ type GetExchangeHistoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"` // page size; 0 means 10
 	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	Search        string                 `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -215,6 +216,13 @@ func (x *GetExchangeHistoryRequest) GetOffset() int32 {
 		return x.Offset
 	}
 	return 0
+}
+
+func (x *GetExchangeHistoryRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
 }
 
 type ExchangeHistoryResponse struct {
@@ -284,10 +292,11 @@ const file_docs_proto_v1_exchange_proto_rawDesc = "" +
 	"\x06amount\x18\x03 \x01(\tR\x06amount\x12\x12\n" +
 	"\x04rate\x18\x04 \x01(\tR\x04rate\x12\x16\n" +
 	"\x06result\x18\x05 \x01(\tR\x06result\x12\x1b\n" +
-	"\trate_date\x18\x06 \x01(\tR\brateDate\"I\n" +
+	"\trate_date\x18\x06 \x01(\tR\brateDate\"a\n" +
 	"\x19GetExchangeHistoryRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\"f\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"f\n" +
 	"\x17ExchangeHistoryResponse\x125\n" +
 	"\ahistory\x18\x01 \x03(\v2\x1b.grpc.v1.ConversionResponseR\ahistory\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total2\xa6\x01\n" +

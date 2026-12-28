@@ -16,6 +16,7 @@ type fakeExchange struct {
 	history             entity.List[exchangeentity.Conversion]
 	called              bool
 	gotLimit, gotOffset int
+	gotSearch           string
 }
 
 func (f *fakeExchange) buses() cqrs.Buses {
@@ -23,7 +24,7 @@ func (f *fakeExchange) buses() cqrs.Buses {
 	cqrs.HandleQuery(qs, cqrs.HandlerFunc[query.GetExchangeHistory, entity.List[exchangeentity.Conversion]](
 		func(_ context.Context, q query.GetExchangeHistory) (entity.List[exchangeentity.Conversion], error) {
 			f.called = true
-			f.gotLimit, f.gotOffset = q.Limit, q.Offset
+			f.gotLimit, f.gotOffset, f.gotSearch = q.Limit, q.Offset, q.Search
 
 			return f.history, nil
 		}))

@@ -60,18 +60,18 @@ func (mr *MockExchangeReadModelMockRecorder) Conversion(ctx, conversionID any) *
 }
 
 // History mocks base method.
-func (m *MockExchangeReadModel) History(ctx context.Context, userID string, page entity.Page) (entity.List[exchange.Conversion], error) {
+func (m *MockExchangeReadModel) History(ctx context.Context, userID, search string, page entity.Page) (entity.List[exchange.Conversion], error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "History", ctx, userID, page)
+	ret := m.ctrl.Call(m, "History", ctx, userID, search, page)
 	ret0, _ := ret[0].(entity.List[exchange.Conversion])
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // History indicates an expected call of History.
-func (mr *MockExchangeReadModelMockRecorder) History(ctx, userID, page any) *gomock.Call {
+func (mr *MockExchangeReadModelMockRecorder) History(ctx, userID, search, page any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "History", reflect.TypeOf((*MockExchangeReadModel)(nil).History), ctx, userID, page)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "History", reflect.TypeOf((*MockExchangeReadModel)(nil).History), ctx, userID, search, page)
 }
 
 // MockExchangeWebAPI is a mock of ExchangeWebAPI interface.

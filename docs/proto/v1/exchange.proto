@@ -29,6 +29,7 @@ message ConversionResponse {
 message GetExchangeHistoryRequest {
   int32 limit = 1;  // page size; 0 means 10
   int32 offset = 2;
+  string search = 3;
 }
 
 message ExchangeHistoryResponse {

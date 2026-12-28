@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/m7medvision/go-clean-template/internal/entity"
@@ -53,13 +54,23 @@ func (r *Repo) Conversion(ctx context.Context, conversionID string) (exchangeent
 }
 
 // History returns one page of the user's conversions, newest first, and their total count.
-func (r *Repo) History(ctx context.Context, userID string, page entity.Page) (entity.List[exchangeentity.Conversion], error) {
+func (r *Repo) History(
+	ctx context.Context, userID, search string, page entity.Page,
+) (entity.List[exchangeentity.Conversion], error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
 		return entity.List[exchangeentity.Conversion]{}, fmt.Errorf("ExchangeReadModel - History - uuid.Parse: %w", err)
 	}
 
 	q := r.db.Context(ctx).ExchangeHistories.Where(ant.Eq(&models.ExchangeHistories.UserID, id))
+
+	if search != "" {
+		pattern := containsPattern(search)
+		q = q.Where(ant.Or(
+			ant.ILike(&models.ExchangeHistories.FromCurrency, pattern),
+			ant.ILike(&models.ExchangeHistories.ToCurrency, pattern),
+		))
+	}
 
 	total, err := q.Count(ctx)
 	if err != nil {
@@ -90,4 +101,10 @@ func (r *Repo) History(ctx context.Context, userID string, page entity.Page) (en
 	}
 
 	return entity.List[exchangeentity.Conversion]{Items: history, Total: int(total)}, nil
+}
+
+func containsPattern(search string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search)
+
+	return "%" + escaped + "%"
 }

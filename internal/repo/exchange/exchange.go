@@ -13,11 +13,12 @@ import (
 
 type (
 	// ExchangeReadModel reads exchange_history, which only the exchange projector writes. History is
-	// one page of the user's conversions, newest first, and their total count. Conversion of a
+	// one page of the user's conversions, newest first, matching Search when it is set, and their
+	// total count. Conversion of a
 	// missing conversion, or of an ID that is not a UUID, is exchangeentity.ErrConversionNotFound; whether
 	// the caller may read it is exchangeentity.Conversion's rule.
 	ExchangeReadModel interface {
-		History(ctx context.Context, userID string, page entity.Page) (entity.List[exchangeentity.Conversion], error)
+		History(ctx context.Context, userID, search string, page entity.Page) (entity.List[exchangeentity.Conversion], error)
 		Conversion(ctx context.Context, conversionID string) (exchangeentity.Conversion, error)
 	}
 

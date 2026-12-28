@@ -1258,6 +1258,7 @@ export interface operations {
     "exchange-history": {
         parameters: {
             query?: {
+                search?: string;
                 limit?: number;
                 offset?: number;
             };

@@ -23,7 +23,9 @@ func (h *Handler) GetHistory(
 	userID := authn.MustCaller(ctx).UserID
 
 	history, err := cqrs.SendQuery(ctx, h.Queries,
-		query.GetExchangeHistory{UserID: userID, Limit: int(req.GetLimit()), Offset: int(req.GetOffset())})
+		query.GetExchangeHistory{
+			UserID: userID, Search: req.GetSearch(), Limit: int(req.GetLimit()), Offset: int(req.GetOffset()),
+		})
 	if err != nil {
 		return nil, rpcerr.Status(ctx, h.Log, err, "GetHistory")
 	}

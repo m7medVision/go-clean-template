@@ -7,8 +7,8 @@ import type { ExchangeHistoryQueryVariables } from "#/graphql/graphql";
 // form, so it posts to REST.
 
 const ExchangeHistoryQuery = graphql(`
-  query ExchangeHistory($limit: Int!, $offset: Int!) {
-    exchangeHistory(limit: $limit, offset: $offset) {
+  query ExchangeHistory($search: String, $limit: Int!, $offset: Int!) {
+    exchangeHistory(search: $search, limit: $limit, offset: $offset) {
       total
       conversions {
         from

@@ -17,6 +17,8 @@ var (
 	ErrRatesUnavailable = entity.NewError(entity.KindUpstream, "exchange rate provider unavailable")
 	ErrInvalidAmount    = entity.NewError(entity.KindInvalid, fmt.Sprintf(
 		"amount must be positive, with at most %d digits before the point and %d after it", MaxAmountDigits, MaxAmountScale))
+	ErrInvalidExchangeSearch = entity.NewError(entity.KindInvalid, fmt.Sprintf(
+		"search must be at most %d characters", MaxExchangeSearchLen))
 )
 
 const (
@@ -24,8 +26,9 @@ const (
 	_resultScale = 2
 	// MaxAmountDigits and MaxAmountScale bound an amount to convert: at most 15 digits before the
 	// point and 8 after it.
-	MaxAmountDigits = 15
-	MaxAmountScale  = 8
+	MaxAmountDigits      = 15
+	MaxAmountScale       = 8
+	MaxExchangeSearchLen = 255
 )
 
 // Conversion is an amount converted from one currency to another at a reference rate, for UserID

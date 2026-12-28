@@ -25,14 +25,19 @@ func New(b cqrs.Buses, l *slog.Logger) Query {
 	return Query{qs: b.Queries, l: l}
 }
 
-func (q Query) ExchangeHistory(ctx context.Context, limit, offset int) (*model.ConversionList, error) {
+func (q Query) ExchangeHistory(ctx context.Context, search *string, limit, offset int) (*model.ConversionList, error) {
 	caller, err := middleware.Caller(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	term := ""
+	if search != nil {
+		term = *search
+	}
+
 	history, err := cqrs.SendQuery(ctx, q.qs,
-		query.GetExchangeHistory{UserID: caller.UserID, Limit: limit, Offset: offset})
+		query.GetExchangeHistory{UserID: caller.UserID, Search: term, Limit: limit, Offset: offset})
 	if err != nil {
 		return nil, gqlerr.Map(ctx, q.l, err, "exchangeHistory")
 	}

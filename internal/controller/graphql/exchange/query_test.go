@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const _exchangeHistory = `query { exchangeHistory(limit: 5, offset: 10) {
+const _exchangeHistory = `query { exchangeHistory(limit: 5, offset: 10, search: "CNY") {
 	total conversions { from to amount rate result rateDate } } }`
 
 func TestExchangeHistory(t *testing.T) {
@@ -32,6 +32,7 @@ func TestExchangeHistory(t *testing.T) {
 		`"rate":"17.406483","result":"1742.39","rateDate":"2026-10-19"}]}`, string(resp.Data["exchangeHistory"]))
 	assert.Equal(t, 5, ex.gotLimit)
 	assert.Equal(t, 10, ex.gotOffset)
+	assert.Equal(t, "CNY", ex.gotSearch)
 }
 
 func TestExchangeHistoryUnauthenticated(t *testing.T) {

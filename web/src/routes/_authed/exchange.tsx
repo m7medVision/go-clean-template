@@ -19,17 +19,25 @@ import { convertSchema } from "#/exchange/schema";
 
 const _pageSize = 10;
 
-type ExchangeSearch = { page?: number };
+type ExchangeSearch = { page?: number; q?: string };
 
-const historyQuery = ({ page = 1 }: ExchangeSearch) =>
-  exchangeHistoryQuery({ limit: _pageSize, offset: (page - 1) * _pageSize });
+const historyQuery = ({ page = 1, q }: ExchangeSearch) =>
+  exchangeHistoryQuery({
+    search: q?.trim() ? q.trim() : undefined,
+    limit: _pageSize,
+    offset: (page - 1) * _pageSize,
+  });
 
 export const Route = createFileRoute("/_authed/exchange")({
   staticData: { title: "Exchange" },
   validateSearch: (search: Record<string, unknown>): ExchangeSearch => {
     const page = Number(search.page);
+    const q = typeof search.q === "string" ? search.q : "";
 
-    return { page: Number.isInteger(page) && page > 1 ? page : undefined };
+    return {
+      page: Number.isInteger(page) && page > 1 ? page : undefined,
+      q: q.trim() ? q : undefined,
+    };
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(historyQuery(deps)),
@@ -167,9 +175,13 @@ function History() {
       pageSize: _pageSize,
       rowCount: data.exchangeHistory.total,
       onPageChange: (pageIndex) =>
-        void navigate({ search: { page: pageIndex > 0 ? pageIndex + 1 : undefined } }),
+        void navigate({
+          search: (prev) => ({ ...prev, page: pageIndex > 0 ? pageIndex + 1 : undefined }),
+        }),
     },
   });
+
+  const filtering = Boolean(search.q?.trim());
 
   return (
     <section className="space-y-4" aria-labelledby="history-heading">
@@ -177,14 +189,27 @@ function History() {
         History
       </h2>
       <div className="flex flex-wrap items-center gap-3">
-        <DataTableSearch table={table} placeholder="Search conversions" />
+        <DataTableSearch
+          table={table}
+          placeholder="Search conversions"
+          value={search.q ?? ""}
+          onValueChange={(value) =>
+            void navigate({
+              search: (prev) => ({
+                ...prev,
+                q: value.trim() ? value : undefined,
+                page: undefined,
+              }),
+            })
+          }
+        />
         <DataTableViewOptions table={table} />
       </div>
       <DataTable
         table={table}
         empty={
-          table.state.globalFilter
-            ? "No conversions on this page match your search."
+          filtering
+            ? "No conversions match your search."
             : "No conversions yet. Convert an amount to start your history."
         }
       />

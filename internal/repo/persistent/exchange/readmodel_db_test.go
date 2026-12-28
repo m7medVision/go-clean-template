@@ -114,7 +114,7 @@ func TestHistoryReadsTheUsersConversionsNewestFirst(t *testing.T) {
 	newer := store(t, db, userID, uuid.New(), at)
 	store(t, db, uuid.New(), uuid.New(), at)
 
-	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), entity.Page{})
+	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), "", entity.Page{})
 
 	require.NoError(t, err)
 	assert.Equal(t, 2, got.Total)
@@ -131,9 +131,71 @@ func TestHistoryReadsOnePage(t *testing.T) {
 	middle := store(t, db, userID, uuid.New(), at.Add(-time.Hour))
 	store(t, db, userID, uuid.New(), at)
 
-	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), entity.Page{Limit: 1, Offset: 1})
+	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), "", entity.Page{Limit: 1, Offset: 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, got.Total)
 	assertConversions(t, []exchangeentity.Conversion{middle}, got.Items)
+}
+
+func storePair(
+	t *testing.T, db *antdb.DB, userID uuid.UUID, from, to string, at time.Time,
+) exchangeentity.Conversion {
+	t.Helper()
+
+	ctx := t.Context()
+	at = at.UTC().Truncate(time.Microsecond)
+	conversionID := uuid.New()
+
+	row := models.ExchangeHistory{
+		ConversionID: &conversionID,
+		UserID:       userID,
+		FromCurrency: from,
+		ToCurrency:   to,
+		Amount:       decimal.RequireFromString("10.50"),
+		Rate:         decimal.RequireFromString("1.10"),
+		Result:       decimal.RequireFromString("11.55"),
+		RateDate:     at.Truncate(24 * time.Hour),
+		CreatedAt:    at,
+	}
+
+	require.NoError(t, db.Context(ctx).ExchangeHistories.Insert(ctx, &row))
+
+	return exchangeentity.Conversion{
+		UserID: userID.String(), From: row.FromCurrency, To: row.ToCurrency, Amount: row.Amount,
+		Rate: row.Rate, Result: row.Result, RateDate: row.RateDate,
+	}
+}
+
+func TestHistoryFindsAConversionByCurrencyAcrossPages(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	storePair(t, db, userID, "USD", "EUR", at)
+	wanted := storePair(t, db, userID, "OMR", "CNY", at.Add(-time.Hour))
+	storePair(t, db, uuid.New(), "OMR", "CNY", at)
+
+	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), "cny", entity.Page{Limit: 1})
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, got.Total)
+	assertConversions(t, []exchangeentity.Conversion{wanted}, got.Items)
+}
+
+func TestHistorySearchTreatsWildcardsAsLiterals(t *testing.T) {
+	t.Parallel()
+
+	ctx, db, userID := readModel(t)
+	at := time.Now().UTC()
+
+	storePair(t, db, userID, "EUR", "USD", at)
+	storePair(t, db, userID, "GBP", "JPY", at.Add(-time.Minute))
+
+	got, err := exchange.NewReadModel(db).History(ctx, userID.String(), "%", entity.Page{})
+
+	require.NoError(t, err)
+	assert.Equal(t, 0, got.Total)
+	assert.Empty(t, got.Items)
 }

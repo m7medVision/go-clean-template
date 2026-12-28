@@ -15,8 +15,9 @@ import (
 )
 
 type exchangeHistoryInput struct {
-	Limit  int `query:"limit" default:"10" minimum:"1" maximum:"100"`
-	Offset int `query:"offset" default:"0" minimum:"0"`
+	Search string `query:"search" required:"false" maxLength:"255" example:"CNY"`
+	Limit  int    `query:"limit" default:"10" minimum:"1" maximum:"100"`
+	Offset int    `query:"offset" default:"0" minimum:"0"`
 }
 
 type exchangeHistoryOutput struct {
@@ -38,7 +39,7 @@ func Mount(h *httpapi.Handler, api huma.API) {
 		userID := authn.MustCaller(ctx).UserID
 
 		history, err := cqrs.SendQuery(ctx, h.Queries,
-			query.GetExchangeHistory{UserID: userID, Limit: input.Limit, Offset: input.Offset})
+			query.GetExchangeHistory{UserID: userID, Search: input.Search, Limit: input.Limit, Offset: input.Offset})
 		if err != nil {
 			return nil, apierr.Problem(ctx, h.Log, err, "exchangeHistory")
 		}

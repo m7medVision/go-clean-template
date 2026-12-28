@@ -1445,6 +1445,18 @@
           {
             "explode": false,
             "in": "query",
+            "name": "search",
+            "schema": {
+              "examples": [
+                "CNY"
+              ],
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 10,
