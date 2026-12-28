@@ -10,6 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/rpcerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
@@ -32,6 +33,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},
+		{passkeyentity.ErrPasskeyLoginInvalid, codes.Unauthenticated, "This passkey sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
 		{entity.ErrAdminRequired, codes.PermissionDenied, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "That task could not be found."},
