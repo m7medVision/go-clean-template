@@ -28,7 +28,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		code codes.Code
 		msg  string
 	}{
-		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "invalid status transition"},
+		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},

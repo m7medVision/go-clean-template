@@ -15,7 +15,7 @@ var (
 	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, fmt.Sprintf("title must be 1–%d characters", MaxTaskTitleLen))
 	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
 	ErrInvalidTaskStatus      = entity.NewError(entity.KindInvalid, "invalid task status")
-	ErrInvalidTransition      = entity.NewError(entity.KindInvalid, "invalid status transition")
+	ErrInvalidTransition      = entity.NewError(entity.KindInvalid, "That task cannot move to that status.")
 	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "priority must be low, medium or high")
 	ErrInvalidTaskEstimate    = entity.NewError(entity.KindInvalid, "estimate must be 0.5–200 hours")
 	ErrInvalidTaskLabels      = entity.NewError(entity.KindInvalid, "labels must be at most 10, each 1–30 characters, with no duplicates")

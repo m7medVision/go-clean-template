@@ -47,7 +47,7 @@ func TestTransitionTask(t *testing.T) {
 	resp = do(t, &fakeTask{err: taskentity.ErrInvalidTransition}, true, query, nil)
 
 	assert.Equal(t, "BAD_USER_INPUT", resp.Code(t))
-	assert.Equal(t, "invalid status transition", resp.Errors[0].Message)
+	assert.Equal(t, "That task cannot move to that status.", resp.Errors[0].Message)
 }
 
 func TestDeleteTask(t *testing.T) {
