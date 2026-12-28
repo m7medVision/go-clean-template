@@ -1,6 +1,14 @@
 ifneq ($(wildcard .env),)
 include .env
 export
+MISSING_ENV_KEYS := $(shell awk -F= '\
+  FNR==NR { if ($$0 ~ /^[A-Za-z_][A-Za-z0-9_]*=/) example[$$1]=1; next }\
+  $$0 ~ /^[A-Za-z_][A-Za-z0-9_]*=/ { have[$$1]=1 }\
+  END { for (k in example) if (!(k in have)) print k }\
+' .env.example .env | sort | tr '\n' ' ')
+ifneq ($(strip $(MISSING_ENV_KEYS)),)
+$(warning WARNING: .env is missing keys from .env.example: $(MISSING_ENV_KEYS))
+endif
 else
 $(warning WARNING: .env file not found! Using .env.example)
 include .env.example
