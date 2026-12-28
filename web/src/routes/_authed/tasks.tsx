@@ -18,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { tasksKey, tasksQuery, transitionTask } from "#/tasks/api";
 import { type TaskRowActions, taskColumns } from "#/tasks/columns";
 import { type Task, type TaskStatus, isTaskStatus, statusLabel, statuses } from "#/tasks/status";
@@ -117,14 +116,6 @@ function Tasks() {
       </div>
 
       <div className="space-y-4">
-        <Tabs value="all">
-          <TabsList variant="line" className="h-auto w-full justify-start border-b p-0">
-            <TabsTrigger value="all" className="flex-none px-1 pb-3">
-              All tasks
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
         <div className="flex flex-wrap items-center gap-3">
           <DataTableSearch table={table} placeholder="Search tasks" />
           <Select

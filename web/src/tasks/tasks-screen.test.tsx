@@ -62,6 +62,7 @@ describe("the tasks screen", () => {
 
     expect(await screen.findByText("Write the spec")).toBeTruthy();
     expect(screen.getByText("Review the plan")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "All tasks" })).toBeNull();
   });
 
   it("adds a task and shows it", async () => {
