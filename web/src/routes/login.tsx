@@ -115,6 +115,11 @@ function Login() {
           Create an account
         </Link>
       </p>
+      {import.meta.env.DEV && (
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Demo account: demo@example.com / password123
+        </p>
+      )}
     </AuthCard>
   );
 }

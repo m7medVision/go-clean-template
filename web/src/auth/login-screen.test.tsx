@@ -58,4 +58,11 @@ describe("the sign-in screen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("too many attempts");
     expect(auth.token()).toBeNull();
   });
+
+  it("shows the seeded demo account", async () => {
+    renderRoute("/login");
+
+    expect(await screen.findByText(/demo@example.com/)).toBeTruthy();
+    expect(screen.getByText(/password123/)).toBeTruthy();
+  });
 });
