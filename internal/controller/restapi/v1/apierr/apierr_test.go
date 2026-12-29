@@ -34,7 +34,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, http.StatusUnauthorized, "This passkey sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyCeremonyInvalid, http.StatusBadRequest, "This passkey could not be added. Try again."},
-		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
+		{taskentity.ErrTaskForbidden, http.StatusForbidden, "You cannot access that task."},
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
 		{passkeyentity.ErrPasskeyNotFound, http.StatusNotFound, "That passkey could not be found."},

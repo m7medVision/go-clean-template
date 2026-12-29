@@ -33,7 +33,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, "UNAUTHENTICATED", "This passkey sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyCeremonyInvalid, "BAD_USER_INPUT", "This passkey could not be added. Try again."},
-		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
+		{taskentity.ErrTaskForbidden, "FORBIDDEN", "You cannot access that task."},
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "That task could not be found."},
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},

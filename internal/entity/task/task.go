@@ -11,7 +11,7 @@ import (
 
 var (
 	ErrTaskNotFound           = entity.NewError(entity.KindNotFound, "That task could not be found.")
-	ErrTaskForbidden          = entity.NewError(entity.KindForbidden, "forbidden")
+	ErrTaskForbidden          = entity.NewError(entity.KindForbidden, "You cannot access that task.")
 	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, fmt.Sprintf("title must be 1–%d characters", MaxTaskTitleLen))
 	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
 	ErrInvalidTaskStatus      = entity.NewError(entity.KindInvalid, "invalid task status")
