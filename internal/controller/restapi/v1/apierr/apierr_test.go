@@ -38,6 +38,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
 		{passkeyentity.ErrPasskeyNotFound, http.StatusNotFound, "That passkey could not be found."},
+		{userentity.ErrUserNotFound, http.StatusNotFound, "That account could not be found. Sign in again."},
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, http.StatusConflict, "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},

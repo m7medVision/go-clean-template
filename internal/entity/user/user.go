@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	ErrUserNotFound      = entity.NewError(entity.KindNotFound, "user not found")
+	ErrUserNotFound      = entity.NewError(entity.KindNotFound, "That account could not be found. Sign in again.")
 	ErrUserAlreadyExists = entity.NewError(entity.KindExists, "An account with this email or username already exists.")
 	// ErrOIDCIdentityTaken is a first SSO sign-in of an identity another sign-in has just created a
 	// user for: the race's loser signs in to the winner's user.
