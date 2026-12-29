@@ -32,6 +32,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTaskEstimate, "BAD_USER_INPUT", "Use an estimate from 0.5 to 200 hours."},
 		{taskentity.ErrInvalidTaskPriority, "BAD_USER_INPUT", "Use low, medium, or high."},
 		{taskentity.ErrUnknownTaskAttribute, "BAD_USER_INPUT", "Use priority, estimate, or labels."},
+		{taskentity.ErrInvalidTaskLabels, "BAD_USER_INPUT", "Use at most 10 labels, each 1 to 30 characters, with no duplicates."},
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
