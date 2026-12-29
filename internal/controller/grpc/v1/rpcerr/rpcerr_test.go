@@ -47,6 +47,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{passkeyentity.ErrPasskeyCeremonyInvalid, codes.InvalidArgument, "This passkey could not be added. Try again."},
 		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "You cannot access that task."},
 		{entity.ErrAdminRequired, codes.PermissionDenied, "You need an admin role for this."},
+		{entity.ErrInvalidPage, codes.InvalidArgument, "Use a limit from 0 to 100 (0 means 10) and an offset of at least 0."},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "That task could not be found."},
 		{userentity.ErrUserNotFound, codes.NotFound, "That account could not be found. Sign in again."},
 		{userentity.ErrOIDCDisabled, codes.NotFound, "SSO sign-in is not configured. Sign in with email and password."},

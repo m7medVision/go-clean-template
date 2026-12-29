@@ -45,6 +45,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{passkeyentity.ErrPasskeyCeremonyInvalid, "BAD_USER_INPUT", "This passkey could not be added. Try again."},
 		{taskentity.ErrTaskForbidden, "FORBIDDEN", "You cannot access that task."},
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
+		{entity.ErrInvalidPage, "BAD_USER_INPUT", "Use a limit from 0 to 100 (0 means 10) and an offset of at least 0."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "That task could not be found."},
 		{userentity.ErrUserNotFound, "NOT_FOUND", "That account could not be found. Sign in again."},
 		{userentity.ErrOIDCDisabled, "NOT_FOUND", "SSO sign-in is not configured. Sign in with email and password."},

@@ -2,7 +2,6 @@ package entity
 
 import (
 	"errors"
-	"fmt"
 	"log/slog"
 )
 
@@ -85,7 +84,7 @@ var (
 	ErrAdminRequired = newError(KindForbidden, "You need an admin role for this.")
 	// ErrInvalidPage is a list asked for with a negative offset or a limit outside 0–MaxPageLimit.
 	ErrInvalidPage = newError(KindInvalid,
-		fmt.Sprintf("limit must be 0–%d (0 means %d) and offset at least 0", MaxPageLimit, DefaultPageLimit))
+		"Use a limit from 0 to 100 (0 means 10) and an offset of at least 0.")
 	// ErrConcurrencyConflict is an append whose stream moved on since the aggregate was loaded:
 	// another write got there first. The command bus retries the command before giving up.
 	ErrConcurrencyConflict = newError(KindConflict, "the record changed while this request ran: try again")

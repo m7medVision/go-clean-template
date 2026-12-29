@@ -46,6 +46,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{passkeyentity.ErrPasskeyCeremonyInvalid, http.StatusBadRequest, "This passkey could not be added. Try again."},
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "You cannot access that task."},
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
+		{entity.ErrInvalidPage, http.StatusBadRequest, "Use a limit from 0 to 100 (0 means 10) and an offset of at least 0."},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
 		{passkeyentity.ErrPasskeyNotFound, http.StatusNotFound, "That passkey could not be found."},
 		{userentity.ErrUserNotFound, http.StatusNotFound, "That account could not be found. Sign in again."},

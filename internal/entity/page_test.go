@@ -19,7 +19,7 @@ func TestPageAcceptsAnUnsetOrBoundedLimit(t *testing.T) {
 		require.ErrorIs(t, p.Validate(), entity.ErrInvalidPage, p)
 	}
 
-	assert.Equal(t, "limit must be 0–100 (0 means 10) and offset at least 0", entity.ErrInvalidPage.Error(),
+	assert.Equal(t, "Use a limit from 0 to 100 (0 means 10) and an offset of at least 0.", entity.ErrInvalidPage.Error(),
 		"the caller is told a limit of 0 is accepted")
 }
 
