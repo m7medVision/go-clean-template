@@ -17,7 +17,7 @@ var (
 	// foreign ceremony token, or a credential response that does not verify against it.
 	ErrPasskeyCeremonyInvalid = entity.NewError(entity.KindInvalid, "invalid passkey ceremony")
 	// ErrPasskeyLoginInvalid is a passkey sign-in that cannot complete, for the same reasons.
-	ErrPasskeyLoginInvalid = entity.NewError(entity.KindUnauthenticated, "invalid passkey login")
+	ErrPasskeyLoginInvalid = entity.NewError(entity.KindUnauthenticated, "This passkey sign-in could not be completed. Start again from the sign-in page.")
 	// ErrPasskeyChallengeUsed is a login ceremony whose challenge has already completed once: a replay.
 	ErrPasskeyChallengeUsed = entity.NewError(entity.KindConflict, "passkey login already completed")
 	// ErrPasskeyReauthRequired is a request to add a passkey from a sign-in older than the allowed

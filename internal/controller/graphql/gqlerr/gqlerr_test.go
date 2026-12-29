@@ -10,6 +10,7 @@ import (
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/gqlerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
 	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
@@ -30,6 +31,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
+		{passkeyentity.ErrPasskeyLoginInvalid, "UNAUTHENTICATED", "This passkey sign-in could not be completed. Start again from the sign-in page."},
 		{taskentity.ErrTaskForbidden, "FORBIDDEN", "forbidden"},
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "That task could not be found."},
