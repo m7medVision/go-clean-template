@@ -34,6 +34,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTaskPriority, http.StatusBadRequest, "Use low, medium, or high."},
 		{taskentity.ErrUnknownTaskAttribute, http.StatusBadRequest, "Use priority, estimate, or labels."},
 		{taskentity.ErrInvalidTaskLabels, http.StatusBadRequest, "Use at most 10 labels, each 1 to 30 characters, with no duplicates."},
+		{taskentity.ErrInvalidTaskTitle, http.StatusBadRequest, "Use a title from 1 to 255 characters."},
 		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},

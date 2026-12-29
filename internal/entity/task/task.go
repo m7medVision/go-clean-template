@@ -12,7 +12,7 @@ import (
 var (
 	ErrTaskNotFound           = entity.NewError(entity.KindNotFound, "That task could not be found.")
 	ErrTaskForbidden          = entity.NewError(entity.KindForbidden, "You cannot access that task.")
-	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, fmt.Sprintf("title must be 1–%d characters", MaxTaskTitleLen))
+	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, "Use a title from 1 to 255 characters.")
 	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
 	ErrInvalidTaskStatus      = entity.NewError(entity.KindInvalid, "Use todo, in_progress, or done.")
 	ErrInvalidTransition      = entity.NewError(entity.KindInvalid, "That task cannot move to that status.")
