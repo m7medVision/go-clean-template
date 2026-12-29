@@ -51,7 +51,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrOIDCDisabled, "NOT_FOUND", "SSO sign-in is not configured. Sign in with email and password."},
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, "CONFLICT", "An account with this email or username already exists. Sign in with it instead."},
-		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
+		{entity.ErrConcurrencyConflict, "CONFLICT", "That record changed while this request ran. Try again."},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", "Saved, but not readable yet. Try again shortly."},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, "BAD_USER_INPUT", "Use two different three-letter currency codes."},

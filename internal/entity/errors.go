@@ -87,7 +87,7 @@ var (
 		"Use a limit from 0 to 100 (0 means 10) and an offset of at least 0.")
 	// ErrConcurrencyConflict is an append whose stream moved on since the aggregate was loaded:
 	// another write got there first. The command bus retries the command before giving up.
-	ErrConcurrencyConflict = newError(KindConflict, "the record changed while this request ran: try again")
+	ErrConcurrencyConflict = newError(KindConflict, "That record changed while this request ran. Try again.")
 	// ErrReadModelBehind is a write that committed but whose projections had not caught up within
 	// the consistency timeout, so a read straight after it could still miss it.
 	ErrReadModelBehind = newError(KindUnavailable, "Saved, but not readable yet. Try again shortly.")

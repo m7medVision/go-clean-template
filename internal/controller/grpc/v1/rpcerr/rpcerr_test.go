@@ -53,7 +53,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrOIDCDisabled, codes.NotFound, "SSO sign-in is not configured. Sign in with email and password."},
 		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, codes.AlreadyExists, "An account with this email or username already exists. Sign in with it instead."},
-		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
+		{entity.ErrConcurrencyConflict, codes.Aborted, "That record changed while this request ran. Try again."},
 		{entity.ErrReadModelBehind, codes.Unavailable, "Saved, but not readable yet. Try again shortly."},
 		{userentity.ErrOIDCUnavailable, codes.Unavailable, "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, codes.InvalidArgument, "Use two different three-letter currency codes."},
