@@ -54,7 +54,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, http.StatusConflict, "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
-		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
+		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, "Saved, but not readable yet. Try again shortly."},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, http.StatusBadRequest, "Use two different three-letter currency codes."},
 		{exchangeentity.ErrInvalidAmount, http.StatusBadRequest, "Use a positive amount with at most 15 digits before the point and 8 after it."},

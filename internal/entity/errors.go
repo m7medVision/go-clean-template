@@ -90,7 +90,7 @@ var (
 	ErrConcurrencyConflict = newError(KindConflict, "the record changed while this request ran: try again")
 	// ErrReadModelBehind is a write that committed but whose projections had not caught up within
 	// the consistency timeout, so a read straight after it could still miss it.
-	ErrReadModelBehind = newError(KindUnavailable, "saved, but not yet readable: read it again shortly")
+	ErrReadModelBehind = newError(KindUnavailable, "Saved, but not readable yet. Try again shortly.")
 	// ErrNotImplemented is a command or query whose handler is still the stub the generator wrote
 	// (tools/gen).
 	ErrNotImplemented = newError(KindNotImplemented, "not implemented")

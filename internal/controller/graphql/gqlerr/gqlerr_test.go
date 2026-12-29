@@ -52,7 +52,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, "CONFLICT", "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
-		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
+		{entity.ErrReadModelBehind, "UNAVAILABLE", "Saved, but not readable yet. Try again shortly."},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, "BAD_USER_INPUT", "Use two different three-letter currency codes."},
 		{exchangeentity.ErrInvalidAmount, "BAD_USER_INPUT", "Use a positive amount with at most 15 digits before the point and 8 after it."},
