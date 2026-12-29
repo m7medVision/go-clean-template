@@ -17,7 +17,7 @@ var (
 	// user for: the race's loser signs in to the winner's user.
 	ErrOIDCIdentityTaken  = entity.NewError(entity.KindExists, "An account with this email or username already exists.")
 	ErrInvalidCredentials = entity.NewError(entity.KindUnauthenticated, "That email or password is wrong.")
-	ErrInvalidUsername    = entity.NewError(entity.KindInvalid, fmt.Sprintf("username must be %d–%d characters", MinUsernameLen, MaxUsernameLen))
+	ErrInvalidUsername    = entity.NewError(entity.KindInvalid, "Use a username from 3 to 255 characters.")
 	ErrInvalidEmail       = entity.NewError(entity.KindInvalid, "email must be an address such as name@example.com")
 	ErrWeakPassword       = entity.NewError(entity.KindInvalid, fmt.Sprintf("password must be at least %d characters", MinPasswordLen))
 	// ErrOIDCDisabled is an SSO request to an app with no OpenID Connect provider configured.

@@ -38,6 +38,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTaskTitle, codes.InvalidArgument, "Use a title from 1 to 255 characters."},
 		{taskentity.ErrInvalidTaskDescription, codes.InvalidArgument, "Use a description of at most 1000 characters."},
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "That task cannot move to that status."},
+		{userentity.ErrInvalidUsername, codes.InvalidArgument, "Use a username from 3 to 255 characters."},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, codes.Unauthenticated, "This passkey sign-in could not be completed. Start again from the sign-in page."},
