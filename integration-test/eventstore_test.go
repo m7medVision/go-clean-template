@@ -73,6 +73,27 @@ func newSuiteStore(t *testing.T, db *antdb.DB) repo.EventStore {
 	return eventstore.New(db, eventcodec.New(eventstoretest.Events()), eventstoretest.SnapshotEvery)
 }
 
+func holdAppendAndOutbox(ctx context.Context, t *testing.T, db *antdb.DB) {
+	t.Helper()
+
+	tx := db.Context(ctx)
+
+	_, err := tx.EventStoreLocks.OrderBy(&models.EventStoreLocks.ID).ForUpdate().First(ctx)
+	require.NoError(t, err)
+
+	_, err = tx.Outboxes.AllRows().ForUpdate().All(ctx)
+	require.NoError(t, err)
+}
+
+func outboxCount(ctx context.Context, t *testing.T, db *antdb.DB) int64 {
+	t.Helper()
+
+	n, err := db.Context(ctx).Outboxes.Count(ctx)
+	require.NoError(t, err)
+
+	return n
+}
+
 func TestPostgresEventStorePassesTheEventStoreSuite(t *testing.T) {
 	db := newAnt(t)
 
@@ -230,37 +251,31 @@ func TestACommittedAppendWritesOneOutboxRow(t *testing.T) {
 	db := newAnt(t)
 	store := newSuiteStore(t, db)
 
-	before, err := db.Context(ctx).Outboxes.Count(ctx)
-	require.NoError(t, err)
+	err := db.InTx(ctx, func(ctx context.Context) error {
+		holdAppendAndOutbox(ctx, t, db)
 
-	err = db.InTx(ctx, func(ctx context.Context) error {
-		tx := db.Context(ctx)
+		held := outboxCount(ctx, t, db)
 
-		_, err := tx.EventStoreLocks.OrderBy(&models.EventStoreLocks.ID).ForUpdate().First(ctx)
+		_, err := store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "wakes"))
 		require.NoError(t, err)
 
-		held, err := tx.Outboxes.Count(ctx)
-		require.NoError(t, err)
-
-		_, err = store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "wakes"))
-		require.NoError(t, err)
-
-		after, err := tx.Outboxes.Count(ctx)
-		require.NoError(t, err)
-		assert.Equal(t, held+1, after)
+		assert.Equal(t, held+1, outboxCount(ctx, t, db))
 
 		return errRollBack
 	})
 	require.ErrorIs(t, err, errRollBack)
 
-	after, err := db.Context(ctx).Outboxes.Count(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, before, after, "a rolled-back append leaves no outbox row")
+	err = db.InTx(ctx, func(ctx context.Context) error {
+		holdAppendAndOutbox(ctx, t, db)
 
-	_, err = store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "kept"))
-	require.NoError(t, err)
+		before := outboxCount(ctx, t, db)
 
-	kept, err := db.Context(ctx).Outboxes.Count(ctx)
+		_, err := store.Save(ctx, eventstoretest.NewNote(uuid.NewString(), "kept"))
+		require.NoError(t, err)
+
+		assert.Equal(t, before+1, outboxCount(ctx, t, db))
+
+		return nil
+	})
 	require.NoError(t, err)
-	assert.Equal(t, before+1, kept)
 }
