@@ -37,6 +37,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "That task could not be found."},
 		{userentity.ErrUserNotFound, "NOT_FOUND", "That account could not be found. Sign in again."},
+		{userentity.ErrOIDCDisabled, "NOT_FOUND", "SSO sign-in is not configured. Sign in with email and password."},
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},
 		{userentity.ErrAccountConflict, "CONFLICT", "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
