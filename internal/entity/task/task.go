@@ -1,7 +1,6 @@
 package task
 
 import (
-	"fmt"
 	"slices"
 	"time"
 	"unicode/utf8"
@@ -13,7 +12,7 @@ var (
 	ErrTaskNotFound           = entity.NewError(entity.KindNotFound, "That task could not be found.")
 	ErrTaskForbidden          = entity.NewError(entity.KindForbidden, "You cannot access that task.")
 	ErrInvalidTaskTitle       = entity.NewError(entity.KindInvalid, "Use a title from 1 to 255 characters.")
-	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
+	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, "Use a description of at most 1000 characters.")
 	ErrInvalidTaskStatus      = entity.NewError(entity.KindInvalid, "Use todo, in_progress, or done.")
 	ErrInvalidTransition      = entity.NewError(entity.KindInvalid, "That task cannot move to that status.")
 	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "Use low, medium, or high.")

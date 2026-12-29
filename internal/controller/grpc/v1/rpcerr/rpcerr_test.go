@@ -36,6 +36,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrUnknownTaskAttribute, codes.InvalidArgument, "Use priority, estimate, or labels."},
 		{taskentity.ErrInvalidTaskLabels, codes.InvalidArgument, "Use at most 10 labels, each 1 to 30 characters, with no duplicates."},
 		{taskentity.ErrInvalidTaskTitle, codes.InvalidArgument, "Use a title from 1 to 255 characters."},
+		{taskentity.ErrInvalidTaskDescription, codes.InvalidArgument, "Use a description of at most 1000 characters."},
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},
