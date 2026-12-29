@@ -53,7 +53,7 @@ function Register() {
                 required
                 autoComplete="new-password"
                 placeholder="••••••••••••"
-                description={`At least ${minPassword} characters.`}
+                description={`Use at least ${minPassword} characters.`}
               />
             )}
           </form.AppField>
