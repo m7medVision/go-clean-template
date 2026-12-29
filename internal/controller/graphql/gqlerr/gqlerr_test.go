@@ -9,6 +9,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/graphql/gqlerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
@@ -37,6 +38,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
+		{exchangeentity.ErrRatesUnavailable, "UNAVAILABLE", "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},
 		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "Too many attempts. Try again later."},
 		{errors.New("db down"), "INTERNAL", "internal server error"}, //nolint:err113 // a one-off error is the point

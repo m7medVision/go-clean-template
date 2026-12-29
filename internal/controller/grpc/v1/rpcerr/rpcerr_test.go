@@ -9,6 +9,7 @@ import (
 
 	"github.com/m7medvision/go-clean-template/internal/controller/grpc/v1/rpcerr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	exchangeentity "github.com/m7medvision/go-clean-template/internal/entity/exchange"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
@@ -39,6 +40,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},
+		{exchangeentity.ErrRatesUnavailable, codes.Unavailable, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, codes.Unimplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "Too many attempts. Try again later."},
 		{errors.New("db down"), codes.Internal, "internal server error"}, //nolint:err113 // a one-off error is the point
