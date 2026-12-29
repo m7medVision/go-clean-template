@@ -62,17 +62,28 @@ func NewConversion(from, to, amount string) (Conversion, error) {
 	return Conversion{From: from, To: to, Amount: parsed}, nil
 }
 
-// ApplyRate sets a rate published on date: Result is Amount × Rate, rounded half-even.
+// ApplyRate sets a rate published on date: Result is Amount × Rate, rounded half-even to two
+// places, and kept exact when that rounding would turn a positive result into zero.
 func (c *Conversion) ApplyRate(rate decimal.Decimal, date time.Time) {
 	c.Rate = rate
 	c.RateDate = date
-	c.Result = c.Amount.Mul(rate).RoundBank(_resultScale)
+	product := c.Amount.Mul(rate)
+	c.Result = product.RoundBank(_resultScale)
+
+	if !c.Result.IsPositive() && product.IsPositive() {
+		c.Result = product
+	}
 }
 
 // ResultString is Result with every decimal place it is rounded to, as the API shows it: "0.30",
 // not "0.3".
 func (c *Conversion) ResultString() string {
-	return c.Result.StringFixed(_resultScale)
+	scale := -c.Result.Exponent()
+	if scale < _resultScale {
+		scale = _resultScale
+	}
+
+	return c.Result.StringFixed(scale)
 }
 
 // ReadableBy is nil when userID may read the conversion: when it is theirs. Another user's

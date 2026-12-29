@@ -70,6 +70,9 @@ func TestConversion_ApplyRate(t *testing.T) {
 		{"no float drift", "0.1", "3", "0.30"},
 		{"half-even rounds down on an even digit", "1", "0.125", "0.12"},
 		{"half-even rounds up on an odd digit", "1", "0.135", "0.14"},
+		{"a positive conversion is not rounded away", "1", "0.003615", "0.003615"},
+		{"a half-cent conversion is not rounded away", "1", "0.005", "0.005"},
+		{"a smaller positive conversion is not rounded away", "1", "0.00075", "0.00075"},
 	}
 
 	for _, tt := range tests {
