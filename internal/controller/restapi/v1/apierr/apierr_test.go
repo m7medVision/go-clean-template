@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/m7medvision/go-clean-template/internal/controller/restapi/v1/apierr"
 	"github.com/m7medvision/go-clean-template/internal/entity"
+	passkeyentity "github.com/m7medvision/go-clean-template/internal/entity/passkey"
 	taskentity "github.com/m7medvision/go-clean-template/internal/entity/task"
 	userentity "github.com/m7medvision/go-clean-template/internal/entity/user"
 	"github.com/stretchr/testify/assert"
@@ -33,6 +34,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{taskentity.ErrTaskForbidden, http.StatusForbidden, "forbidden"},
 		{entity.ErrAdminRequired, http.StatusForbidden, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, http.StatusNotFound, "That task could not be found."},
+		{passkeyentity.ErrPasskeyNotFound, http.StatusNotFound, "That passkey could not be found."},
 		{userentity.ErrUserAlreadyExists, http.StatusConflict, "An account with this email or username already exists."},
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},

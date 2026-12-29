@@ -117,7 +117,11 @@ describe("renamePasskey", () => {
   });
 
   it("throws the server's problem", async () => {
-    const notFound = { status: 404, title: "Not Found", detail: "passkey not found" };
+    const notFound = {
+      status: 404,
+      title: "Not Found",
+      detail: "That passkey could not be found.",
+    };
     patch.mockResolvedValue({ error: notFound } as never);
 
     await expect(rename({ id: "AQIDBA", name: "Phone" })).rejects.toEqual(notFound);
@@ -133,7 +137,11 @@ describe("deletePasskey", () => {
   });
 
   it("throws the server's problem", async () => {
-    const notFound = { status: 404, title: "Not Found", detail: "passkey not found" };
+    const notFound = {
+      status: 404,
+      title: "Not Found",
+      detail: "That passkey could not be found.",
+    };
     del.mockResolvedValue({ error: notFound } as never);
 
     await expect(remove({ id: "AQIDBA" })).rejects.toEqual(notFound);
