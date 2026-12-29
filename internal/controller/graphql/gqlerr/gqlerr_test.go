@@ -41,6 +41,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "SSO sign-in is unavailable right now. Try again later."},
+		{exchangeentity.ErrInvalidConversion, "BAD_USER_INPUT", "Use two different three-letter currency codes."},
 		{exchangeentity.ErrRatesUnavailable, "UNAVAILABLE", "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},
 		{entity.TooManyAttempts(time.Minute), "RATE_LIMITED", "Too many attempts. Try again later."},

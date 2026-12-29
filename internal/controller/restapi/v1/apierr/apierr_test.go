@@ -43,6 +43,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{entity.ErrConcurrencyConflict, http.StatusConflict, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "SSO sign-in is unavailable right now. Try again later."},
+		{exchangeentity.ErrInvalidConversion, http.StatusBadRequest, "Use two different three-letter currency codes."},
 		{exchangeentity.ErrRatesUnavailable, http.StatusBadGateway, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, http.StatusNotImplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, http.StatusTooManyRequests, "Too many attempts. Try again later."},
