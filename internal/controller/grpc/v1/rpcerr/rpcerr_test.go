@@ -35,7 +35,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, codes.Unauthenticated, "This passkey sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyCeremonyInvalid, codes.InvalidArgument, "This passkey could not be added. Try again."},
-		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "forbidden"},
+		{taskentity.ErrTaskForbidden, codes.PermissionDenied, "You cannot access that task."},
 		{entity.ErrAdminRequired, codes.PermissionDenied, "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, codes.NotFound, "That task could not be found."},
 		{userentity.ErrUserAlreadyExists, codes.AlreadyExists, "An account with this email or username already exists."},
