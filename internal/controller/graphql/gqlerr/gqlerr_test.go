@@ -28,6 +28,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		code string
 		msg  string
 	}{
+		{taskentity.ErrInvalidTaskStatus, "BAD_USER_INPUT", "Use todo, in_progress, or done."},
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
