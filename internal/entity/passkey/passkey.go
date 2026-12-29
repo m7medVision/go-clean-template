@@ -15,7 +15,7 @@ var (
 	ErrPasskeyExists      = entity.NewError(entity.KindExists, "passkey already registered")
 	// ErrPasskeyCeremonyInvalid is a WebAuthn registration that cannot complete: a bad, expired or
 	// foreign ceremony token, or a credential response that does not verify against it.
-	ErrPasskeyCeremonyInvalid = entity.NewError(entity.KindInvalid, "invalid passkey ceremony")
+	ErrPasskeyCeremonyInvalid = entity.NewError(entity.KindInvalid, "This passkey could not be added. Try again.")
 	// ErrPasskeyLoginInvalid is a passkey sign-in that cannot complete, for the same reasons.
 	ErrPasskeyLoginInvalid = entity.NewError(entity.KindUnauthenticated, "This passkey sign-in could not be completed. Start again from the sign-in page.")
 	// ErrPasskeyChallengeUsed is a login ceremony whose challenge has already completed once: a replay.
