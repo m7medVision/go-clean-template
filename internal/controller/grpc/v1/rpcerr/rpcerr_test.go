@@ -33,6 +33,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTaskStatus, codes.InvalidArgument, "Use todo, in_progress, or done."},
 		{taskentity.ErrInvalidTaskEstimate, codes.InvalidArgument, "Use an estimate from 0.5 to 200 hours."},
 		{taskentity.ErrInvalidTaskPriority, codes.InvalidArgument, "Use low, medium, or high."},
+		{taskentity.ErrUnknownTaskAttribute, codes.InvalidArgument, "Use priority, estimate, or labels."},
 		{taskentity.ErrInvalidTransition, codes.InvalidArgument, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, codes.Unauthenticated, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, codes.Unauthenticated, "This SSO sign-in could not be completed. Start again from the sign-in page."},

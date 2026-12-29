@@ -19,7 +19,7 @@ var (
 	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "Use low, medium, or high.")
 	ErrInvalidTaskEstimate    = entity.NewError(entity.KindInvalid, "Use an estimate from 0.5 to 200 hours.")
 	ErrInvalidTaskLabels      = entity.NewError(entity.KindInvalid, "labels must be at most 10, each 1–30 characters, with no duplicates")
-	ErrUnknownTaskAttribute   = entity.NewError(entity.KindInvalid, "unknown attribute: the attributes are priority, estimate and labels")
+	ErrUnknownTaskAttribute   = entity.NewError(entity.KindInvalid, "Use priority, estimate, or labels.")
 )
 
 const (
