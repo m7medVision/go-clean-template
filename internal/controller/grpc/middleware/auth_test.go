@@ -71,12 +71,13 @@ func TestAuthRejects(t *testing.T) {
 	tokens := jwt.New("test-secret", time.Hour)
 
 	tests := []struct {
-		name string
-		md   metadata.MD
+		name    string
+		md      metadata.MD
+		message string
 	}{
-		{"no metadata", nil},
-		{"no authorization", metadata.Pairs("other-key", "value")},
-		{"invalid token", metadata.Pairs("authorization", "invalid-token")},
+		{"no metadata", nil, "missing metadata"},
+		{"no authorization", metadata.Pairs("other-key", "value"), "missing authorization token"},
+		{"invalid token", metadata.Pairs("authorization", "invalid-token"), "That sign-in has expired. Sign in again."},
 	}
 
 	for _, tc := range tests {
@@ -87,6 +88,7 @@ func TestAuthRejects(t *testing.T) {
 
 			assert.False(t, capture.called)
 			assert.Equal(t, codes.Unauthenticated, status.Code(err))
+			assert.Equal(t, tc.message, status.Convert(err).Message())
 		})
 	}
 }

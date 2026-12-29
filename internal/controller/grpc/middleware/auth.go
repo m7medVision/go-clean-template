@@ -36,7 +36,7 @@ func Auth(tokens *jwt.Manager, public ...string) grpc.UnaryServerInterceptor {
 
 		c, err := authn.ReadToken(tokens, values[0])
 		if err != nil {
-			return nil, status.Error(codes.Unauthenticated, "invalid or expired token")
+			return nil, status.Error(codes.Unauthenticated, "That sign-in has expired. Sign in again.")
 		}
 
 		return handler(authn.WithCaller(ctx, c), req)
