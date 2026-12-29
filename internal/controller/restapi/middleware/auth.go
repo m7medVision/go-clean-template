@@ -49,7 +49,7 @@ func readCaller(tokens *jwt.Manager, header string) (c authn.Caller, failure str
 
 	parts := strings.SplitN(header, " ", _bearerParts)
 	if len(parts) != _bearerParts || parts[0] != "Bearer" {
-		return authn.Caller{}, "invalid authorization header format"
+		return authn.Caller{}, "Send the token after Bearer in the Authorization header."
 	}
 
 	c, err := authn.ReadToken(tokens, parts[1])
