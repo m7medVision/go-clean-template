@@ -19,7 +19,7 @@ var (
 	ErrInvalidCredentials = entity.NewError(entity.KindUnauthenticated, "That email or password is wrong.")
 	ErrInvalidUsername    = entity.NewError(entity.KindInvalid, "Use a username from 3 to 255 characters.")
 	ErrInvalidEmail       = entity.NewError(entity.KindInvalid, "Use an email address such as name@example.com.")
-	ErrWeakPassword       = entity.NewError(entity.KindInvalid, fmt.Sprintf("password must be at least %d characters", MinPasswordLen))
+	ErrWeakPassword       = entity.NewError(entity.KindInvalid, "Use a password of at least 6 characters.")
 	// ErrOIDCDisabled is an SSO request to an app with no OpenID Connect provider configured.
 	ErrOIDCDisabled = entity.NewError(entity.KindNotFound, "SSO sign-in is not configured. Sign in with email and password.")
 	// ErrOIDCUnavailable is an SSO sign-in while the OpenID Connect provider cannot be reached.

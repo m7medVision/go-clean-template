@@ -38,6 +38,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTransition, "BAD_USER_INPUT", "That task cannot move to that status."},
 		{userentity.ErrInvalidUsername, "BAD_USER_INPUT", "Use a username from 3 to 255 characters."},
 		{userentity.ErrInvalidEmail, "BAD_USER_INPUT", "Use an email address such as name@example.com."},
+		{userentity.ErrWeakPassword, "BAD_USER_INPUT", "Use a password of at least 6 characters."},
 		{userentity.ErrInvalidCredentials, "UNAUTHENTICATED", "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, "UNAUTHENTICATED", "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, "UNAUTHENTICATED", "This passkey sign-in could not be completed. Start again from the sign-in page."},
