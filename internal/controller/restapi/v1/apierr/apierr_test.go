@@ -53,6 +53,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, http.StatusServiceUnavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, http.StatusBadGateway, "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, http.StatusBadRequest, "Use two different three-letter currency codes."},
+		{exchangeentity.ErrInvalidAmount, http.StatusBadRequest, "Use a positive amount with at most 15 digits before the point and 8 after it."},
 		{exchangeentity.ErrUnsupportedCurrency, http.StatusBadRequest, "That currency is not supported. Try a different currency."},
 		{exchangeentity.ErrRatesUnavailable, http.StatusBadGateway, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, http.StatusNotImplemented, "not implemented"},

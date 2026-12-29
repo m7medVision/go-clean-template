@@ -51,6 +51,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, "BAD_USER_INPUT", "Use two different three-letter currency codes."},
+		{exchangeentity.ErrInvalidAmount, "BAD_USER_INPUT", "Use a positive amount with at most 15 digits before the point and 8 after it."},
 		{exchangeentity.ErrUnsupportedCurrency, "BAD_USER_INPUT", "That currency is not supported. Try a different currency."},
 		{exchangeentity.ErrRatesUnavailable, "UNAVAILABLE", "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, "NOT_IMPLEMENTED", "not implemented"},

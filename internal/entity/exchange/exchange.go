@@ -1,7 +1,6 @@
 package exchange
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -15,8 +14,8 @@ var (
 	ErrUnsupportedCurrency = entity.NewError(entity.KindInvalid, "That currency is not supported. Try a different currency.")
 	// ErrRatesUnavailable is a conversion while the rate provider cannot be reached or fails.
 	ErrRatesUnavailable = entity.NewError(entity.KindUpstream, "Exchange rates are unavailable right now. Try again later.")
-	ErrInvalidAmount    = entity.NewError(entity.KindInvalid, fmt.Sprintf(
-		"amount must be positive, with at most %d digits before the point and %d after it", MaxAmountDigits, MaxAmountScale))
+	ErrInvalidAmount    = entity.NewError(entity.KindInvalid,
+		"Use a positive amount with at most 15 digits before the point and 8 after it.")
 )
 
 const (
