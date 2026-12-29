@@ -84,8 +84,8 @@ func TestAuthRejectsAnOperationThatDeclaresSecurity(t *testing.T) {
 		{"missing header", "", "Sign in to continue."},
 		{"invalid format", "Basic xxx", "Send the token after Bearer in the Authorization header."},
 		{"bare token", otherKey, "Send the token after Bearer in the Authorization header."},
-		{"invalid token", "Bearer invalid", "invalid or expired token"},
-		{"another key's token", "Bearer " + otherKey, "invalid or expired token"},
+		{"invalid token", "Bearer invalid", "That sign-in has expired. Sign in again."},
+		{"another key's token", "Bearer " + otherKey, "That sign-in has expired. Sign in again."},
 	}
 
 	for _, tc := range tests {

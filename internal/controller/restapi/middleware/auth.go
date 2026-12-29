@@ -54,7 +54,7 @@ func readCaller(tokens *jwt.Manager, header string) (c authn.Caller, failure str
 
 	c, err := authn.ReadToken(tokens, parts[1])
 	if err != nil {
-		return authn.Caller{}, "invalid or expired token"
+		return authn.Caller{}, "That sign-in has expired. Sign in again."
 	}
 
 	return c, ""

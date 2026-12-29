@@ -10,7 +10,7 @@ describe("isReauthRequired", () => {
   });
 
   it.each([
-    ["another 401", { status: 401, detail: "invalid or expired token" }],
+    ["another 401", { status: 401, detail: "That sign-in has expired. Sign in again." }],
     ["the same detail on another status", { status: 403, detail: REAUTH_REQUIRED }],
     ["null", null],
     ["a thrown Error", new Error(REAUTH_REQUIRED)],
