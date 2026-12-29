@@ -33,6 +33,7 @@ func TestMapAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrAdminRequired, "FORBIDDEN", "You need an admin role for this."},
 		{taskentity.ErrTaskNotFound, "NOT_FOUND", "That task could not be found."},
 		{userentity.ErrUserAlreadyExists, "CONFLICT", "An account with this email or username already exists."},
+		{userentity.ErrAccountConflict, "CONFLICT", "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, "CONFLICT", entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, "UNAVAILABLE", entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, "UNAVAILABLE", "sso provider unavailable"},
