@@ -38,6 +38,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 		{taskentity.ErrInvalidTaskDescription, http.StatusBadRequest, "Use a description of at most 1000 characters."},
 		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "That task cannot move to that status."},
 		{userentity.ErrInvalidUsername, http.StatusBadRequest, "Use a username from 3 to 255 characters."},
+		{userentity.ErrInvalidEmail, http.StatusBadRequest, "Use an email address such as name@example.com."},
 		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},
 		{passkeyentity.ErrPasskeyLoginInvalid, http.StatusUnauthorized, "This passkey sign-in could not be completed. Start again from the sign-in page."},
