@@ -44,6 +44,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
 		{userentity.ErrOIDCUnavailable, codes.Unavailable, "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrInvalidConversion, codes.InvalidArgument, "Use two different three-letter currency codes."},
+		{exchangeentity.ErrUnsupportedCurrency, codes.InvalidArgument, "That currency is not supported. Try a different currency."},
 		{exchangeentity.ErrRatesUnavailable, codes.Unavailable, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, codes.Unimplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "Too many attempts. Try again later."},
