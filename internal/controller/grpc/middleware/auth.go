@@ -31,7 +31,7 @@ func Auth(tokens *jwt.Manager, public ...string) grpc.UnaryServerInterceptor {
 
 		values := md.Get("authorization")
 		if len(values) == 0 {
-			return nil, status.Error(codes.Unauthenticated, "missing authorization token")
+			return nil, status.Error(codes.Unauthenticated, "Sign in to continue.")
 		}
 
 		c, err := authn.ReadToken(tokens, values[0])

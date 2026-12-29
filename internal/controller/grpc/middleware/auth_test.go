@@ -76,7 +76,7 @@ func TestAuthRejects(t *testing.T) {
 		message string
 	}{
 		{"no metadata", nil, "missing metadata"},
-		{"no authorization", metadata.Pairs("other-key", "value"), "missing authorization token"},
+		{"no authorization", metadata.Pairs("other-key", "value"), "Sign in to continue."},
 		{"invalid token", metadata.Pairs("authorization", "invalid-token"), "That sign-in has expired. Sign in again."},
 	}
 
