@@ -23,7 +23,7 @@ const (
 
 // Unauthenticated is the error for a request without a valid bearer token.
 func Unauthenticated() error {
-	return newError(_codeUnauthenticated, "unauthorized")
+	return newError(_codeUnauthenticated, "Sign in to continue.")
 }
 
 // Internal is the error for a failure whose details the caller must not see.

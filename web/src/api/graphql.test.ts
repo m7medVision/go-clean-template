@@ -52,12 +52,14 @@ describe("request", () => {
   });
 
   it("drops the session on UNAUTHENTICATED", async () => {
-    respond({ errors: [{ message: "unauthorized", extensions: { code: "UNAUTHENTICATED" } }] });
+    respond({
+      errors: [{ message: "Sign in to continue.", extensions: { code: "UNAUTHENTICATED" } }],
+    });
     const handler = vi.fn();
     onUnauthorized(handler);
     auth.set("expired");
 
-    await expect(request(Ping, { id: "1" })).rejects.toThrow("unauthorized");
+    await expect(request(Ping, { id: "1" })).rejects.toThrow("Sign in to continue.");
 
     expect(handler).toHaveBeenCalledOnce();
     expect(auth.token()).toBeNull();

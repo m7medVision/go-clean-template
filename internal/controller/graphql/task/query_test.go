@@ -20,7 +20,7 @@ func TestUnauthenticated(t *testing.T) {
 	resp := do(t, tk, false, _getTask, nil)
 
 	assert.Equal(t, "UNAUTHENTICATED", resp.Code(t))
-	assert.Equal(t, "unauthorized", resp.Errors[0].Message)
+	assert.Equal(t, "Sign in to continue.", resp.Errors[0].Message)
 	assert.False(t, tk.called)
 }
 
