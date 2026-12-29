@@ -39,7 +39,7 @@ func TestStatusAnswersEachKindWithItsCodeAndMessage(t *testing.T) {
 		{userentity.ErrAccountConflict, codes.AlreadyExists, "An account with this email or username already exists. Sign in with it instead."},
 		{entity.ErrConcurrencyConflict, codes.Aborted, entity.ErrConcurrencyConflict.Error()},
 		{entity.ErrReadModelBehind, codes.Unavailable, entity.ErrReadModelBehind.Error()},
-		{userentity.ErrOIDCUnavailable, codes.Unavailable, "sso provider unavailable"},
+		{userentity.ErrOIDCUnavailable, codes.Unavailable, "SSO sign-in is unavailable right now. Try again later."},
 		{exchangeentity.ErrRatesUnavailable, codes.Unavailable, "Exchange rates are unavailable right now. Try again later."},
 		{entity.ErrNotImplemented, codes.Unimplemented, "not implemented"},
 		{entity.ErrTooManyAttempts, codes.ResourceExhausted, "Too many attempts. Try again later."},
