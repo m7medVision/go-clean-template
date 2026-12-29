@@ -31,6 +31,7 @@ func TestProblemAnswersEachKindWithItsStatusAndMessage(t *testing.T) {
 	}{
 		{taskentity.ErrInvalidTaskStatus, http.StatusBadRequest, "Use todo, in_progress, or done."},
 		{taskentity.ErrInvalidTaskEstimate, http.StatusBadRequest, "Use an estimate from 0.5 to 200 hours."},
+		{taskentity.ErrInvalidTaskPriority, http.StatusBadRequest, "Use low, medium, or high."},
 		{taskentity.ErrInvalidTransition, http.StatusBadRequest, "That task cannot move to that status."},
 		{userentity.ErrInvalidCredentials, http.StatusUnauthorized, "That email or password is wrong."},
 		{userentity.ErrOIDCCeremonyInvalid, http.StatusUnauthorized, "This SSO sign-in could not be completed. Start again from the sign-in page."},

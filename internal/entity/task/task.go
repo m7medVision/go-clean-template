@@ -16,7 +16,7 @@ var (
 	ErrInvalidTaskDescription = entity.NewError(entity.KindInvalid, fmt.Sprintf("description must be at most %d characters", MaxTaskDescriptionLen))
 	ErrInvalidTaskStatus      = entity.NewError(entity.KindInvalid, "Use todo, in_progress, or done.")
 	ErrInvalidTransition      = entity.NewError(entity.KindInvalid, "That task cannot move to that status.")
-	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "priority must be low, medium or high")
+	ErrInvalidTaskPriority    = entity.NewError(entity.KindInvalid, "Use low, medium, or high.")
 	ErrInvalidTaskEstimate    = entity.NewError(entity.KindInvalid, "Use an estimate from 0.5 to 200 hours.")
 	ErrInvalidTaskLabels      = entity.NewError(entity.KindInvalid, "labels must be at most 10, each 1–30 characters, with no duplicates")
 	ErrUnknownTaskAttribute   = entity.NewError(entity.KindInvalid, "unknown attribute: the attributes are priority, estimate and labels")
