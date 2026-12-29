@@ -12,7 +12,7 @@ import (
 var (
 	ErrInvalidConversion   = entity.NewError(entity.KindInvalid, "Use two different three-letter currency codes.")
 	ErrConversionNotFound  = entity.NewError(entity.KindNotFound, "conversion not found")
-	ErrUnsupportedCurrency = entity.NewError(entity.KindInvalid, "unsupported currency")
+	ErrUnsupportedCurrency = entity.NewError(entity.KindInvalid, "That currency is not supported. Try a different currency.")
 	// ErrRatesUnavailable is a conversion while the rate provider cannot be reached or fails.
 	ErrRatesUnavailable = entity.NewError(entity.KindUpstream, "Exchange rates are unavailable right now. Try again later.")
 	ErrInvalidAmount    = entity.NewError(entity.KindInvalid, fmt.Sprintf(
