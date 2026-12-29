@@ -195,14 +195,14 @@ func TestTheDocumentedSecurityIsEnforced(t *testing.T) {
 			if len(op.Security) == 0 {
 				public = append(public, op.OperationID)
 
-				assert.NotContains(t, resp.Body.String(), "missing authorization header", op.OperationID)
+				assert.NotContains(t, resp.Body.String(), "Sign in to continue.", op.OperationID)
 
 				continue
 			}
 
 			assert.Equal(t, http.StatusUnauthorized, resp.Code, op.OperationID)
 			assert.Equal(t, "application/problem+json", resp.Header().Get("Content-Type"), op.OperationID)
-			assert.JSONEq(t, `{"type":"about:blank","title":"Unauthorized","status":401,"detail":"missing authorization header"}`,
+			assert.JSONEq(t, `{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Sign in to continue."}`,
 				resp.Body.String(), op.OperationID)
 		}
 	}

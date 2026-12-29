@@ -81,7 +81,7 @@ func TestAuthRejectsAnOperationThatDeclaresSecurity(t *testing.T) {
 		authorization string
 		detail        string
 	}{
-		{"missing header", "", "missing authorization header"},
+		{"missing header", "", "Sign in to continue."},
 		{"invalid format", "Basic xxx", "invalid authorization header format"},
 		{"bare token", otherKey, "invalid authorization header format"},
 		{"invalid token", "Bearer invalid", "invalid or expired token"},

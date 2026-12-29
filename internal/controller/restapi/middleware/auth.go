@@ -44,7 +44,7 @@ func Auth(tokens *jwt.Manager, l *slog.Logger) func(ctx huma.Context, next func(
 
 func readCaller(tokens *jwt.Manager, header string) (c authn.Caller, failure string) {
 	if header == "" {
-		return authn.Caller{}, "missing authorization header"
+		return authn.Caller{}, "Sign in to continue."
 	}
 
 	parts := strings.SplitN(header, " ", _bearerParts)
